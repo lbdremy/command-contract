@@ -457,3 +457,85 @@ describe("the usage spec of a documented group and of variadic arguments", () =>
     ).toStrictEqual([["path", false]]);
   });
 });
+
+// The variables a command reads, as the usage CLI reads them from the spec: one `env` node each
+// under the command, with its description and its default note, and none for a variable that backs
+// a flag, whose help is the flag's. usage reads a command's `env` nodes from 7.5.0, the version
+// mise.toml pins.
+const SiteEnv = Schema.Struct({
+  name: Schema.String,
+  help: Schema.optionalKey(Schema.String),
+  default_note: Schema.optionalKey(Schema.String),
+});
+const SiteParsed = Schema.Struct({
+  cmd: Schema.Struct({
+    subcommands: Schema.Record(
+      Schema.String,
+      Schema.Struct({ envs: Schema.optionalKey(Schema.Array(SiteEnv)) }),
+    ),
+  }),
+});
+
+const siteBuild = defineCommand({
+  name: "build",
+  summary: "Build the site",
+  input: {
+    flags: reject(
+      Schema.Struct({
+        out: Schema.optionalKey(Schema.String)
+          .annotate({ description: "Where the site is written" })
+          .annotateKey({ env: "SITE_OUT" }),
+      }),
+    ),
+    env: reject(
+      Schema.Struct({
+        SITE_OUT: Schema.optionalKey(Schema.String),
+        SITE_THEME: Schema.optionalKey(
+          Schema.String.annotate({ description: "The theme the pages are drawn with" }),
+        ).annotateKey({ defaultNote: "plain" }),
+        SITE_TOKEN: Schema.String.annotate({ description: "The token the upload is signed with" }),
+      }),
+    ),
+  },
+  output: strip(Schema.String),
+  exits: {},
+  run: () => Effect.succeed("built"),
+  render: (text) => text,
+});
+
+const site = defineProgram({
+  name: "site",
+  version: "1.0.0",
+  exits: { refused: 2, defect: 70 },
+  commands: [siteBuild],
+});
+
+/** The spec as the usage CLI reads it. */
+function siteReadByUsage(spec: string): typeof SiteParsed.Type {
+  const json = execFileSync("usage", ["generate", "json", "--spec", spec], {
+    encoding: "utf8",
+    timeout: 25_000,
+  });
+  return Schema.decodeUnknownSync(SiteParsed)(JSON.parse(json));
+}
+
+describe("a command's variables in the usage spec", () => {
+  test("are read by usage under the command, each with its help and default note", () => {
+    expect(siteReadByUsage(usageSpec(site)).cmd.subcommands).toStrictEqual({
+      build: {
+        envs: [
+          {
+            name: "SITE_THEME",
+            help: "The theme the pages are drawn with",
+            default_note: "plain",
+          },
+          { name: "SITE_TOKEN", help: "The token the upload is signed with" },
+        ],
+      },
+    });
+  });
+
+  test("leave out the variable that backs a flag: its help is the flag's", () => {
+    expect(usageSpec(site)).not.toContain('env "SITE_OUT" help');
+  });
+});

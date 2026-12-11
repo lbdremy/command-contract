@@ -132,13 +132,15 @@ const count = () =>
   });
 const inStrip = () => recording("in-strip", { stdin: strip(Todos) });
 const inReject = () => recording("in-reject", { stdin: reject(Todos) });
+/** The variable the env commands read, described as every command variable must be. */
+const TodosDb = Str.annotate({ description: "The todos database" });
 const envStrip = () =>
   recording("env-strip", {
-    env: strip(Schema.Struct({ TODOS_DB: Str })),
+    env: strip(Schema.Struct({ TODOS_DB: TodosDb })),
   });
 const envReject = () =>
   recording("env-reject", {
-    env: reject(Schema.Struct({ TODOS_DB: Str })),
+    env: reject(Schema.Struct({ TODOS_DB: TodosDb })),
   });
 
 /** A command whose run fails with `NotFound`, mapped to `MAPPED`. */
@@ -3238,10 +3240,13 @@ const ToolHome = Schema.optionalKey(
   Schema.String.check(Schema.isStartingWith("/")).annotate({ description: "The tool's home" }),
 );
 const ToolLog = Schema.optionalKey(Schema.String.annotate({ description: "Where the tool logs" }));
-/** A command's variables: the shell it opens, and two it reads beside. */
+/** A command's variables: the shell it opens, and two it reads beside, the pager with a note of
+ *  its default. */
 const ToolShell = Schema.optionalKey(Schema.String.annotate({ description: "The shell to open" }));
 const ToolEditor = Schema.optionalKey(Schema.String.annotate({ description: "The editor" }));
-const ToolPager = Schema.optionalKey(Schema.String.annotate({ description: "The pager" }));
+const ToolPager = Schema.optionalKey(
+  Schema.String.annotate({ description: "The pager", defaultNote: "less" }),
+);
 
 /** Gain (flags backed by a variable): `--shell <path>`, backed by `TOOL_SHELL`. */
 const ShellFlag = Schema.optionalKey(Schema.String).annotateKey({
@@ -4045,9 +4050,11 @@ const environmentGainCases: readonly Case[] = [
       }),
   },
   {
-    // Gain: the usage spec's command variables. A flag backed by a variable says it as its `env`
-    // and its default note in its help; the variables a command reads beside are named, in
-    // declared order, by an `after_long_help` that is the first child of its block.
+    // The usage spec's command variables. A flag backed by a variable says it as its `env` and its
+    // default note in its help (gain); each variable a command reads beside is one `env` node
+    // with its description, and its default note as `default_note` when its field declares one,
+    // in declared order, the first children of its block (usage 7.5.0's per-command env node). No
+    // `after_long_help` note names them.
     id: "usage.command-env",
     check: (runner) =>
       Effect.gen(function* () {
@@ -4071,16 +4078,22 @@ const environmentGainCases: readonly Case[] = [
         return verdict(
           ended(spec, 0),
           is(
-            "open's first child",
-            `    after_long_help "Environment: TOOL_EDITOR, TOOL_PAGER"`,
-            open[0],
+            "open's first two children",
+            [
+              `    env "TOOL_EDITOR" help="The editor"`,
+              `    env "TOOL_PAGER" help="The pager" default_note="less"`,
+            ],
+            open.slice(0, 2),
           ),
           open.includes(flag) ? undefined : `open should declare ${show(flag)}, got ${show(open)}`,
           launch.includes(flag)
             ? undefined
             : `launch should declare ${show(flag)}, got ${show(launch)}`,
-          launch.some((each) => each.trimStart().startsWith("after_long_help"))
+          launch.some((each) => each.trimStart().startsWith("env "))
             ? `launch reads no variable beside its flag's, got ${show(launch)}`
+            : undefined,
+          [...open, ...launch].some((each) => each.trimStart().startsWith("after_long_help"))
+            ? `no command block should hold an after_long_help, got ${show([...open, ...launch])}`
             : undefined,
         );
       }),
@@ -4134,6 +4147,40 @@ const environmentGainCases: readonly Case[] = [
           );
         }
         return verdict(...checks, ended(help, 0), has(help.out, helpLine));
+      }),
+  },
+  {
+    // A variable a command reads beside its flags with no description, or one empty or only
+    // whitespace, stops the program before any command runs: its usage `env` node would carry no
+    // help.
+    id: "usage.command-env-undescribed",
+    check: (runner) =>
+      Effect.gen(function* () {
+        const checks: Check[] = [];
+        for (const editor of [
+          Schema.optionalKey(Str),
+          Schema.optionalKey(Str.annotate({ description: "" })),
+          Schema.optionalKey(Str.annotate({ description: " \t\n" })),
+        ]) {
+          const ok = recording("ok", {});
+          const undescribed = shelling(
+            "bare",
+            strip(Schema.Struct({ TOOL_SHELL: ToolShell, TOOL_EDITOR: editor })),
+          );
+          const called = yield* callProgram(
+            runner,
+            envProgram({}, ok.command, undescribed.command),
+            ["ok"],
+          );
+          checks.push(
+            ...defect(called),
+            naming(called, "bare"),
+            naming(called, "TOOL_EDITOR"),
+            ran([ok]),
+            is("runs of bare", [], undescribed.flags),
+          );
+        }
+        return verdict(...checks);
       }),
   },
 ];
