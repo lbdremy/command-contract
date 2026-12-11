@@ -173,6 +173,13 @@ export interface RunContext<I extends Inputs, P = unknown> {
   readonly preflight?: P;
 }
 
+/** One topic of a command's long help, its kebab-case
+ *  name and its text. */
+export interface Topic {
+  readonly name: string;
+  readonly text: string;
+}
+
 /** A command as written. `P` (gain, the preflight's value) is the value its run expects of the
  *  program's preflight as `RunContext.preflight`; `unknown` for a command that reads none. */
 export interface CommandDef<
@@ -190,6 +197,11 @@ export interface CommandDef<
   /** Command lines that show how it is called, one per entry: an `Examples:` block on `--help`
    *  and one `example` node each in the usage spec. */
   readonly examples?: readonly string[];
+  /** The long help, by topic. `--help` lists the topic names last; `<program> help <command
+   *  words> <topic>` prints one topic; the usage spec writes every topic in full as the command's
+   *  `long_help` and offers the names to completion under `cmd help`. A name is kebab-case and
+   *  unique within the command, a text is not empty: a misdeclared topic stops the program. */
+  readonly topics?: readonly Topic[];
   /** The group the command belongs to, set by `defineProgram` from a `defineGroup`. */
   readonly group?: Grouping;
   readonly input: I;
@@ -435,6 +447,11 @@ export interface Program<R, P = any> {
    *  about. A notice that throws is a defect. */
   readonly notice?: (call: GuardedCall) => string | undefined;
   readonly exits: ProgramExits;
+  /** A short label per exit code. When declared, a command's help ends its options with an `Exit
+   *  codes:` block listing 0 and every code the command declares (its `exits` and `verdicts`), each
+   *  with its label; a code without a label stops the program. Without it, no command's help lists
+   *  its codes. */
+  readonly exitLabels?: Readonly<Record<number, string>>;
   /** Every command, in the order declared; a command of a group carries its `group`. */
   readonly commands: readonly Command<R, P>[];
   /** The program's usage flag. Without it, `--usage-spec`. */
@@ -475,7 +492,7 @@ export interface Program<R, P = any> {
    *  names, their words, of the commands that decode no program variable and run no preflight;
    *  their run is handed `programEnv` `{}`, and their catalogue entry's `env` holds only their
    *  own variables (null when they read none). */
-  readonly envFree?: readonly ReadonlyArray<string>[];
+  readonly envFree?: readonly (readonly string[])[];
 }
 
 /** The process, as data: what the edge hands a runner, so that a runner is proved without one. */

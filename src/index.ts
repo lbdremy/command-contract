@@ -52,6 +52,8 @@ export {
   AliasAnnotationId,
   argShapes,
   CompleterAnnotationId,
+  declaredCodes,
+  exitCodesOf,
   flagShapes,
   fullName,
   isEnvFree,

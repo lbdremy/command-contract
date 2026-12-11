@@ -1,8 +1,8 @@
 import type * as Schema from "effect/Schema";
 import { stdinFlagUsage } from "./catalogue.ts";
-import type { Command, Grouping, Inputs, Program, Source } from "../contracts/command.ts";
-import { argShapes, flagShapes, stdinFlagHelp } from "./shapes.ts";
-import type { FlagShape } from "./shapes.ts";
+import type { Command, Grouping, Inputs, Program, Source, Topic } from "../contracts/command.ts";
+import { argShapes, exitCodesOf, flagShapes, fullName, stdinFlagHelp } from "./shapes.ts";
+import type { FlagShape, LabelledExitCode } from "./shapes.ts";
 import { OPTION_HELP } from "../contracts/reserved-options.ts";
 
 const KEYWORDS = new Set(["true", "false", "null", "inf", "-inf", "nan"]);
@@ -13,15 +13,15 @@ function quoted(text: string): string {
   for (const char of text) {
     const code = char.codePointAt(0) ?? 0;
     if (char === "\\") {
-      out += "\\\\";
+      out += String.raw`\\`;
     } else if (char === '"') {
-      out += '\\"';
+      out += String.raw`\"`;
     } else if (char === "\n") {
-      out += "\\n";
+      out += String.raw`\n`;
     } else if (char === "\r") {
-      out += "\\r";
+      out += String.raw`\r`;
     } else if (char === "\t") {
-      out += "\\t";
+      out += String.raw`\t`;
     } else if (code < 0x20 || code === 0x7f) {
       out += `\\u{${code.toString(16)}}`;
     } else {
@@ -155,9 +155,36 @@ function argNodes(command: Command<unknown>, depth: number): string[] {
 const exampleNodes = (depth: number, examples: readonly string[] | undefined): readonly string[] =>
   (examples ?? []).flatMap((each) => node(depth, `example ${quoted(each)}`));
 
+/** The short help's `Exit codes:` block as Markdown, a list item per code, so the reference
+ *  generated from the spec renders one line per code. */
+const exitCodesText = (codes: readonly LabelledExitCode[]): string =>
+  ["Exit codes:", "", ...codes.map(({ code, label }) => `- \`${code}\` ${label}`)].join("\n");
+
+/** A command's long help as the usage spec writes it: its short help (its help, or its summary
+ *  when it has none, then its `Exit codes:` block when the program labels its codes), then each
+ *  topic in full under a Markdown heading of its name (`### <topic>`, below the command's own
+ *  heading in the reference), all separated by blank lines; its help alone when it has neither
+ *  codes nor topics. */
+function longHelpOf(
+  command: Command<unknown>,
+  codes: readonly LabelledExitCode[] | undefined,
+): string | undefined {
+  const topics: readonly Topic[] = command.topics ?? [];
+  const after = [
+    ...(codes === undefined || codes.length === 0 ? [] : [exitCodesText(codes)]),
+    ...topics.map((topic) => `### ${topic.name}\n\n${topic.text}`),
+  ];
+  if (after.length === 0) {
+    return command.help;
+  }
+  // A long help replaces the summary where a reader of the spec shows one: a command with no help
+  // of its own opens with its summary.
+  return [command.help ?? command.summary, ...after].join("\n\n");
+}
+
 /** A command's block: the variables it reads beside its flags' (gain), its examples, then its
  *  options, then its positionals. */
-function commandNode(command: Command<unknown>, depth: number, listsJsonSchema: boolean): string[] {
+function commandNode(command: Command<unknown>, depth: number, writing: Writing): string[] {
   const examples = exampleNodes(depth + 1, command.examples);
   // Gain (the variables a command reads): usage has no node for a command's variable, so those
   // that back no flag are named in a note after the command's long help.
@@ -165,13 +192,13 @@ function commandNode(command: Command<unknown>, depth: number, listsJsonSchema: 
   return [
     ...node(
       depth,
-      `cmd ${word(command.name)}${property("help", command.summary)}${property("long_help", command.help)}`,
+      `cmd ${word(command.name)}${property("help", command.summary)}${property("long_help", longHelpOf(command, exitCodesOf(writing, command)))}`,
       [
         ...(variables.length === 0
           ? []
           : node(depth + 1, `after_long_help ${quoted(`Environment: ${variables.join(", ")}`)}`)),
         ...examples,
-        ...flagNodes(command, depth + 1, listsJsonSchema),
+        ...flagNodes(command, depth + 1, writing.listsJsonSchema),
         ...argNodes(command, depth + 1),
       ],
     ),
@@ -220,7 +247,7 @@ function treeOf(commands: readonly Command<unknown>[]): readonly Entry[] {
 /** A group's block: its summary and long help (gain), its examples (gain), then its commands. */
 function entryNode(entry: Entry, depth: number, writing: Writing): readonly string[] {
   if (entry.kind === "command") {
-    return commandNode(entry.command, depth, writing.listsJsonSchema);
+    return commandNode(entry.command, depth, writing);
   }
   const { group } = entry;
   return node(
@@ -235,10 +262,88 @@ function entryNode(entry: Entry, depth: number, writing: Writing): readonly stri
   );
 }
 
+/** The help command's word. */
+const HELP_WORD = "help";
+
+/** A command or a group of the help command's tree, by its full name, with a command's topics. */
+interface HelpEntry {
+  readonly words: readonly string[];
+  readonly topics: readonly Topic[];
+  readonly entries: HelpEntry[];
+}
+
+/** The commands that declare topics, under their groups, in program order. */
+function helpEntriesOf(commands: readonly Command<unknown>[]): HelpEntry[] {
+  const root: HelpEntry[] = [];
+  for (const command of commands) {
+    const topics = command.topics ?? [];
+    if (topics.length === 0) {
+      continue;
+    }
+    let level = root;
+    const words: string[] = [];
+    for (const group of chainOf(command)) {
+      words.push(group.name);
+      let found = level.find((entry) => entry.words.join(" ") === words.join(" "));
+      if (found === undefined) {
+        found = { words: [...words], topics: [], entries: [] };
+        level.push(found);
+      }
+      level = found.entries;
+    }
+    level.push({ words: fullName(command), topics, entries: [] });
+  }
+  return root;
+}
+
+/** One entry of the help command's tree: a group that holds commands with topics, or a command
+ *  whose topics complete its `[topic]` argument. */
+function helpEntryLines(programName: string, entry: HelpEntry, depth: number): readonly string[] {
+  const name = `${programName} ${entry.words.join(" ")}`;
+  const help =
+    entry.topics.length === 0
+      ? `The commands of ${name} that have topics`
+      : `Print the help of ${name}, or one of its topics`;
+  return node(depth, `cmd ${word(entry.words.at(-1) ?? "")}${property("help", help)}`, [
+    ...entry.entries.flatMap((each) => helpEntryLines(programName, each, depth + 1)),
+    ...(entry.topics.length === 0
+      ? []
+      : node(
+          depth + 1,
+          `arg ${usageOf("[topic]")}${property("help", "The topic to print")}`,
+          choicesNode(
+            depth + 2,
+            entry.topics.map((topic) => topic.name),
+          ),
+        )),
+  ]);
+}
+
+/** The help command's tree, for completion — a `cmd help`
+ *  node holding, for each command that declares topics, a `cmd` node per word of its full name,
+ *  the last with an optional `[topic]` argument whose choices are its topic names. Nothing when
+ *  the program has no help command (or a command of its own named `help`) or no command declares
+ *  a topic. */
+function helpTreeNode(program: Program<unknown>): readonly string[] {
+  const helped =
+    program.helpCommand === true &&
+    !program.commands.some((command) => fullName(command)[0] === HELP_WORD);
+  const root = helped ? helpEntriesOf(program.commands) : [];
+  if (root.length === 0) {
+    return [];
+  }
+  return node(
+    0,
+    `cmd ${HELP_WORD}${property("help", "Print the help of a command, or one of its topics")}`,
+    root.flatMap((entry) => helpEntryLines(program.name, entry, 1)),
+  );
+}
+
 /** How the spec writes commands and groups: where it lists `--json-schema`, and whether a group
  *  says it needs a subcommand (gain, plain groups). */
 interface Writing {
   readonly listsJsonSchema: boolean;
+  readonly exitLabels?: Readonly<Record<number, string>>;
   readonly plainGroups: boolean;
 }
 
@@ -338,7 +443,11 @@ function configNode(program: Program<unknown>): readonly string[] {
  *  groups written plain, without `subcommand_required`. */
 export function usageSpec(program: Program<unknown>): string {
   const listsJsonSchema = (program.usage?.jsonSchema ?? "every-command") === "every-command";
-  const writing: Writing = { listsJsonSchema, plainGroups: program.usage?.groups === "plain" };
+  const writing: Writing = {
+    listsJsonSchema,
+    plainGroups: program.usage?.groups === "plain",
+    ...(program.exitLabels === undefined ? {} : { exitLabels: program.exitLabels }),
+  };
   const minUsageVersion = program.usage?.minUsageVersion;
   const lines: string[] = [
     `name ${word(program.name)}`,
@@ -353,6 +462,7 @@ export function usageSpec(program: Program<unknown>): string {
     ...programFlags(program, listsJsonSchema),
     ...completeNodes(program),
     ...treeOf(program.commands).flatMap((entry) => entryNode(entry, 0, writing)),
+    ...helpTreeNode(program),
   ];
   return `${lines.join("\n")}\n`;
 }

@@ -65,6 +65,8 @@ const gainValues = [
   "OptionalValueAnnotationId",
   "PreflightRefused",
   "Refused",
+  "declaredCodes",
+  "exitCodesOf",
   "isEnvFree",
   "stdinFlagHelp",
 ];

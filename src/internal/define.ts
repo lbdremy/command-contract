@@ -287,6 +287,8 @@ interface ProgramDeclared<
   /** Gain (the program's notice): one stderr text once the program's preflight holds. */
   readonly notice?: (call: GuardedCall & { readonly env: VariablesOf<S> }) => string | undefined;
   readonly exits: ProgramExits;
+  /** A short label per exit code. */
+  readonly exitLabels?: Readonly<Record<number, string>>;
   readonly commands: C;
   readonly usage?: ProgramUsage;
   readonly options?: Source<StructContract>;
@@ -299,7 +301,7 @@ interface ProgramDeclared<
     call: PreflightCall & { readonly env: VariablesOf<S> },
   ) => Effect.Effect<P, PreflightRefused, Services<C[number]>>;
   /** Gain (free commands): the commands that decode no program variable. */
-  readonly envFree?: readonly ReadonlyArray<string>[];
+  readonly envFree?: readonly (readonly string[])[];
 }
 
 /** The document a command answers: its bytes, its format (its `$schema` URL, none unless said)

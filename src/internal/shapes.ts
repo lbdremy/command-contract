@@ -1,7 +1,7 @@
 import { Result } from "effect";
 import * as Schema from "effect/Schema";
 import * as SchemaAST from "effect/SchemaAST";
-import type { Command, StructContract, TupleContract } from "../contracts/command.ts";
+import type { Command, ExitCode, StructContract, TupleContract } from "../contracts/command.ts";
 
 /** The key of the annotation an argument's element
  *  declares its completer under, beside its `identifier`:
@@ -122,10 +122,37 @@ export function fullName(command: Command<unknown>): readonly string[] {
   return names;
 }
 
+/** One code a command may exit with, and the program's label of it. */
+export interface LabelledExitCode {
+  readonly code: ExitCode;
+  readonly label: string;
+}
+
+/** 0 and every code the command declares, its `exits` and its `verdicts`, ascending and once
+ *  each. */
+export function declaredCodes(command: Command<unknown>): readonly ExitCode[] {
+  const exits: Readonly<Record<string, ExitCode>> = command.exits;
+  const codes = [0, ...Object.values(exits), ...Object.keys(command.verdicts ?? {}).map(Number)];
+  return [...new Set(codes)].toSorted((a, b) => a - b);
+}
+
+/** The command's codes with the program's labels; none when the program labels no code. The help
+ *  and the usage spec's long help both read it. */
+export function exitCodesOf(
+  program: { readonly exitLabels?: Readonly<Record<number, string>> },
+  command: Command<unknown>,
+): readonly LabelledExitCode[] | undefined {
+  const labels = program.exitLabels;
+  if (labels === undefined) {
+    return undefined;
+  }
+  return declaredCodes(command).map((code) => ({ code, label: labels[code] ?? "" }));
+}
+
 /** Whether the program names the command among its
  *  free commands (`Program.envFree`), which read none of its variables. */
 export function isEnvFree(
-  program: { readonly envFree?: readonly ReadonlyArray<string>[] },
+  program: { readonly envFree?: readonly (readonly string[])[] },
   command: Command<unknown>,
 ): boolean {
   const name = fullName(command).join(" ");

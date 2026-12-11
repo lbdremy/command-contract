@@ -29,6 +29,12 @@ export interface CommandSpec {
   readonly help?: string | undefined;
   /** Command lines shown in an `Examples:` block after the options. */
   readonly examples?: readonly string[] | undefined;
+  /** The codes the command answers, ascending, each with its label, shown in an `Exit codes:`
+   *  block before the examples; none when the program labels no code. */
+  readonly exitCodes?: readonly { readonly code: number; readonly label: string }[] | undefined;
+  /** The names of the command's topics, shown last, after the examples, with the call that
+   *  prints one. */
+  readonly topics?: readonly string[] | undefined;
   /** The groups the command is declared under, outermost first; none for a command alone.
    *  A chain of any depth. */
   readonly groups: readonly GroupSpec[];
@@ -192,10 +198,20 @@ function describing(shown: Described): string {
 const keyOf = (spec: CommandSpec): string =>
   [...spec.groups.map((group) => group.name), spec.name].join(" ");
 
+/** The `Exit codes:` block, one line per code, the codes
+ *  padded to the widest. */
+function exitCodesBlock(
+  codes: readonly { readonly code: number; readonly label: string }[],
+): string {
+  const width = Math.max(...codes.map(({ code }) => String(code).length));
+  const lines = codes.map(({ code, label }) => `  ${String(code).padEnd(width)}  ${label}`);
+  return `\nExit codes:\n${lines.join("\n")}`;
+}
+
 function declare(
   parent: Command,
   spec: CommandSpec,
-  matched: { current: Matched | undefined },
+  matched: { current: Matched | undefined; readonly programName: string },
 ): void {
   const command = parent.command(spec.name).allowExcessArguments(true);
   if (spec.help === undefined) {
@@ -255,10 +271,19 @@ function declare(
   if (spec.env !== undefined) {
     command.addHelpText("after", `\nenvironment: ${spec.env.join(", ")}`);
   }
+  if (spec.exitCodes !== undefined && spec.exitCodes.length > 0) {
+    command.addHelpText("after", exitCodesBlock(spec.exitCodes));
+  }
   if (spec.examples !== undefined && spec.examples.length > 0) {
     command.addHelpText(
       "after",
       `\nExamples:\n${spec.examples.map((each) => `  ${each}`).join("\n")}`,
+    );
+  }
+  if (spec.topics !== undefined && spec.topics.length > 0) {
+    command.addHelpText(
+      "after",
+      `\nTopics (${matched.programName} help ${keyOf(spec)} <topic>):\n  ${spec.topics.join(", ")}`,
     );
   }
   command.action(() => {
@@ -320,7 +345,10 @@ export function parseCall(
 ): ParseResult {
   let out = "";
   let err = "";
-  const matched: { current: Matched | undefined } = { current: undefined };
+  const matched: { current: Matched | undefined; readonly programName: string } = {
+    current: undefined,
+    programName: program.name,
+  };
   const root = new Command()
     .name(program.name)
     .version(program.version, program.versionFlags ?? "--version")

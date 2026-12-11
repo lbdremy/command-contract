@@ -6,7 +6,7 @@ import { refusalMessage, UNDESCRIBED_REFUSAL } from "../refusal/render.ts";
 import { catalogue, commandContract } from "../catalogue.ts";
 import { PreflightRefused, Refused } from "../define.ts";
 import { encodedText, messages } from "../messages.ts";
-import { fullName, isEnvFree, stdinFlagHelp } from "../shapes.ts";
+import { declaredCodes, exitCodesOf, fullName, isEnvFree, stdinFlagHelp } from "../shapes.ts";
 import { OPTION_HELP } from "../../contracts/reserved-options.ts";
 import { usageSpec } from "../usage.ts";
 import { written } from "../written.ts";
@@ -153,6 +153,8 @@ function specOf(program: Program<unknown>, command: Command<unknown>): CommandSp
     summary: command.summary,
     help: command.help,
     examples: command.examples,
+    exitCodes: exitCodesOf(program, command),
+    topics: command.topics?.map((topic) => topic.name),
     groups: chainOf(command).map((group): GroupSpec => ({
       name: group.name,
       summary: group.summary,
@@ -1267,10 +1269,54 @@ function handsOverUnprompted<R>(program: Program<R>): string | undefined {
     : line(`error: ${fullName(command).join(" ")} hands the terminal over and declares no prompts`);
 }
 
+/** A topic's name, kebab-case. */
+const TOPIC_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+
+/** The first command, in program order, that declares a topic whose name is not kebab-case, whose
+ *  text is empty, or whose name it declares twice. */
+function topicsMisdeclared<R>(program: Program<R>): string | undefined {
+  for (const command of program.commands) {
+    const name = fullName(command).join(" ");
+    const seen = new Set<string>();
+    for (const topic of command.topics ?? []) {
+      if (!TOPIC_NAME.test(topic.name)) {
+        return line(`error: ${name} declares the topic '${topic.name}', which is not kebab-case`);
+      }
+      if (seen.has(topic.name)) {
+        return line(`error: ${name} declares the topic '${topic.name}' twice`);
+      }
+      if (topic.text.trim() === "") {
+        return line(`error: ${name} declares the topic '${topic.name}' with no text`);
+      }
+      seen.add(topic.name);
+    }
+  }
+  return undefined;
+}
+
+/** The first command, in program order, that declares a code the program's labels do not name,
+ *  when the program labels codes. */
+function exitLabelMissing<R>(program: Program<R>): string | undefined {
+  const labels = program.exitLabels;
+  if (labels === undefined) {
+    return undefined;
+  }
+  for (const command of program.commands) {
+    const code = declaredCodes(command).find((each) => labels[each] === undefined);
+    if (code !== undefined) {
+      return line(
+        `error: ${fullName(command).join(" ")} answers ${code}, which the program's exit labels do not name`,
+      );
+    }
+  }
+  return undefined;
+}
+
 /** A program the runner will not run: a command mapping a tag to the defect code, a verdict code
  *  that collides (gain), an option the runner owns, an alias that collides (gain), a retired
- *  word a group holds (gain), a retired option a command declares (gain), or a command handing
- *  the terminal over that declares no prompts (gain). */
+ *  word a group holds (gain), a retired option a command declares (gain), a command handing
+ *  the terminal over that declares no prompts (gain), a misdeclared topic (gain), or a code the
+ *  program's exit labels do not name (gain). */
 const misdeclared = <R>(program: Program<R>): string | undefined =>
   collision(program) ??
   verdictCollision(program) ??
@@ -1280,7 +1326,9 @@ const misdeclared = <R>(program: Program<R>): string | undefined =>
   retiredOptionCollision(program) ??
   handsOverUnprompted(program) ??
   versionAliasMisdeclared(program) ??
-  backingMisdeclared(program);
+  backingMisdeclared(program) ??
+  topicsMisdeclared(program) ??
+  exitLabelMissing(program);
 
 /** The first command, in program order,
  *  that backs a flag with a variable its own `env` does not declare. */
@@ -1612,46 +1660,92 @@ function guardThen<R>(
   );
 }
 
-/** Gain (the root's help command): `help [words]` read as `[words] --help`, and inside a group,
- *  `<group…> help [words]` read as `<group…> [words] --help` where the group holds nothing named
- *  `help`; any other call as it is. */
-function asHelp(program: Program<unknown>, words: Words): Words {
+/** The help option the help command's words are read with. */
+const ASKED_HELP = HELP[0] ?? "--help";
+
+/** `help [words]` read as `[words] --help`, and inside a group, `<group…> help [words]` read as
+ *  `<group…> [words] --help` where the group holds nothing named `help`; any other call as it is.
+ *  `helpCommand` says the help command was named: its call may name a topic. */
+function asHelp(
+  program: Program<unknown>,
+  words: Words,
+): { readonly words: Words; readonly helpCommand: boolean } {
+  const as = { words, helpCommand: false };
   if (!hasHelpCommand(program)) {
-    return words;
+    return as;
   }
-  const asked = HELP[0] ?? "--help";
   let level = treeOf(program);
   for (let at = 0; at < words.length; at += 1) {
     const word = words[at];
     if (word === HELP_WORD && !level.some((entry) => entryName(entry) === HELP_WORD)) {
-      return [...words.slice(0, at), ...words.slice(at + 1), asked];
+      return {
+        words: [...words.slice(0, at), ...words.slice(at + 1), ASKED_HELP],
+        helpCommand: true,
+      };
     }
     const group = level.find(
       (entry): entry is Extract<Entry<unknown>, { kind: "group" }> =>
         entry.kind === "group" && entry.name === word,
     );
     if (group === undefined) {
-      return words;
+      return as;
     }
     level = group.entries;
   }
-  return words;
+  return as;
+}
+
+/** The help command's call naming a command then one more word, `help <command words> <topic>`,
+ *  answered with the topic (`<program> <words> — <topic>`, a blank line, then its text) or
+ *  refused, listing the command's topics. `undefined` for any other call, which is read as help
+ *  is. */
+function topicCall<R>(program: Program<R>, located: Located<R>): string | Refusal | undefined {
+  if (located.tag !== "Command") {
+    return undefined;
+  }
+  const [asked, help, ...more] = located.rest;
+  if (asked === undefined || isOption(asked) || help !== ASKED_HELP || more.length > 0) {
+    return undefined;
+  }
+  const words = `${program.name} ${located.path.join(" ")}`;
+  const topics = located.command.topics ?? [];
+  const topic = topics.find((each) => each.name === asked);
+  if (topic !== undefined) {
+    return `${words} — ${topic.name}\n\n${line(topic.text)}`;
+  }
+  const names = topics.map((each) => each.name);
+  return refusal(
+    names.length === 0
+      ? `error: ${words} has no topics`
+      : `error: ${words} has no topic '${asked}'; topics: ${names.join(", ")}`,
+    {
+      source: "command",
+      path: [...located.path, asked],
+      expected: names.length === 0 ? "no topic" : `one of ${names.join(", ")}`,
+    },
+  );
+}
+
+/** The program's options as its words are read for them: each field, its option, and whether it
+ *  takes a value; none for a program without options. */
+function optionWords(
+  options: Program<unknown>["options"],
+): Parameters<typeof takeProgramOptions>[1] {
+  return options === undefined
+    ? []
+    : flagShapes(options.contract).map((flag) => ({
+        field: flag.field,
+        option: flag.option,
+        takesValue: !flag.switch,
+      }));
 }
 
 function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, never, R> {
   // Gain (options for every command): the program's options are taken out of the words first,
   // wherever they stand, so that what is left reads as a call without them.
-  const read = takeProgramOptions(
-    io.argv,
-    program.options === undefined
-      ? []
-      : flagShapes(program.options.contract).map((flag) => ({
-          field: flag.field,
-          option: flag.option,
-          takesValue: !flag.switch,
-        })),
-  );
-  const given: ProgramWords = { ...read, kept: asHelp(program, read.kept) };
+  const read = takeProgramOptions(io.argv, optionWords(program.options));
+  const help = asHelp(program, read.kept);
+  const given: ProgramWords = { ...read, kept: help.words };
   const argv = given.kept;
   const [called, ...after] = argv;
   const named = called !== undefined && !isOption(called);
@@ -1680,6 +1774,14 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
   const located = locate(program, called === undefined ? [] : [called, ...taken.kept]);
   if (taken.schema && located.tag === "Command") {
     return printContracts(program, io, json, located.path);
+  }
+  // `help <command words> <topic>` prints the topic, before any guard.
+  const topic = help.helpCommand ? topicCall(program, located) : undefined;
+  if (topic instanceof Refusal) {
+    return refusedOut(io, program, json, topic);
+  }
+  if (topic !== undefined) {
+    return io.out(topic).pipe(Effect.as(0));
   }
   // Gain (the program's variables and guard): on the located command, the program's variables
   // decoded, then the guard asked, before any of the command's sources is decoded.

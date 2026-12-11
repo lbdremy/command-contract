@@ -151,13 +151,6 @@
     },
     {
       "file": "src/contracts/command.ts",
-      "rule": "typescript/array-type",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/contracts/command.ts",
       "rule": "typescript/no-invalid-void-type",
       "kind": "diagnostic",
       "count": 1,
@@ -467,13 +460,6 @@
     {
       "file": "src/internal/define.ts",
       "rule": "no-use-before-define",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/define.ts",
-      "rule": "typescript/array-type",
       "kind": "diagnostic",
       "count": 1,
       "reason": "debt"
@@ -1544,13 +1530,6 @@
     },
     {
       "file": "src/internal/shapes.ts",
-      "rule": "typescript/array-type",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/shapes.ts",
       "rule": "typescript/no-namespace",
       "kind": "diagnostic",
       "count": 1,
@@ -1771,13 +1750,6 @@
       "rule": "unicorn/no-nested-ternary",
       "kind": "diagnostic",
       "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/usage.ts",
-      "rule": "unicorn/prefer-string-raw",
-      "kind": "diagnostic",
-      "count": 5,
       "reason": "debt"
     },
     {
