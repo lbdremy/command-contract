@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "path": "out/a.json",
+      "bytes": "{\n  \"$schema\": \"https://example.com/schemas/ledger/1.0.0.json\",\n  \"entries\": []\n}\n",
+      "record": {
+        "path": "out/a.json",
+        "format": "https://example.com/schemas/ledger/1.0.0.json",
+        "digest": "sha256:1d1aa805aee3ad093a1b31e5973c2e795b9ca4dc68ed36459cb6466a7520641f"
+      }
+    },
+    {
+      "path": "out/b.md",
+      "bytes": "# Report\n\nNothing found.\n",
+      "record": {
+        "path": "out/b.md",
+        "format": null,
+        "digest": "sha256:cbff513b92ac7ad3a8371bb9ecdd7d1451291621b81a6a84360ae5a7d1d6c388"
+      }
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://docs.steme.dev/schemas/unit-manifest/0.1.0.json",
+  "standard": "@command-contract/standard",
+  "scopes": {
+    "api": ["src/index.ts", "src/*.entry.ts"],
+    "contracts": "src/contracts/**",
+    "internal": "src/internal/**",
+    "adapters": "src/adapters/**",
+    "build": "scripts/**",
+    "config": [
+      "package.json",
+      "tsconfig*.json",
+      "*.config.ts",
+      ".oxlintrc.json",
+      ".oxfmtrc.json",
+      "knip.json",
+      "*-baseline.json",
+      "phax*.json",
+      "standard/*.json"
+    ]
+  },
+  "concepts": {
+    "internal": {
+      "logic": "src/internal/**",
+      "tests": ["src/**/*.test.ts", "src/**/testing/**/*.ts"]
+    },
+    "config": {
+      "package": "package.json",
+      "tools": [
+        "tsconfig.json",
+        "tsconfig.test.json",
+        "*.config.ts",
+        ".oxlintrc.json",
+        ".oxfmtrc.json",
+        "knip.json",
+        "*-baseline.json",
+        "phax*.json",
+        "standard/*.json"
+      ],
+      "build": "tsconfig.build.json"
+    }
+  }
+}

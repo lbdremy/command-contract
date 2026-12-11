@@ -1,0 +1,85 @@
+{
+  "name": "@lbdremy/command-contract",
+  "version": "0.1.0",
+  "description": "A command line declared as typed commands: each command's arguments, flags, stdin, output and errors as Effect Schema contracts, run on commander, with its help, usage spec and JSON Schemas written from them.",
+  "keywords": [
+    "cli",
+    "commander",
+    "contract",
+    "effect",
+    "json-schema",
+    "usage"
+  ],
+  "homepage": "https://github.com/lbdremy/command-contract#readme",
+  "bugs": {
+    "url": "https://github.com/lbdremy/command-contract/issues"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lbdremy/command-contract.git"
+  },
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "NOTICE"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./conformance": {
+      "types": "./dist/conformance.entry.d.ts",
+      "default": "./dist/conformance.entry.js"
+    },
+    "./commander": {
+      "types": "./dist/commander.entry.d.ts",
+      "default": "./dist/commander.entry.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "lint": "{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check --base origin/main",
+    "lint:prune": "{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint prune --base HEAD && oxfmt oxlint-baseline.json",
+    "lint:fix": "oxlint --type-aware --fix",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "knip": "mkdir -p reports && rm -f reports/knip-default.json && knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json && knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report - --base origin/main",
+    "knip:prune": "mkdir -p reports && rm -f reports/knip-default.json && knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json && knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip prune --report reports/knip-default.json --report - --base HEAD && oxfmt knip-baseline.json",
+    "tsconfig:check": "tsc --showConfig -p tsconfig.json | holdline tsconfig check --base origin/main && tsc --showConfig -p tsconfig.test.json | holdline tsconfig check --project tsconfig.test.json --base origin/main",
+    "tsconfig:prune": "tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base HEAD && tsc --showConfig -p tsconfig.test.json | holdline tsconfig prune --project tsconfig.test.json --base HEAD && oxfmt tsconfig-baseline.json",
+    "audit:security": "bash scripts/security/run-audit.sh",
+    "check:full": "pnpm typecheck && pnpm tsconfig:check && pnpm test && pnpm lint && pnpm format:check && pnpm knip"
+  },
+  "dependencies": {
+    "commander": "^15.1.0"
+  },
+  "devDependencies": {
+    "@command-contract/standard": "link:standard",
+    "@lbdremy/holdline": "^0.1.0",
+    "@types/node": "^26.6.6",
+    "effect": "^4.1.6",
+    "fast-check": "^4.10.2",
+    "knip": "^6.53.0",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.93.0",
+    "oxlint-tsgolint": "^7.0.2007",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  },
+  "peerDependencies": {
+    "effect": "^4.1.6"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "packageManager": "pnpm@12.18.0"
+}

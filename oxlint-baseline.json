@@ -1,0 +1,1847 @@
+{
+  "$schema": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/oxlint-baseline.schema.json",
+  "$comment": "Written by holdline: the Oxlint findings and disable directives this repository accepts, each with its reason. Fix the code and run `holdline oxlint prune` to remove an entry; only the maintainer adds one, by hand, with its reason.",
+  "entries": [
+    {
+      "file": "examples/greet.ts",
+      "rule": "curly",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/commander.ts",
+      "rule": "complexity",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/commander.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/commander.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/commander.ts",
+      "rule": "no-nested-ternary",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/commander.ts",
+      "rule": "prefer-named-capture-group",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/commander.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/commander.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/commander.ts",
+      "rule": "unicorn/no-nested-ternary",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/process-io.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/process-io.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/process-io.test.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/process-io.test.ts",
+      "rule": "unicorn/import-style",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/process-io.ts",
+      "rule": "require-await",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/process-io.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/process-io.ts",
+      "rule": "typescript/method-signature-style",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/adapters/process-io.ts",
+      "rule": "unicorn/import-style",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/commander.entry.test.ts",
+      "rule": "prefer-named-capture-group",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/commander.entry.test.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/commander.entry.test.ts",
+      "rule": "typescript/no-unsafe-call",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/contracts/command.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/contracts/command.ts",
+      "rule": "typescript/array-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/contracts/command.ts",
+      "rule": "typescript/no-invalid-void-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/contracts/command.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/index.test.ts",
+      "rule": "prefer-named-capture-group",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/index.test.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/index.test.ts",
+      "rule": "typescript/no-unsafe-call",
+      "kind": "diagnostic",
+      "count": 5,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/catalogue.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/catalogue.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/catalogue.ts",
+      "rule": "no-use-before-define",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/catalogue.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/catalogue.ts",
+      "rule": "typescript/no-unsafe-assignment",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/catalogue.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 13,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/catalogue.ts",
+      "rule": "unicorn/no-array-for-each",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/case-ids.test.ts",
+      "rule": "prefer-named-capture-group",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/case-ids.test.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "import/max-dependencies",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "max-classes-per-file",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 32,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "max-params",
+      "kind": "diagnostic",
+      "count": 6,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "no-use-before-define",
+      "kind": "diagnostic",
+      "count": 16,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "no-useless-return",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "typescript/array-type",
+      "kind": "diagnostic",
+      "count": 6,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 64,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "typescript/no-unsafe-argument",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "typescript/no-unsafe-assignment",
+      "kind": "diagnostic",
+      "count": 11,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "typescript/no-unsafe-return",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 24,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "unicorn/new-for-builtins",
+      "kind": "diagnostic",
+      "count": 58,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/cases.ts",
+      "rule": "unicorn/no-array-callback-reference",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/contract-only.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/environment.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/memory-io.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/text-mode.test.ts",
+      "rule": "require-await",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/text-mode.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 4,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/text-mode.test.ts",
+      "rule": "typescript/no-unsafe-argument",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/text-mode.test.ts",
+      "rule": "typescript/no-unsafe-call",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/text-mode.test.ts",
+      "rule": "typescript/no-unsafe-member-access",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/text-mode.test.ts",
+      "rule": "typescript/no-unsafe-return",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/text-mode.test.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/conformance/utf8.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/define.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/define.ts",
+      "rule": "max-classes-per-file",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/define.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/define.ts",
+      "rule": "no-use-before-define",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/define.ts",
+      "rule": "typescript/array-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/define.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 4,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/define.ts",
+      "rule": "unicorn/no-useless-undefined",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/messages.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/messages.ts",
+      "rule": "typescript/no-unsafe-assignment",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/adapter.test.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/adapter.test.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/adapter.ts",
+      "rule": "complexity",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/adapter.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/adapter.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/adapter.ts",
+      "rule": "max-params",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/adapter.ts",
+      "rule": "no-nested-ternary",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/adapter.ts",
+      "rule": "no-use-before-define",
+      "kind": "diagnostic",
+      "count": 107,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/adapter.ts",
+      "rule": "typescript/array-type",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/adapter.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/adapter.ts",
+      "rule": "typescript/no-unsafe-call",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/adapter.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 43,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/adapter.ts",
+      "rule": "unicorn/no-array-callback-reference",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/adapter.ts",
+      "rule": "unicorn/no-nested-ternary",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/adapter.ts",
+      "rule": "unicorn/no-useless-undefined",
+      "kind": "diagnostic",
+      "count": 4,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/render.test.ts",
+      "rule": "max-params",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/render.ts",
+      "rule": "no-use-before-define",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/refusal/render.ts",
+      "rule": "unicorn/no-array-callback-reference",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/argv-inputs.test.ts",
+      "rule": "curly",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/argv-inputs.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/argv-inputs.test.ts",
+      "rule": "prefer-named-capture-group",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/argv-inputs.test.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/argv-inputs.test.ts",
+      "rule": "typescript/array-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/argv-inputs.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/argv-inputs.test.ts",
+      "rule": "typescript/no-unsafe-call",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/argv-inputs.test.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/catalogue.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/catalogue.test.ts",
+      "rule": "typescript/no-unsafe-argument",
+      "kind": "diagnostic",
+      "count": 5,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/catalogue.test.ts",
+      "rule": "typescript/no-unsafe-member-access",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/catalogue.test.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/catalogue.test.ts",
+      "rule": "unicorn/new-for-builtins",
+      "kind": "diagnostic",
+      "count": 15,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/cli-arguments.property.test.ts",
+      "rule": "max-params",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/cli-arguments.property.test.ts",
+      "rule": "no-use-before-define",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/cli-arguments.property.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/cli-arguments.property.test.ts",
+      "rule": "typescript/no-unsafe-assignment",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/cli-arguments.property.test.ts",
+      "rule": "typescript/no-unsafe-call",
+      "kind": "diagnostic",
+      "count": 4,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/cli-arguments.property.test.ts",
+      "rule": "typescript/no-unsafe-member-access",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/cli-arguments.property.test.ts",
+      "rule": "typescript/no-unsafe-return",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/cli-arguments.property.test.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 4,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/faulty-runners.test.ts",
+      "rule": "curly",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/faulty-runners.test.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/faulty-runners.test.ts",
+      "rule": "typescript/array-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/faulty-runners.test.ts",
+      "rule": "typescript/no-unsafe-assignment",
+      "kind": "diagnostic",
+      "count": 4,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/faulty-runners.test.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 16,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/groups.test.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/groups.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/groups.test.ts",
+      "rule": "typescript/array-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/groups.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 4,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/groups.test.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/groups.test.ts",
+      "rule": "unicorn/consistent-function-scoping",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/groups.test.ts",
+      "rule": "unicorn/new-for-builtins",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/help.test.ts",
+      "rule": "typescript/array-type",
+      "kind": "diagnostic",
+      "count": 4,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/help.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/json.test.ts",
+      "rule": "max-classes-per-file",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/json.test.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/json.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/json.test.ts",
+      "rule": "no-use-before-define",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/json.test.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/json.test.ts",
+      "rule": "typescript/array-type",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/json.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 5,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/json.test.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 5,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/json.test.ts",
+      "rule": "unicorn/new-for-builtins",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/json.ts",
+      "rule": "no-nested-ternary",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/json.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/json.ts",
+      "rule": "unicorn/no-nested-ternary",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/lifecycle-gains.test.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/lifecycle-gains.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/lifecycle-gains.test.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/lifecycle-gains.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 7,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/lifecycle-gains.test.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/never-exits.test.ts",
+      "rule": "typescript/array-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/never-exits.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/never-exits.test.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/outcome.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/outcome.ts",
+      "rule": "unicorn/no-array-callback-reference",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/outcomes.test.ts",
+      "rule": "max-classes-per-file",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/outcomes.test.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/outcomes.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/outcomes.test.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 4,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/outcomes.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 7,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/outcomes.test.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/policies.test.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/policies.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 6,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/policies.test.ts",
+      "rule": "typescript/array-type",
+      "kind": "diagnostic",
+      "count": 5,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/policies.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 6,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/policies.test.ts",
+      "rule": "typescript/no-unsafe-argument",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/policies.test.ts",
+      "rule": "unicorn/consistent-function-scoping",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/policies.test.ts",
+      "rule": "unicorn/new-for-builtins",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/policies.test.ts",
+      "rule": "unicorn/no-useless-undefined",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/program-gains.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/program-gains.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/reading.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/reading.test.ts",
+      "rule": "oxc/no-map-spread",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/reading.test.ts",
+      "rule": "typescript/array-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/reading.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/repeatable-flags.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/repeatable-flags.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run-session-gains.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run-session-gains.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 4,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run-session-gains.test.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "complexity",
+      "kind": "diagnostic",
+      "count": 4,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "import/max-dependencies",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "max-classes-per-file",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 7,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "max-params",
+      "kind": "diagnostic",
+      "count": 16,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "no-nested-ternary",
+      "kind": "diagnostic",
+      "count": 6,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "no-use-before-define",
+      "kind": "diagnostic",
+      "count": 14,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "oxc/no-map-spread",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "prefer-named-capture-group",
+      "kind": "diagnostic",
+      "count": 5,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 10,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "typescript/no-unsafe-assignment",
+      "kind": "diagnostic",
+      "count": 11,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "typescript/no-unsafe-member-access",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 85,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "unicorn/no-array-callback-reference",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "unicorn/no-nested-ternary",
+      "kind": "diagnostic",
+      "count": 6,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
+      "rule": "unicorn/no-useless-undefined",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/samples.test.ts",
+      "rule": "typescript/array-type",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/samples.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/stdin-flag.test.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/stdin-flag.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/stdin-flag.test.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 4,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/stdin-flag.test.ts",
+      "rule": "unicorn/consistent-function-scoping",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/stdin-flag.test.ts",
+      "rule": "unicorn/new-for-builtins",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/stdin.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/stdin.ts",
+      "rule": "max-params",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/stdin.ts",
+      "rule": "no-nested-ternary",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/stdin.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 4,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/stdin.ts",
+      "rule": "unicorn/no-nested-ternary",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/stdin.ts",
+      "rule": "unicorn/no-useless-undefined",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/suggest.ts",
+      "rule": "unicorn/no-array-callback-reference",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/testing/memory-io.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/testing/memory-io.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/testing/todos.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/testing/todos.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/undeclared.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/undeclared.test.ts",
+      "rule": "typescript/array-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/undeclared.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/usage.test.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/usage.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/usage.test.ts",
+      "rule": "no-redeclare",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/usage.test.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/usage.test.ts",
+      "rule": "unicorn/import-style",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/shapes.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/shapes.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/shapes.ts",
+      "rule": "no-use-before-define",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/shapes.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/shapes.ts",
+      "rule": "typescript/array-type",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/shapes.ts",
+      "rule": "typescript/no-namespace",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/shapes.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 25,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/shapes.ts",
+      "rule": "unicorn/no-array-callback-reference",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/argv-inputs.ts",
+      "rule": "oxc/no-map-spread",
+      "kind": "diagnostic",
+      "count": 4,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/argv-inputs.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/argv-inputs.ts",
+      "rule": "typescript/no-unsafe-assignment",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/argv-inputs.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/argv-inputs.ts",
+      "rule": "unicorn/no-array-for-each",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/argv-program.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/argv-program.ts",
+      "rule": "typescript/explicit-function-return-type",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/argv-program.ts",
+      "rule": "typescript/no-unsafe-return",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/argv-program.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 11,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/harness.test.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/harness.test.ts",
+      "rule": "typescript/no-unsafe-assignment",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/harness.test.ts",
+      "rule": "typescript/no-unsafe-call",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/harness.test.ts",
+      "rule": "typescript/no-unsafe-member-access",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/harness.test.ts",
+      "rule": "typescript/no-unsafe-return",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/harness.ts",
+      "rule": "max-lines-per-function",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/harness.ts",
+      "rule": "max-params",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/harness.ts",
+      "rule": "prefer-named-capture-group",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/property/harness.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 5,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/testing/rename-todo.ts",
+      "rule": "max-classes-per-file",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/usage.ts",
+      "rule": "max-lines",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/usage.ts",
+      "rule": "no-nested-ternary",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/usage.ts",
+      "rule": "no-use-before-define",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/usage.ts",
+      "rule": "prefer-named-capture-group",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/usage.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/usage.ts",
+      "rule": "typescript/no-unsafe-argument",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/usage.ts",
+      "rule": "typescript/no-unsafe-assignment",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/usage.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 13,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/usage.ts",
+      "rule": "unicorn/no-array-callback-reference",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/usage.ts",
+      "rule": "unicorn/no-nested-ternary",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/usage.ts",
+      "rule": "unicorn/prefer-string-raw",
+      "kind": "diagnostic",
+      "count": 5,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/written.test.ts",
+      "rule": "require-await",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/written.test.ts",
+      "rule": "require-unicode-regexp",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/written.ts",
+      "rule": "no-redeclare",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/written.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/written.ts",
+      "rule": "typescript/promise-function-async",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/package.test.ts",
+      "rule": "unicorn/import-style",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/package.test.ts",
+      "rule": "unicorn/no-array-callback-reference",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    },
+    {
+      "file": "src/package.test.ts",
+      "rule": "vitest/no-conditional-in-test",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/package.test.ts",
+      "rule": "vitest/valid-expect",
+      "kind": "diagnostic",
+      "count": 3,
+      "reason": "debt"
+    }
+  ]
+}

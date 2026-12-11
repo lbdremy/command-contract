@@ -1,0 +1,12 @@
+{
+  // Knip starts from what the package exports, the three entries of package.json's `exports`, and
+  // from the tests, through vitest.config.ts. It runs in both modes, through `holdline knip check`
+  // against knip-baseline.json.
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "project": ["*.ts", "src/**/*.ts!", "!src/**/*.test.ts!", "!src/**/testing/**!"],
+  // The usage CLI, pinned by mise, which the usage spec's test runs.
+  "ignoreBinaries": ["usage"],
+  // The scopes' standard, which the boundary audit reads from node_modules; no code imports it.
+  "ignoreDependencies": ["@command-contract/standard"],
+  "treatConfigHintsAsErrors": true
+}

@@ -1,0 +1,237 @@
+{
+  "$schema": "https://docs.steme.dev/schemas/baseline/0.1.0.json",
+  "accepted": [
+    {
+      "instance": ".#api@src/commander.entry.ts>src/adapters/process-io.ts",
+      "guarantee": "boundary.api",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "The commander entry hands dependents processIo, the process adapter, which an internal module could only re-export."
+    },
+    {
+      "instance": ".#config.build@tsconfig.build.json:3",
+      "guarantee": "tsconfig.declarations",
+      "condition": "isolated",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "The exported values do not annotate their types yet: the debt tsconfig-baseline.json holds for isolatedDeclarations."
+    },
+    {
+      "instance": ".#contracts@src/contracts/command.ts",
+      "guarantee": "typescript.no-escape-hatch",
+      "condition": "no-any",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A command's services and context are the program's to decide, which the library's types write as any, as .oxlintrc.json's override says."
+    },
+    {
+      "instance": ".#contracts@src/contracts/command.ts>npm:effect",
+      "guarantee": "boundary.contracts",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "The contract names Effect's Effect type, where the library standard lets contracts import effect/Schema only."
+    },
+    {
+      "instance": ".#contracts@src/contracts/command.ts>src/internal/define.ts",
+      "guarantee": "boundary.contracts",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "Refused, PreflightRefused and Written are defined in internal and named by the contract: moving them into contracts pays it."
+    },
+    {
+      "instance": ".#contracts@src/contracts/command.ts>src/internal/written.ts",
+      "guarantee": "boundary.contracts",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "Refused, PreflightRefused and Written are defined in internal and named by the contract: moving them into contracts pays it."
+    },
+    {
+      "instance": ".#internal.logic@src/internal/define.ts",
+      "guarantee": "typescript.no-escape-hatch",
+      "condition": "no-any",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A command's services and context are the program's to decide, which the library's types write as any, as .oxlintrc.json's override says."
+    },
+    {
+      "instance": ".#internal.tests@src/adapters/process-io.test.ts>node:fs/promises",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/adapters/process-io.test.ts>node:os",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/adapters/process-io.test.ts>node:path",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/adapters/process-io.test.ts>node:stream",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/commander.entry.test.ts>node:fs",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/index.test.ts>node:fs",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/internal/runner/argv-inputs.test.ts>npm:fast-check",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/internal/runner/cli-arguments.property.test.ts>node:util",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/internal/runner/cli-arguments.property.test.ts>npm:fast-check",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/internal/runner/usage.test.ts>node:child_process",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/internal/runner/usage.test.ts>node:fs",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/internal/runner/usage.test.ts>node:os",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/internal/runner/usage.test.ts>node:path",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/internal/testing/property/argv-inputs.ts>npm:fast-check",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/internal/testing/property/harness.test.ts>npm:fast-check",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/internal/testing/property/harness.ts",
+      "guarantee": "library.deterministic",
+      "condition": "no-ambient-randomness",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "The property harness draws a seed when none is given, in a test helper the library standard reads as internal."
+    },
+    {
+      "instance": ".#internal.tests@src/internal/testing/property/harness.ts>node:util",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/internal/testing/property/harness.ts>npm:fast-check",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/internal/written.test.ts>node:crypto",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/internal/written.test.ts>node:fs",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/package.test.ts>node:fs",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.tests@src/package.test.ts>node:path",
+      "guarantee": "boundary.internal",
+      "condition": "only-allowed",
+      "acceptedAt": "2026-12-11",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    }
+  ]
+}

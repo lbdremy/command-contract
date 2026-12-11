@@ -1,0 +1,13 @@
+{
+  // What `pnpm typecheck` checks: the code, its tests and their helpers, and the tools'
+  // configuration, with the options of tsconfig.json. tsconfig.json alone covers what the build
+  // ships, through tsconfig.build.json.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": ".",
+    "types": ["node"]
+  },
+  "include": ["src/**/*", "examples/**/*", "*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

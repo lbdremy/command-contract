@@ -1,0 +1,13 @@
+{
+  "name": "@command-contract/standard",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The library standard, with commander added to the adapters: the runner drives it there.",
+  "license": "Apache-2.0",
+  "files": [
+    "steme.standard.json"
+  ],
+  "dependencies": {
+    "@steme-dev/standard-library": "link:../../../steme/steme-process/code/standards/typescript/standard-library"
+  }
+}

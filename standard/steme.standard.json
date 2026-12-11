@@ -1,0 +1,14 @@
+{
+  "$schema": "https://docs.steme.dev/schemas/standard/0.1.0.json",
+  "kind": "standard",
+  "id": "@command-contract/standard",
+  "extends": "@steme-dev/standard-library",
+  "languages": ["typescript", "json"],
+  "adds": {
+    "adapters": {
+      "imports": ["npm:commander"]
+    }
+  },
+  "packs": [],
+  "apply": []
+}
