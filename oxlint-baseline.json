@@ -850,6 +850,13 @@
       "reason": "debt"
     },
     {
+      "file": "src/internal/runner/help-topics.test.ts",
+      "rule": "typescript/prefer-readonly-parameter-types",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
       "file": "src/internal/runner/help.test.ts",
       "rule": "typescript/array-type",
       "kind": "diagnostic",
@@ -1278,6 +1285,13 @@
     },
     {
       "file": "src/internal/runner/run.ts",
+      "rule": "typescript/no-unsafe-argument",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "debt"
+    },
+    {
+      "file": "src/internal/runner/run.ts",
       "rule": "typescript/no-unsafe-assignment",
       "kind": "diagnostic",
       "count": 11,
@@ -1294,7 +1308,7 @@
       "file": "src/internal/runner/run.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
-      "count": 85,
+      "count": 92,
       "reason": "debt"
     },
     {
@@ -1539,7 +1553,7 @@
       "file": "src/internal/shapes.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
-      "count": 25,
+      "count": 27,
       "reason": "debt"
     },
     {
@@ -1735,7 +1749,7 @@
       "file": "src/internal/usage.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
-      "count": 13,
+      "count": 17,
       "reason": "debt"
     },
     {
