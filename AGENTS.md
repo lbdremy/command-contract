@@ -34,6 +34,11 @@ file, the conformance suite free of Node and of a test runner.
 `steme.baseline.json`, each entry with why. The standard is resolved from a steme checkout beside
 this one (`standard/package.json`), until it is published.
 
+## What comes next
+
+`docs/roadmap.md` holds the open queue, in the order it is taken; each item names its brief under `docs/briefs/`.
+Read both before starting work on the package, and update the roadmap in the change that moves an item.
+
 ## The conformance suite
 
 `src/internal/conformance/cases.ts` holds one case per behaviour of a runner, each under an id.

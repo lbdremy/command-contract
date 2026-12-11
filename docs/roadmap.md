@@ -1,0 +1,47 @@
+# Roadmap
+
+The open queue only, in the order it is taken. Landed work is not recorded here: the git history is the package's
+history, and retired briefs, specs and plans go to their `archive/` folders. Tick an item off when it lands, prune it
+once it is in the history, and delete this file when it is empty.
+
+Opened 2026-12-11 with the six briefs under `docs/briefs/`. Each item says whether it goes through a spec and a plan,
+or is done directly in an interactive session.
+
+The rules of the queue:
+
+- **The package before the programs.** A change to the library lands here first; phax and holdline take it with a
+  version, never in a copy of their own.
+- **One program per change.** holdline and phax switch in separate changes, each in its own repository.
+- **The debt is paid in the code.** No item loosens a check to pass.
+
+## Waiting on the maintainer
+
+- [ ] **Push** the repository to GitHub and apply the ruleset of `.github/rulesets/main.json`.
+- [ ] **phax's run records:** a private repository for them, or none. `phax.json` declares no `records` until then:
+      records kept in this public repository would publish the runs' transcripts.
+
+## Now — what a program's reference says
+
+- [ ] **`manual-entry`** — `docs/briefs/manual-entry.md`, spec. A command declares its manual entry, written by
+      hand, and the usage spec writes it as `help_md`.
+- [ ] **`exit-codes-in-the-spec`** — `docs/briefs/exit-codes-in-the-spec.md`, spec. A command's exit codes as usage
+      `exit_code` nodes, rendered as the entry's Exit Status table. It may share `manual-entry`'s spec.
+
+## Then — published
+
+- [ ] **`first-release`** — `docs/briefs/first-release.md`, direct, with the maintainer for npm's trusted
+      publisher. 0.1.0 on npm, from the release workflow, with provenance.
+- [ ] **usage 7.6.0** — direct, from 2026-12-15, once the version has waited its seven days. Nothing in it is needed:
+      a command's `env` nodes are read from 7.5.0.
+
+## Then — the programs, one at a time
+
+- [ ] **`adopt-in-holdline`** — `docs/briefs/adopt-in-holdline.md`, spec in holdline. holdline depends on the
+      package and deletes `src/commands/`.
+- [ ] **`adopt-in-phax`** — `docs/briefs/adopt-in-phax.md`, spec in phax. phax depends on the package and deletes
+      its command library.
+
+## Then — the debt
+
+- [ ] **`readonly-contract`** — `docs/briefs/readonly-contract.md`, spec. The contract's types deeply readonly and
+      free of `any`, its classes in the contracts: the baselines' debt for them paid.

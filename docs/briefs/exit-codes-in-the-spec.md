@@ -1,0 +1,39 @@
+`exit-codes-in-the-spec`: the exit codes a command declares are written in the usage spec as `exit_code` nodes, which
+usage renders as the entry's Exit Status table, instead of a Markdown list inside the long help.
+
+## Why
+
+A program that labels its codes (`exitLabels`) gets an `Exit codes:` block at the end of each command's `--help`,
+and the same codes as a Markdown list at the end of the command's `long_help` in the spec. usage has a node for this:
+`exit_code <code> "<meaning>"` under a command. Its Markdown generator renders the nodes as an Exit Status table in
+the entry, as a manual page has one, and its JSON gives them to tools as `exit_codes`. Written as nodes, the codes
+are data a reader of the spec can use, not prose inside a text.
+
+## What exists (read it; do not restate it)
+
+- **The codes and their labels:** `declaredCodes` and `exitCodesOf` in [`src/internal/shapes.ts`](../../src/internal/shapes.ts):
+  0, then every code of the command's `exits` and `verdicts`, each with the program's label.
+- **The help:** the `Exit codes:` block of [`src/adapters/commander.ts`](../../src/adapters/commander.ts)
+  (`exitCodesBlock`).
+- **The spec:** the Markdown list `exitCodesText` adds to the long help in
+  [`src/internal/usage.ts`](../../src/internal/usage.ts).
+- **usage:** 7.5.0 reads `exit_code 0 "the site was built"` under a command, two arguments, and renders a
+  `### Exit Status` table with a Code and a Meaning column.
+
+## Settled (do not reopen)
+
+1. **`--help` keeps its block.** A person at the terminal reads the codes there; only the spec changes.
+2. **One source.** The nodes, the help's block and any other place read the codes from `exitCodesOf`.
+
+## Open questions
+
+- **The long help:** whether the list leaves it once the nodes carry the codes, or stays for tools that read only
+  `long_help`.
+- **A program that labels no code:** whether its commands still get nodes, and what their meaning would be.
+- **The program's own codes:** `refused` and `defect`, which every command can answer, written under each command or
+  once at the root.
+
+## Out of scope
+
+- The manual entry's text (`manual-entry`).
+- The variables a command reads: already written as `env` nodes.
