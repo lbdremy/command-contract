@@ -218,7 +218,7 @@ describe("the other policies, as declared", () => {
   });
 });
 
-describe("a word that starts with - is an option, under every policy", () => {
+describe("a word that starts with - is an option, under every policy, but a lone -", () => {
   const runs = { num: spy(), tag: spy(), opts: spy() };
   const program = programOf([
     defineCommand({
@@ -264,8 +264,9 @@ describe("a word that starts with - is an option, under every policy", () => {
   const refused: readonly { readonly argv: ReadonlyArray<string>; readonly named: string }[] = [
     { argv: ["num", "-5"], named: "-5" },
     { argv: ["num", "t1", "-5"], named: "-5" },
-    { argv: ["num", "-"], named: "-" },
     { argv: ["num", "t1", "-x"], named: "-x" },
+    // A lone - is a positional argument: one too many here, refused whatever the flags' policy.
+    { argv: ["tag", "t1", "-", "--to", "one"], named: "too many arguments: -" },
     { argv: ["opts", "-5", "--to", "one"], named: "-5" },
     { argv: ["opts", "t1", "--to", "one", "-5"], named: "-5" },
     { argv: ["opts", "t1", "--to", "-5"], named: "--to" },
@@ -287,7 +288,6 @@ describe("a word that starts with - is an option, under every policy", () => {
     { argv: ["tag", "-5", "t1", "--to", "one"] },
     { argv: ["tag", "t1", "-5", "--to", "one"] },
     { argv: ["tag", "t1", "--to", "one", "-5"] },
-    { argv: ["tag", "t1", "-", "--to", "one"] },
   ];
   test.each(stripped)("drops each option alone under strip for $argv", async ({ argv }) => {
     clear();
@@ -297,6 +297,13 @@ describe("a word that starts with - is an option, under every policy", () => {
       args: ["t1"],
       flags: { to: "one" },
     });
+  });
+
+  test("reads a lone - as a positional argument, the stdin operand", async () => {
+    clear();
+    const result = await call(program, { argv: ["num", "-"] });
+    expect(result.code).toBe(0);
+    expect(runs.num).toHaveBeenCalledWith({ args: ["-"] });
   });
 
   test("names both the undeclared option and the surplus word under reject", async () => {
