@@ -4185,6 +4185,158 @@ const environmentGainCases: readonly Case[] = [
   },
 ];
 
+// ---------------------------------------------------------------- the manual entry
+
+/** The texts a case gives a command. */
+interface Texts {
+  readonly summary?: string;
+  readonly help?: string;
+  readonly manual?: string;
+  readonly topics?: readonly { readonly name: string; readonly text: string }[];
+}
+
+/** A command that answers nothing, with the texts a case gives it. */
+const texted = (name: string, texts: Texts): Command =>
+  defineCommand({
+    name,
+    summary: `the ${name} command`,
+    input: {},
+    exits: {},
+    run: () => Effect.void,
+    render: () => "",
+    ...texts,
+  });
+
+/** A group with a manual entry, holding a command with one and a command without. */
+const manualSite = (): Program<never> =>
+  program(
+    defineGroup({
+      name: "site",
+      summary: "Build and serve the site",
+      help: "Commands that read the pages under src/.",
+      manual: "The site commands.",
+      commands: [
+        texted("build", {
+          summary: "Build the site",
+          help: "Builds every page.",
+          manual: "Writes every page of the site.",
+        }),
+        texted("serve", { summary: "Serve the site" }),
+      ],
+    }),
+  );
+
+/** A program labelling its codes, whose command has a manual entry and a topic. */
+const manualTailed = (): Program<never> =>
+  defineProgram({
+    name: "suite",
+    version: "9.9.9",
+    exits: { refused: REFUSED, defect: DEFECT },
+    exitLabels: { 0: "built" },
+    commands: [
+      texted("build", {
+        summary: "Build the site",
+        help: "Builds the site.",
+        manual: "Writes the site.",
+        topics: [{ name: "links", text: "Every link is followed." }],
+      }),
+    ],
+  });
+
+/** The spec's `cmd` line of the node called `name`, without its indent. */
+const cmdLine = (spec: string, name: string): string =>
+  linesOf(spec)
+    .map((each) => each.trimStart())
+    .find((each) => each.startsWith(`cmd ${name} `)) ?? "";
+
+/** The header lines of the group's program: `help_md` where a manual entry is declared. */
+const manualHeaders = (spec: string): readonly Check[] => [
+  is(
+    "the site line",
+    'cmd site help="Build and serve the site" long_help="Commands that read the pages under src/." help_md="The site commands." subcommand_required=#true {',
+    cmdLine(spec, "site"),
+  ),
+  is(
+    "the build line",
+    'cmd build help="Build the site" long_help="Builds every page." help_md="Writes every page of the site." {',
+    cmdLine(spec, "build"),
+  ),
+  has(cmdLine(spec, "serve"), "cmd serve "),
+  lacks(cmdLine(spec, "serve"), "help_md"),
+];
+
+/** The exit codes and the topic after the manual entry, as after the help. */
+const manualTail = (spec: string): Check => {
+  // The tail as the spec writes it, its newlines escaped.
+  const tail = [
+    "",
+    "Exit codes:",
+    "",
+    "- `0` built",
+    "",
+    "### links",
+    "",
+    "Every link is followed.",
+  ].join(String.raw`\n`);
+  return has(
+    cmdLine(spec, "build"),
+    String.raw`long_help="Builds the site.\n${tail}" help_md="Writes the site.\n${tail}"`,
+  );
+};
+
+const manualEntryCases: readonly Case[] = [
+  {
+    // A command's and a group's manual entry is written as `help_md`, after `long_help` and before
+    // a group's `subcommand_required`, the header lines byte for byte; the exit codes and topics
+    // follow it as they follow the help; a node without a manual entry carries no `help_md`.
+    id: "usage.manual-entry",
+    check: (runner) =>
+      Effect.gen(function* () {
+        const grouped = yield* callProgram(runner, manualSite(), ["--usage-spec"]);
+        const tailed = yield* callProgram(runner, manualTailed(), ["--usage-spec"]);
+        const plain = yield* call(runner, [bare().command], ["--usage-spec"]);
+        return verdict(
+          ended(grouped, 0),
+          is("err", "", grouped.err),
+          ...manualHeaders(grouped.out),
+          ended(tailed, 0),
+          manualTail(tailed.out),
+          ended(plain, 0),
+          has(plain.out, "cmd bare "),
+          lacks(plain.out, "help_md"),
+        );
+      }),
+  },
+  {
+    // A manual entry that is empty or only whitespace, on a command or on a group, stops the
+    // program before any command runs.
+    id: "usage.manual-entry-empty",
+    check: (runner) =>
+      Effect.gen(function* () {
+        const checks: Check[] = [];
+        const broken: readonly (readonly [string, Command | Group])[] = [
+          ["bare", texted("bare", { manual: "" })],
+          ["bare", texted("bare", { manual: " \t\n" })],
+          [
+            "site",
+            defineGroup({
+              name: "site",
+              summary: "Build and serve the site",
+              manual: " \n",
+              commands: [texted("build", {})],
+            }),
+          ],
+        ];
+        for (const [name, entry] of broken) {
+          const ok = recording("ok", {});
+          const called = yield* call(runner, [ok.command, entry], ["ok"]);
+          checks.push(...defect(called), naming(called, name), ran([ok]));
+        }
+        return verdict(...checks);
+      }),
+  },
+];
+
 // ---------------------------------------------------------------- the table
 
 /** `stdin.flag-value-required`: decide with a stdin flag that requires its value. */
@@ -4747,5 +4899,6 @@ export const cases: readonly Case[] = [
   ...inspectionGainCases,
   // The environment gains stand before the library's own gains, whose ids end the table.
   ...environmentGainCases,
+  ...manualEntryCases,
   ...gainCases,
 ];
