@@ -272,7 +272,8 @@
       ]
     }
   ],
-  "openQuestions": [
+  "openQuestions": [],
+  "arbitratedQuestions": [
     {
       "id": "q-name",
       "question": "What is the field called on a command and a group?",
@@ -289,7 +290,29 @@
         }
       ],
       "recommendation": "manual",
-      "rationale": "The contract names a command's texts by their reader (`summary`, `help`, `topics`), not by where a tool writes them; the mapping to `help_md` is one line of the usage writer and one sentence of documentation, a loss paid once."
+      "rationale": "The contract names a command's texts by their reader (`summary`, `help`, `topics`), not by where a tool writes them; the mapping to `help_md` is one line of the usage writer and one sentence of documentation, a loss paid once.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "manual",
+        "abandoned": [
+          "help-md"
+        ],
+        "why": "The contract names a command's texts by their reader (`summary`, `help`, `topics`), not by where a tool writes them; the mapping to `help_md` is one line of the usage writer and one sentence of documentation, a loss paid once.",
+        "advocate": "The strongest case for help-md: a definition and the spec it produces would share one name, so an author who knows usage's `help_md` would find the field at once and learn nothing new.",
+        "principles": [
+          "S1",
+          "S10",
+          "C5"
+        ],
+        "reversibility": "costly",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-14T13:09:38.483Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-scope",
@@ -312,7 +335,29 @@
         }
       ],
       "recommendation": "commands-and-groups",
-      "rationale": "A group is an entry of the reference like a command, and declares its help the same way, so its manual entry costs one field; a flag's line is short enough that the help serves the reference too, and its loss can be bought later without breaking anything."
+      "rationale": "A group is an entry of the reference like a command, and declares its help the same way, so its manual entry costs one field; a flag's line is short enough that the help serves the reference too, and its loss can be bought later without breaking anything.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "commands-and-groups",
+        "abandoned": [
+          "commands-only",
+          "every-element"
+        ],
+        "why": "A group is an entry of the reference like a command, and declares its help the same way, so its manual entry costs one field; a flag's line is short enough that the help serves the reference too, and its loss can be bought later without breaking anything.",
+        "advocate": "The strongest case for every-element: usage reads `help_md` on flags and arguments too, and only covering them lets the whole reference read as a manual, with no terminal line left in any list.",
+        "principles": [
+          "S1",
+          "C5"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-14T13:09:38.483Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-placement",
@@ -330,7 +375,28 @@
         }
       ],
       "recommendation": "one-text",
-      "rationale": "The manual entry is one text the author reads top to bottom; positions around the flags list are layout of usage's generator, and adding them later is a new optional field, never a break."
+      "rationale": "The manual entry is one text the author reads top to bottom; positions around the flags list are layout of usage's generator, and adding them later is a new optional field, never a break.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "one-text",
+        "abandoned": [
+          "three-texts"
+        ],
+        "why": "The manual entry is one text the author reads top to bottom; positions around the flags list are layout of usage's generator, and adding them later is a new optional field, never a break.",
+        "advocate": "The strongest case for three-texts: a manual page often closes with remarks that only make sense after the flags are listed, and one text placed above them cannot say those where the reader needs them.",
+        "principles": [
+          "S1",
+          "S5"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-14T13:09:38.483Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-tail",
@@ -353,7 +419,30 @@
         }
       ],
       "recommendation": "tail-as-long-help",
-      "rationale": "Adding a manual entry must not take anything out of the reference; the topics are already long-form text, not the terse help GNU warns against, and the Exit codes list is the library's own data. `exit-codes-in-the-spec` then removes the list from both properties in one step."
+      "rationale": "Adding a manual entry must not take anything out of the reference; the topics are already long-form text, not the terse help GNU warns against, and the Exit codes list is the library's own data. `exit-codes-in-the-spec` then removes the list from both properties in one step.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "tail-as-long-help",
+        "abandoned": [
+          "manual-alone",
+          "manual-plus-topics"
+        ],
+        "why": "Adding a manual entry must not take anything out of the reference; the topics are already long-form text, not the terse help GNU warns against, and the Exit codes list is the library's own data. `exit-codes-in-the-spec` then removes the list from both properties in one step.",
+        "advocate": "The strongest case for manual-alone: the entry is written by hand and should be exactly what its author wrote, with nothing the library appends and the author cannot move or reword.",
+        "principles": [
+          "S1",
+          "C3",
+          "S4"
+        ],
+        "reversibility": "costly",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-14T13:09:38.483Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-conformance",
@@ -371,10 +460,31 @@
         }
       ],
       "recommendation": "exact-line",
-      "rationale": "The suite's promise is that two runners write the same spec; the existing cases check header lines exactly, and a fixed property order costs a second runner nothing."
+      "rationale": "The suite's promise is that two runners write the same spec; the existing cases check header lines exactly, and a fixed property order costs a second runner nothing.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "exact-line",
+        "abandoned": [
+          "property-value"
+        ],
+        "why": "The suite's promise is that two runners write the same spec; the existing cases check header lines exactly, and a fixed property order costs a second runner nothing.",
+        "advocate": "The strongest case for property-value: KDL gives property order no meaning, so a byte-for-byte check can fail a runner whose spec every KDL reader reads identically.",
+        "principles": [
+          "S1",
+          "C1",
+          "C2"
+        ],
+        "reversibility": "costly",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-14T13:09:38.483Z",
+        "revised": []
+      },
+      "history": []
     }
   ],
-  "arbitratedQuestions": [],
   "planningNote": {
     "settled": [
       "Written by hand, never derived: no `help_md` is written for a command or group without a manual entry, and usage's fallback stays.",
