@@ -1275,7 +1275,7 @@ const TOPIC_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 /** The first command, in program order, that declares a topic whose name is not kebab-case, whose
  *  text is empty, or whose name it declares twice; then the first group or command whose manual
  *  entry is empty or only whitespace (a group before what it holds). */
-function topicsMisdeclared<R>(program: Program<R>): string | undefined {
+function textsMisdeclared<R>(program: Program<R>): string | undefined {
   for (const command of program.commands) {
     const name = fullName(command).join(" ");
     const seen = new Set<string>();
@@ -1365,7 +1365,7 @@ const misdeclared = <R>(program: Program<R>): string | undefined =>
   versionAliasMisdeclared(program) ??
   backingMisdeclared(program) ??
   commandVariableUndescribed(program) ??
-  topicsMisdeclared(program) ??
+  textsMisdeclared(program) ??
   exitLabelMissing(program);
 
 /** The first command, in program order,

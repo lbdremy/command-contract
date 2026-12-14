@@ -107,6 +107,37 @@ describe("a group's or a nested command's empty manual entry stops the program",
   });
 });
 
+describe("a group inside another group with an empty manual entry stops the program", () => {
+  test("names the inner group by its full path", async () => {
+    const { ran, run } = recorder();
+    const program = defineProgram({
+      name: "site",
+      version: "1.0.0",
+      helpCommand: true,
+      exits: { refused: 64, defect: 70 },
+      commands: [
+        recording("ok", run),
+        defineGroup({
+          name: "site",
+          summary: "Work with the site",
+          commands: [
+            defineGroup({
+              name: "pages",
+              summary: "Work with the pages",
+              manual: " \t",
+              commands: [recording("add", run)],
+            }),
+          ],
+        }),
+      ],
+    });
+    const result = await call(program, { argv: ["ok"] });
+    expect(result.code).toBe(70);
+    expect(result.err.join("")).toBe("error: site pages declares a manual with no text\n");
+    expect(ran).toStrictEqual([]);
+  });
+});
+
 describe("an empty manual entry and the usage spec or the boundary", () => {
   test.each(["--usage-spec", "--help"])(
     "refuses %s with the same line, before anything is answered",
