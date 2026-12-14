@@ -1,0 +1,49 @@
+{
+  "$schema": "https://docs.phax.run/schemas/code-review/0.40.0.json",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "concern",
+      "file": "src/internal/conformance/cases.ts",
+      "line": 4333,
+      "message": "`usage.manual-entry-empty` judges the stop with the suite's `defect(called)` helper. That helper only checks that the code is neither 0, REFUSED nor MAPPED; it never checks that the code equals DEFECT (99), the program's declared `defect` code. ac-empty-command and ac-empty-group say the call exits *the program's defect code*, and ac-conformance asks the suite to check that stop. A runner in another language that exits 1, or any other unclaimed code, on an empty manual entry passes this case. The released `defect.code` case can't be edited to include this kind, so no case in the suite pins the code for this stop. The package's own runner does exit 70 in `manual-entry-stop.test.ts`, so the gap only matters for other runners. The older `usage.command-env-undescribed` case has the same weakness.",
+      "lens": "acceptance",
+      "escape": "omission",
+      "criterion": "ac-conformance",
+      "suggestion": "In `usage.manual-entry-empty`, add `is(\"exit code\", DEFECT, called.code)` for each broken entry (the case is new and unreleased, so it can still change). Plan line: `the suite checks the defect stop on an empty command and an empty group manual entry with the program's defect code — small · example · exit code equal to DEFECT for each broken entry · in-phase · ac-conformance`."
+    },
+    {
+      "id": "F2",
+      "severity": "info",
+      "file": "README.md",
+      "line": 98,
+      "message": "The new 'A command's texts' section is the page a program author reads before writing a manual entry, and it leaves out two behaviours. First, a manual entry that is empty or only whitespace stops the whole program with the defect code, before `--help` or `--usage-spec` answer. The field doc comments say so; the README doesn't. Second, it says the reference shows the manual entry 'followed by its exit codes and topics', but the Exit codes list only follows when the program declares `exitLabels`. An author can be surprised by the stop, or look for an exit-codes list that never appears.",
+      "lens": "docs",
+      "escape": "untestable",
+      "criterion": null,
+      "suggestion": "Add one sentence: an empty or whitespace-only `manual` stops the program with its `defect` code. Change the closing sentence to say the exit codes follow when the program labels its codes."
+    },
+    {
+      "id": "F3",
+      "severity": "info",
+      "file": "src/internal/runner/run.ts",
+      "line": 1302,
+      "message": "The empty-manual check names a group by joining the names of its chain up to that group (`groups.slice(0, index + 1)`). The tests only cover one level of group: `site`, and a command inside it, `site bare`. No test declares a group inside another group whose manual entry is empty. That is the only input where the slice decides the name (for example `site pages` rather than `site`). Getting the order or slice bounds wrong would go unnoticed.",
+      "lens": "tests",
+      "escape": "unexplored-input",
+      "criterion": "ac-empty-group",
+      "suggestion": "Add a test where an inner group of an outer group has a whitespace-only manual entry, and assert the exact line `error: site pages declares a manual with no text`. Plan line: `a nested group's empty manual entry is named by its full path — small · example · the exact stderr line naming the outer and inner group · in-phase · ac-empty-group`."
+    },
+    {
+      "id": "F4",
+      "severity": "info",
+      "file": "src/internal/runner/manual-entry-stop.test.ts",
+      "line": 1,
+      "message": "This is a worklist file. Phase-02 passed its gate on the third attempt, but each phase's history in git is a single commit (7285387 for this one), and the gate logs and fix-attempt transcripts weren't available to this pass. So I can't tell whether a fix attempt weakened a test or moved the stop tests out of `manual-entry.test.ts`. The tests as they stand don't look weakened: they assert exit 70, an empty stdout, the exact stderr line and an empty run record. There is no `.skip`, `.only` or loose matcher, and no lint or Knip baseline file changed in the run.",
+      "lens": "tests",
+      "escape": "weakened",
+      "criterion": "ac-empty-command",
+      "suggestion": "Check phase-02's gate attempts with `phax records explain 7285387 --gates` to confirm that no attempt removed an assertion and to see why the test file was split. Record the reason for the split in the plan's handoff."
+    }
+  ]
+}
