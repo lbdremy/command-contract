@@ -1273,7 +1273,8 @@ function handsOverUnprompted<R>(program: Program<R>): string | undefined {
 const TOPIC_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
 /** The first command, in program order, that declares a topic whose name is not kebab-case, whose
- *  text is empty, or whose name it declares twice. */
+ *  text is empty, or whose name it declares twice; then the first group or command whose manual
+ *  entry is empty or only whitespace (a group before what it holds). */
 function topicsMisdeclared<R>(program: Program<R>): string | undefined {
   for (const command of program.commands) {
     const name = fullName(command).join(" ");
@@ -1289,6 +1290,23 @@ function topicsMisdeclared<R>(program: Program<R>): string | undefined {
         return line(`error: ${name} declares the topic '${topic.name}' with no text`);
       }
       seen.add(topic.name);
+    }
+  }
+  // An empty manual entry: the first group, then the first command, in program order, a group
+  // before what it holds; a group is named by the words of its path.
+  for (const command of program.commands) {
+    const groups = chainOf(command);
+    for (const [index, group] of groups.entries()) {
+      if (group.manual !== undefined && group.manual.trim() === "") {
+        const name = groups
+          .slice(0, index + 1)
+          .map((each) => each.name)
+          .join(" ");
+        return line(`error: ${name} declares a manual with no text`);
+      }
+    }
+    if (command.manual !== undefined && command.manual.trim() === "") {
+      return line(`error: ${fullName(command).join(" ")} declares a manual with no text`);
     }
   }
   return undefined;
@@ -1334,7 +1352,7 @@ function commandVariableUndescribed<R>(program: Program<R>): string | undefined 
  *  that collides (gain), an option the runner owns, an alias that collides (gain), a retired
  *  word a group holds (gain), a retired option a command declares (gain), a command handing
  *  the terminal over that declares no prompts (gain), a variable a command reads beside its flags
- *  with no description, a misdeclared topic (gain), or a code the
+ *  with no description, a misdeclared topic (gain), an empty manual entry, or a code the
  *  program's exit labels do not name (gain). */
 const misdeclared = <R>(program: Program<R>): string | undefined =>
   collision(program) ??
