@@ -2,7 +2,7 @@
   "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
   "kind": "finding-fate",
   "runId": "manual-entry-1797255206005",
-  "finding": "C8",
+  "finding": "C10",
   "fate": "dismissed",
   "verdict": {
     "kind": "decided",
@@ -12,7 +12,7 @@
       "defer"
     ],
     "why": "An observation that the phase matches its plan: nothing to change.",
-    "advocate": "The three promised behaviours are tested at small size: the empty and whitespace-only command table, the whitespace-only group, and the surrounding-whitespace and full-name boundary. The `--usage-spec` and `--help` checks are also present.",
+    "advocate": "`usage.manual-entry` and `usage.manual-entry-empty` are in `manualEntryCases`, spread after `environmentGainCases` and before `gainCases`. The README section matches the spec's example and placement, and the roadmap item is ticked and dated.",
     "principles": [],
     "reversibility": "cheap",
     "by": {
