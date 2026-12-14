@@ -96,8 +96,8 @@ site --usage-spec > site.usage.kdl
 usage generate md -f site.usage.kdl --out-file docs/reference.md
 ```
 
-The reference opens `site build` with the manual entry, followed by its topics, and by its exit
-codes when the program labels them (`exitLabels`).
+The reference opens `site build` with the manual entry, followed by its exit codes when the
+program labels them (`exitLabels`), then by its topics.
 `site build --help` prints the help.
 
 ## Three entries
