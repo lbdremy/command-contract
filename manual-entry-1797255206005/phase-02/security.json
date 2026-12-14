@@ -5,10 +5,10 @@
   "sandboxEnabled": true,
   "filesystem": {
     "allowRead": [
-      "/Volumes/Work/.phax/worktrees/command-contract.manual-entry/phase-01"
+      "/Volumes/Work/.phax/worktrees/command-contract.manual-entry/phase-02"
     ],
     "allowWrite": [
-      "/Volumes/Work/.phax/worktrees/command-contract.manual-entry/phase-01"
+      "/Volumes/Work/.phax/worktrees/command-contract.manual-entry/phase-02"
     ]
   },
   "network": {

@@ -1,6 +1,0 @@
-{
-  "$schema": "https://docs.phax.run/schemas/gate-report/0.21.0.json",
-  "outcome": "refused",
-  "reason": "the preflight refuses to run: standard/steme.standard.json /extends: the standard `@steme-dev/standard-library` named by the standard `@command-contract/standard` cannot be found: looked for in ../../steme/steme-process/code/standards/typescript/standard-library, standard/node_modules/@steme-dev/standard-library, node_modules/@steme-dev/standard-library (the standard's author must act)",
-  "remedy": "repair each problem the preflight names (steme preflight), then run the gate again"
-}

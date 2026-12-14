@@ -1,10 +1,10 @@
 {
   "$schema": "https://docs.phax.run/schemas/gate-attribution/0.46.0.json",
-  "phase": "phase-01",
+  "phase": "phase-02",
   "time": {
     "kind": "measured",
-    "startedAt": "2026-12-14T13:37:12.292Z",
-    "durationMs": 11621
+    "startedAt": "2026-12-14T13:38:33.349Z",
+    "durationMs": 9724
   },
   "beforeGate": [
     {
@@ -14,8 +14,8 @@
       "changed": [],
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-14T13:37:13.293Z",
-        "durationMs": 131
+        "startedAt": "2026-12-14T13:38:33.853Z",
+        "durationMs": 121
       },
       "outcome": "pass"
     },
@@ -42,11 +42,11 @@
       "changed": [],
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-14T13:37:13.655Z",
-        "durationMs": 1002
+        "startedAt": "2026-12-14T13:38:34.150Z",
+        "durationMs": 794
       },
       "outcome": "accepted",
-      "treeBefore": "684075a9ac7621f15d679afee71b4a238eabafeb",
+      "treeBefore": "e1e93762634f2ae8dbf99e5d0aedc65fe44aabea",
       "written": []
     },
     {
@@ -65,11 +65,11 @@
       "changed": [],
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-14T13:37:15.016Z",
-        "durationMs": 760
+        "startedAt": "2026-12-14T13:38:35.061Z",
+        "durationMs": 1487
       },
       "outcome": "accepted",
-      "treeBefore": "684075a9ac7621f15d679afee71b4a238eabafeb",
+      "treeBefore": "e1e93762634f2ae8dbf99e5d0aedc65fe44aabea",
       "written": []
     },
     {
@@ -90,11 +90,11 @@
       "changed": [],
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-14T13:37:15.973Z",
-        "durationMs": 1816
+        "startedAt": "2026-12-14T13:38:36.752Z",
+        "durationMs": 1986
       },
       "outcome": "accepted",
-      "treeBefore": "684075a9ac7621f15d679afee71b4a238eabafeb",
+      "treeBefore": "e1e93762634f2ae8dbf99e5d0aedc65fe44aabea",
       "written": []
     }
   ],
@@ -105,8 +105,8 @@
       "result": "pass",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-14T13:37:18.116Z",
-        "durationMs": 291
+        "startedAt": "2026-12-14T13:38:39.849Z",
+        "durationMs": 359
       }
     },
     {
@@ -121,8 +121,8 @@
       "result": "pass",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-14T13:37:18.608Z",
-        "durationMs": 242
+        "startedAt": "2026-12-14T13:38:40.650Z",
+        "durationMs": 282
       }
     },
     {
@@ -137,8 +137,8 @@
       "result": "pass",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-14T13:37:18.988Z",
-        "durationMs": 303
+        "startedAt": "2026-12-14T13:38:41.441Z",
+        "durationMs": 278
       }
     },
     {
@@ -150,57 +150,11 @@
         "exit": "last"
       },
       "surface": "local",
-      "result": "pass",
+      "result": "fail",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-14T13:37:19.445Z",
-        "durationMs": 502
-      }
-    },
-    {
-      "command": "pnpm format:check",
-      "surface": "local",
-      "result": "pass",
-      "time": {
-        "kind": "measured",
-        "startedAt": "2026-12-14T13:37:20.110Z",
-        "durationMs": 91
-      }
-    },
-    {
-      "command": "pnpm test",
-      "surface": "local",
-      "result": "pass",
-      "time": {
-        "kind": "measured",
-        "startedAt": "2026-12-14T13:37:20.360Z",
-        "durationMs": 2287
-      }
-    },
-    {
-      "command": {
-        "pipe": [
-          "pnpm exec knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter",
-          "pnpm holdline knip check --report reports/knip-default.json --report - --base origin/main"
-        ],
-        "exit": "first-failure"
-      },
-      "surface": "structural",
-      "result": "pass",
-      "time": {
-        "kind": "measured",
-        "startedAt": "2026-12-14T13:37:22.703Z",
-        "durationMs": 526
-      }
-    },
-    {
-      "command": "steme audit --format phax",
-      "surface": "structural",
-      "result": "pass",
-      "time": {
-        "kind": "measured",
-        "startedAt": "2026-12-14T13:37:23.291Z",
-        "durationMs": 542
+        "startedAt": "2026-12-14T13:38:42.153Z",
+        "durationMs": 551
       }
     }
   ],
@@ -212,8 +166,8 @@
     "changes": [],
     "time": {
       "kind": "measured",
-      "startedAt": "2026-12-14T13:37:12.293Z",
-      "durationMs": 806
+      "startedAt": "2026-12-14T13:38:33.349Z",
+      "durationMs": 460
     }
   }
 }

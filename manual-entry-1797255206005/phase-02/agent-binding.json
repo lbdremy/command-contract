@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "shortName": "manual-entry",
+  "runId": "manual-entry-1797255206005",
+  "phaseId": "phase-02",
+  "phaseIndex": 1,
+  "phaseName": "An empty manual entry stops the program",
+  "provider": "claude-code",
+  "adapter": "claude",
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "sessionId": "02259e87-e976-41f8-8c2f-53588577acd0",
+  "sessionHandle": null,
+  "worktreePath": "/Volumes/Work/.phax/worktrees/command-contract.manual-entry/phase-02",
+  "cwd": "/Volumes/Work/.phax/worktrees/command-contract.manual-entry/phase-02",
+  "launchedAt": "2026-12-14T13:37:34.644Z",
+  "status": "running"
+}
