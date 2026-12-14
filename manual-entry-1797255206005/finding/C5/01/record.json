@@ -2,7 +2,7 @@
   "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
   "kind": "finding-fate",
   "runId": "manual-entry-1797255206005",
-  "finding": "C4",
+  "finding": "C5",
   "fate": "dismissed",
   "verdict": {
     "kind": "decided",
@@ -12,7 +12,7 @@
       "defer"
     ],
     "why": "An observation that the phase matches its plan: nothing to change.",
-    "advocate": "Covers the field names, helper names, property order, usage's `help_md` key, the reusable builders and the absence of file-plan deviations.",
+    "advocate": "The stop behaves as specified: defect code, `error: <full name> declares a manual with no text`, a group reported before what it holds, and topic errors named first.",
     "principles": [],
     "reversibility": "cheap",
     "by": {
