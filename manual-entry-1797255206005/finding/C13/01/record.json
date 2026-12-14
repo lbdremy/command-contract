@@ -2,7 +2,7 @@
   "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
   "kind": "finding-fate",
   "runId": "manual-entry-1797255206005",
-  "finding": "C12",
+  "finding": "C13",
   "fate": "dismissed",
   "verdict": {
     "kind": "decided",
@@ -12,7 +12,7 @@
       "defer"
     ],
     "why": "An observation that the phase matches its plan: nothing to change.",
-    "advocate": "`src/internal/conformance/manual-entry.test.ts` asserts that both cases are held by Commander's runner, and a missing id would fail it.",
+    "advocate": "Covers the ids, the table position, what each case checks, the README heading and place, the roadmap tick, no released case edited and no file-plan deviation.",
     "principles": [],
     "reversibility": "cheap",
     "by": {
