@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Completed
 source-spec: docs/specs/2612140931-manual-entry.md
 completes-spec: true
 approved:
