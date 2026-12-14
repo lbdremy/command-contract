@@ -27,7 +27,9 @@ are data a reader of the spec can use, not prose inside a text.
     copies them into every command's table, before the command's own codes and without sorting them: a command
     with 0 and 3 under a root with 2 and 70 shows 2, 70, 0, 3. `usage generate json` keeps them apart: the root's
     `exit_codes` and each command's.
-  - The man page writes the root's codes as an `EXIT STATUS` section, and a command's list as its text has it.
+  - The man page writes the root's codes as an `EXIT STATUS` section, and under each command an `Exit status:`
+    list from its nodes, the root's codes first, as in the Markdown tables (checked again on 2026-12-14: the codes
+    of a command with no `Exit codes:` text are there).
 - **Since `manual-entry`** (merged on 2026-12-14), the `Exit codes:` list is in two properties of a command's node:
   its `long_help`, and its `help_md` when it declares a manual entry, after the entry and before the topics, both
   built from one source.
