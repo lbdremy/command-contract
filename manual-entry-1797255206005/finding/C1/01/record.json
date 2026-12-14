@@ -1,0 +1,25 @@
+{
+  "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
+  "kind": "finding-fate",
+  "runId": "manual-entry-1797255206005",
+  "finding": "C1",
+  "fate": "dismissed",
+  "verdict": {
+    "kind": "decided",
+    "chosen": "dismiss",
+    "abandoned": [
+      "fix",
+      "defer"
+    ],
+    "why": "An observation that the phase matches its plan: nothing to change.",
+    "advocate": "`CommandDef.manual`, `Grouping.manual`, `defineGroup`'s `manual`, the conditional copy in `flatten`, the split of the tail from `long_help` and `help_md`, the property order and the doc comments are as planned. The helpers take strings (`longHelpOf(help, summary, tail)`, `helpMdOf(manual, tail)`), with a lint reason in the handoff.",
+    "principles": [],
+    "reversibility": "cheap",
+    "by": {
+      "kind": "operator",
+      "name": "Rémy Loubradou"
+    },
+    "at": "2026-12-14T14:06:07.495Z",
+    "revised": []
+  }
+}
