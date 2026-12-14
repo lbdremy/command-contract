@@ -1,7 +1,10 @@
 ---
-status: Draft
+status: Approved
 source-spec: docs/specs/2612140931-manual-entry.md
 completes-spec: true
+approved:
+  date: 2026-12-14
+  baseline: a0af0f4
 ---
 # Manual entry
 
