@@ -71,6 +71,33 @@ stderr) and `--json-schema` (its contracts as JSON Schema, and nothing run). The
 its [usage](https://usage.jdx.dev) spec with `--usage-spec`, from which shell completions and a
 manual are generated.
 
+## A command's texts
+
+Each text of a command has its own place. `summary` is the line a list of commands shows. `help`
+is what `--help` prints at the terminal. `topics` are the long help by topic. `manual` is the entry
+written by hand for the reference. The usage spec writes it as `help_md`, and the terminal never
+shows it. A group declares `summary`, `help` and `manual` the same way.
+
+```ts
+const build = defineCommand({
+  name: "build",
+  summary: "Build the site",
+  help: "Builds every page into out/, then checks the links.",
+  manual:
+    "Writes every page of the site into `out/`, then follows each link.\n\n" +
+    "A broken link fails the build, so a published site never points nowhere.",
+  // input, output, exits, run, render
+});
+```
+
+```sh
+site --usage-spec > site.usage.kdl
+usage generate md -f site.usage.kdl --out-file docs/reference.md
+```
+
+The reference opens `site build` with the manual entry, followed by its exit codes and topics.
+`site build --help` prints the help.
+
 ## Three entries
 
 | Import                                  | What it holds                                                                                                                                                      |
