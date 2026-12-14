@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.phax.run/schemas/review-record-manifest/0.45.0.json",
+  "kind": "review",
+  "runId": "manual-entry-1797255206005",
+  "review": "compliance-review",
+  "routing": {
+    "requested": {
+      "model": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "route": {
+      "kind": "direct"
+    },
+    "selected": {
+      "provider": "claude-code",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "relationship": "exact"
+  }
+}
