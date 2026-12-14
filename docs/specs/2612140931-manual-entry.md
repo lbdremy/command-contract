@@ -1,8 +1,11 @@
 ---
-status: Draft
+status: Approved
 date: 2026-12-14
 audience: implementation planning with Claude Code
 scope: functional behavior and consumption surface
+approved:
+  date: 2026-12-14
+  baseline: 188d64a
 ---
 # A command's manual entry, written by hand, as its help_md
 
