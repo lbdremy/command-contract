@@ -21,9 +21,30 @@ today, so every program's reference is its `--help` text, the case GNU names.
   `examples`.
 - **How the spec writes them:** [`src/internal/usage.ts`](../../src/internal/usage.ts): `help` from the summary,
   `long_help` from the help, the topics and the exit codes (`longHelpOf`), one `example` node per example.
-- **usage's fields:** `help_md`, and `before_help_md` and `after_help_md` around a command's entry, read by usage
-  7.5.0, the version `mise.toml` pins. A spec with `help_md` on a command renders it as the entry's text, under the
-  entry's heading.
+- **usage's fields, as usage 7.5.0 renders them** (the version `mise.toml` pins; checked on 2026-12-14 with
+  `usage generate md` and `usage generate manpage` on a sample spec):
+  - `help_md` on a command or a group is the entry's text, written where the long help would be. Without it, the
+    generator falls back to the long help, then to the help.
+  - `help_md` on a flag or an argument is its line in the entry's Flags or Arguments list, in place of its help.
+  - `before_help_md` is written above the entry's usage line, `after_help_md` after its flags.
+  - The man page ignores every `help_md` and prints the long help.
+- **What the spec holds today** for a command with a help, an example and labelled exit codes (the library's own
+  output):
+
+  ```kdl
+  cmd build help="Build the site" long_help="Builds every page into out/, then checks the links.\n\nExit codes:\n\n- `0` built" {
+      example "site build --out public"
+      flag "--out <out>" help="Where to write the pages"
+  ```
+
+  Once a command has a `help_md`, the reference no longer shows its long help, so the exit codes list and the topics
+  that the long help carries would leave the reference unless the `help_md` carries them too.
+- **How a misdeclared definition stops the program:** a topic with no text, for one, stops it before anything runs,
+  with the program's `defect` code and a line naming the command (`topicsMisdeclared` in
+  [`src/internal/runner/run.ts`](../../src/internal/runner/run.ts)).
+- **The conformance suite already checks the usage spec** (`usage.from-definitions` and its neighbours in
+  [`src/internal/conformance/cases.ts`](../../src/internal/conformance/cases.ts)), so a case can hold a runner in
+  another language to the same `help_md`.
 
 ## Settled (do not reopen)
 
