@@ -2,7 +2,7 @@
   "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
   "kind": "finding-fate",
   "runId": "manual-entry-1797255206005",
-  "finding": "C3",
+  "finding": "C4",
   "fate": "dismissed",
   "verdict": {
     "kind": "decided",
@@ -12,7 +12,7 @@
       "defer"
     ],
     "why": "An observation that the phase matches its plan: nothing to change.",
-    "advocate": "No runner stop, conformance case, README change or terminal rendering change was made in this phase.",
+    "advocate": "Covers the field names, helper names, property order, usage's `help_md` key, the reusable builders and the absence of file-plan deviations.",
     "principles": [],
     "reversibility": "cheap",
     "by": {
