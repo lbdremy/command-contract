@@ -116,6 +116,12 @@ export interface Grouping {
   /** A longer help, shown after the group's
    *  summary in its help and written as its `long_help` in the usage spec. */
   readonly help?: string;
+  /** The group's manual entry in the reference: a Markdown text written by hand, distinct from its
+   *  summary and its help. The usage spec writes it as the group's `cmd` node's `help_md`, after
+   *  `long_help` and before `subcommand_required`. The terminal never shows it: not `-h`, `--help`
+   *  or the help command, and it is in neither the spec's `help` nor its `long_help`. An empty or
+   *  whitespace-only manual entry stops the program. */
+  readonly manual?: string;
   /** Command lines that show how the group's
    *  commands are called, one per entry: an `Examples:` block in the group's help, before its
    *  commands, and one `example` node each in the usage spec. */
@@ -194,6 +200,13 @@ export interface CommandDef<
   readonly summary: string;
   /** A longer help, shown after the summary on `--help` and in the usage spec. */
   readonly help?: string;
+  /** The command's manual entry in the reference: a Markdown text written by hand, distinct from
+   *  its summary and its help. The usage spec writes it as the command's `cmd` node's `help_md`,
+   *  after `long_help`, followed by the command's `Exit codes:` list and its topics as `long_help`
+   *  writes them. The terminal never shows it: not `-h`, `--help`, the help command or the topics,
+   *  and it is in neither the spec's `help` nor its `long_help`. An empty or whitespace-only manual
+   *  entry stops the program. */
+  readonly manual?: string;
   /** Command lines that show how it is called, one per entry: an `Examples:` block on `--help`
    *  and one `example` node each in the usage spec. */
   readonly examples?: readonly string[];

@@ -107,6 +107,7 @@ interface Cmd {
   readonly flags: readonly Flag[];
   readonly help?: string | null;
   readonly help_long?: string | null;
+  readonly help_md?: string | null;
   readonly subcommand_required?: boolean | null;
   readonly examples: readonly { readonly code: string }[];
 }
@@ -119,6 +120,7 @@ const Cmd: Schema.Codec<Cmd> = Schema.Struct({
   flags: Schema.Array(Flag),
   help: Schema.optionalKey(Schema.NullOr(Schema.String)),
   help_long: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  help_md: Schema.optionalKey(Schema.NullOr(Schema.String)),
   subcommand_required: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
   examples: Schema.Array(Schema.Struct({ code: Schema.String })),
 });
@@ -213,6 +215,27 @@ describe("the usage spec", () => {
       "todos show t1",
       "todos show t1 --mode b --json",
     ]);
+  });
+
+  test("carries a command's manual entry unchanged, whatever characters it holds", () => {
+    const manual = 'Run `site build`.\n\nA "quoted" path C:\\out\tand a tab.';
+    const written = defineProgram({
+      name: "site",
+      version: "1.0.0",
+      exits: { refused: 2, defect: 70 },
+      commands: [
+        defineCommand({
+          name: "build",
+          summary: "Build the site",
+          manual,
+          input: {},
+          exits: {},
+          run: () => Effect.void,
+        }),
+      ],
+    });
+    const parsed = parsedByUsage(usageSpec(written));
+    expect(parsed.cmd.subcommands["build"]?.help_md).toBe(manual);
   });
 
   test("declares --json and --json-schema on every command, grouped or not", async () => {
