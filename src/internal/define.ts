@@ -159,6 +159,9 @@ export const defineCommand = Object.assign(expecting<unknown>(), { expecting });
  *  `help` and `examples`, shown in
  *  the group's help before its commands and written as its `long_help` and `example` nodes.
  *
+ *  `manual`, the group's manual entry in the reference, written as its `help_md` in the usage spec
+ *  and never shown by the terminal.
+ *
  *  `retired`, each word with the sentence
  *  that names its replacement, which the runner refuses the word with.
  *
@@ -168,6 +171,7 @@ export function defineGroup<const C extends readonly (Command<any> | Group<any>)
   readonly name: string;
   readonly summary: string;
   readonly help?: string;
+  readonly manual?: string;
   readonly examples?: readonly string[];
   readonly retired?: Readonly<Record<string, string>>;
   readonly commands: C;
@@ -215,6 +219,7 @@ function flatten(
       name: entry.name,
       summary: entry.summary,
       ...(entry.help === undefined ? {} : { help: entry.help }),
+      ...(entry.manual === undefined ? {} : { manual: entry.manual }),
       ...(entry.examples === undefined ? {} : { examples: entry.examples }),
       ...(entry.retired === undefined ? {} : { retired: entry.retired }),
       ...(parent === undefined ? {} : { parent }),

@@ -160,40 +160,54 @@ const exampleNodes = (depth: number, examples: readonly string[] | undefined): r
 const exitCodesText = (codes: readonly LabelledExitCode[]): string =>
   ["Exit codes:", "", ...codes.map(({ code, label }) => `- \`${code}\` ${label}`)].join("\n");
 
-/** A command's long help as the usage spec writes it: its short help (its help, or its summary
- *  when it has none, then its `Exit codes:` block when the program labels its codes), then each
- *  topic in full under a Markdown heading of its name (`### <topic>`, below the command's own
- *  heading in the reference), all separated by blank lines; its help alone when it has neither
- *  codes nor topics. */
-function longHelpOf(
+/** What follows a command's help or manual entry in the usage spec: its `Exit codes:` block when
+ *  the program labels its codes, then each topic in full under a Markdown heading of its name
+ *  (`### <topic>`, below the command's own heading in the reference). */
+function tailOf(
   command: Command<unknown>,
   codes: readonly LabelledExitCode[] | undefined,
-): string | undefined {
+): readonly string[] {
   const topics: readonly Topic[] = command.topics ?? [];
-  const after = [
+  return [
     ...(codes === undefined || codes.length === 0 ? [] : [exitCodesText(codes)]),
     ...topics.map((topic) => `### ${topic.name}\n\n${topic.text}`),
   ];
-  if (after.length === 0) {
-    return command.help;
+}
+
+/** A command's `long_help`: its short help (its help, or its summary when it has none), then its
+ *  tail, all separated by blank lines; its help alone when the tail is empty. */
+function longHelpOf(
+  help: string | undefined,
+  summary: string,
+  tail: readonly string[],
+): string | undefined {
+  if (tail.length === 0) {
+    return help;
   }
   // A long help replaces the summary where a reader of the spec shows one: a command with no help
   // of its own opens with its summary.
-  return [command.help ?? command.summary, ...after].join("\n\n");
+  return [help ?? summary, ...tail].join("\n\n");
 }
 
-/** A command's block: the variables it reads beside its flags', its examples, then its options,
- *  then its positionals. */
+/** A command's `help_md`: its manual entry, then the tail `long_help` carries, all separated by
+ *  blank lines; nothing for a command without a manual entry. */
+function helpMdOf(manual: string | undefined, tail: readonly string[]): string | undefined {
+  return manual === undefined ? undefined : [manual, ...tail].join("\n\n");
+}
+
+/** A command's block: its summary, long help and `help_md` as properties, then the variables it
+ *  reads beside its flags', its examples, its options and its positionals. */
 function commandNode(command: Command<unknown>, depth: number, writing: Writing): string[] {
   const examples = exampleNodes(depth + 1, command.examples);
   // The variables a command reads beside its flags: usage 7.5.0 has a per-command `env` node,
   // documentation only, so each is one `env "NAME" help="<description>"` node, with its field's
   // `defaultNote` as `default_note` when it declares one. A flag's variable stays the flag's `env`.
   const variables = unbackedVariables(command.input);
+  const tail = tailOf(command, exitCodesOf(writing, command));
   return [
     ...node(
       depth,
-      `cmd ${word(command.name)}${property("help", command.summary)}${property("long_help", longHelpOf(command, exitCodesOf(writing, command)))}`,
+      `cmd ${word(command.name)}${property("help", command.summary)}${property("long_help", longHelpOf(command.help, command.summary, tail))}${property("help_md", helpMdOf(command.manual, tail))}`,
       [
         ...variables.flatMap((field) =>
           node(
@@ -248,7 +262,8 @@ function treeOf(commands: readonly Command<unknown>[]): readonly Entry[] {
   return root;
 }
 
-/** A group's block: its summary and long help (gain), its examples (gain), then its commands. */
+/** A group's block: its summary, long help (gain) and `help_md`, its examples (gain), then its
+ *  commands. */
 function entryNode(entry: Entry, depth: number, writing: Writing): readonly string[] {
   if (entry.kind === "command") {
     return commandNode(entry.command, depth, writing);
@@ -256,7 +271,7 @@ function entryNode(entry: Entry, depth: number, writing: Writing): readonly stri
   const { group } = entry;
   return node(
     depth,
-    `cmd ${word(group.name)}${property("help", group.summary)}${property("long_help", group.help)}${
+    `cmd ${word(group.name)}${property("help", group.summary)}${property("long_help", group.help)}${property("help_md", group.manual)}${
       writing.plainGroups ? "" : " subcommand_required=#true"
     }`,
     [
@@ -436,7 +451,8 @@ function configNode(program: Program<unknown>): readonly string[] {
 }
 
 /** The program's usage spec, in KDL, the format `usage` reads (clap_usage writes the same): the
- *  program's name, binary and version, then each command with its summary, long help, examples,
+ *  program's name, binary and version, then each command with its summary, long help, manual entry
+ *  (`help_md`, when declared), examples,
  *  options (`--json` and `--json-schema` on every one) and positionals by name; a group is a
  *  command that needs a subcommand and holds its commands. Written from the definitions alone.
  *
