@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "shortName": "manual-entry",
+  "runId": "manual-entry-1797255206005",
+  "phaseId": "phase-01",
+  "phaseIndex": 0,
+  "phaseName": "The manual entry in the contract and the usage spec",
+  "provider": "claude-code",
+  "adapter": "claude",
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "sessionId": "99da0ac6-f1cb-4d7b-9337-016f61b25b84",
+  "sessionHandle": null,
+  "worktreePath": "/Volumes/Work/.phax/worktrees/command-contract.manual-entry/phase-01",
+  "cwd": "/Volumes/Work/.phax/worktrees/command-contract.manual-entry/phase-01",
+  "launchedAt": "2026-12-14T13:33:26.969Z",
+  "status": "running"
+}

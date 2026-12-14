@@ -1,0 +1,237 @@
+{
+  "version": 4,
+  "mode": "secure",
+  "provider": "claude-code",
+  "sandboxEnabled": true,
+  "filesystem": {
+    "allowRead": [
+      "/Volumes/Work/.phax/worktrees/command-contract.manual-entry/phase-01"
+    ],
+    "allowWrite": [
+      "/Volumes/Work/.phax/worktrees/command-contract.manual-entry/phase-01"
+    ]
+  },
+  "network": {
+    "profile": "provider-only"
+  },
+  "mcp": {
+    "mode": "disabled",
+    "allow": []
+  },
+  "downgraded": false,
+  "marks": [],
+  "agentCommands": [
+    {
+      "command": "pnpm typecheck",
+      "source": "gate",
+      "explicit": false,
+      "requiredByPlan": false,
+      "enforcement": "prefix",
+      "degraded": false
+    },
+    {
+      "command": "pnpm exec tsc --showConfig -p tsconfig.json",
+      "source": "gate",
+      "explicit": false,
+      "requiredByPlan": false,
+      "enforcement": "prefix",
+      "degraded": false
+    },
+    {
+      "command": "pnpm holdline tsconfig check --base origin/main",
+      "source": "gate",
+      "explicit": false,
+      "requiredByPlan": false,
+      "enforcement": "prefix",
+      "degraded": false
+    },
+    {
+      "command": "pnpm exec tsc --showConfig -p tsconfig.test.json",
+      "source": "gate",
+      "explicit": false,
+      "requiredByPlan": false,
+      "enforcement": "prefix",
+      "degraded": false
+    },
+    {
+      "command": "pnpm holdline tsconfig check --project tsconfig.test.json --base origin/main",
+      "source": "gate",
+      "explicit": false,
+      "requiredByPlan": false,
+      "enforcement": "prefix",
+      "degraded": false
+    },
+    {
+      "command": "pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .",
+      "source": "gate",
+      "explicit": false,
+      "requiredByPlan": false,
+      "enforcement": "prefix",
+      "degraded": false
+    },
+    {
+      "command": "pnpm holdline oxlint check --base origin/main",
+      "source": "gate",
+      "explicit": false,
+      "requiredByPlan": false,
+      "enforcement": "prefix",
+      "degraded": false
+    },
+    {
+      "command": "pnpm format:check",
+      "source": "gate",
+      "explicit": false,
+      "requiredByPlan": false,
+      "enforcement": "prefix",
+      "degraded": false
+    },
+    {
+      "command": "pnpm test",
+      "source": "gate",
+      "explicit": false,
+      "requiredByPlan": false,
+      "enforcement": "prefix",
+      "degraded": false
+    },
+    {
+      "command": "pnpm exec knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter",
+      "source": "gate",
+      "explicit": false,
+      "requiredByPlan": false,
+      "enforcement": "prefix",
+      "degraded": false
+    },
+    {
+      "command": "pnpm holdline knip check --report reports/knip-default.json --report - --base origin/main",
+      "source": "gate",
+      "explicit": false,
+      "requiredByPlan": false,
+      "enforcement": "prefix",
+      "degraded": false
+    },
+    {
+      "command": "steme audit --format phax",
+      "source": "gate",
+      "explicit": false,
+      "requiredByPlan": false,
+      "enforcement": "prefix",
+      "degraded": false
+    },
+    {
+      "command": "pnpm format",
+      "source": "before-gate",
+      "explicit": false,
+      "requiredByPlan": false,
+      "enforcement": "prefix",
+      "degraded": false
+    },
+    {
+      "command": "pnpm test --changed",
+      "source": "partial",
+      "explicit": false,
+      "requiredByPlan": false,
+      "enforcement": "prefix",
+      "degraded": false
+    }
+  ],
+  "skillEditGrants": [],
+  "protectedPaths": {
+    "globs": [
+      {
+        "glob": ".oxlintrc.json",
+        "origin": "global"
+      },
+      {
+        "glob": ".oxfmtrc.json",
+        "origin": "global"
+      },
+      {
+        "glob": "knip.json",
+        "origin": "global"
+      },
+      {
+        "glob": "*-baseline.json",
+        "origin": "global"
+      },
+      {
+        "glob": "tsconfig.json",
+        "origin": "global"
+      },
+      {
+        "glob": "tsconfig.build.json",
+        "origin": "global"
+      },
+      {
+        "glob": "tsconfig.test.json",
+        "origin": "global"
+      },
+      {
+        "glob": "vitest.config.ts",
+        "origin": "global"
+      },
+      {
+        "glob": "src/package.test.ts",
+        "origin": "global"
+      },
+      {
+        "glob": "mise.toml",
+        "origin": "global"
+      },
+      {
+        "glob": "mise.lock",
+        "origin": "global"
+      },
+      {
+        "glob": ".gitleaks.toml",
+        "origin": "global"
+      },
+      {
+        "glob": "scripts/security/**",
+        "origin": "global"
+      },
+      {
+        "glob": "scripts/package/**",
+        "origin": "global"
+      },
+      {
+        "glob": "scripts/release/**",
+        "origin": "global"
+      },
+      {
+        "glob": "steme.package.json",
+        "origin": "global"
+      },
+      {
+        "glob": "steme.workspace.json",
+        "origin": "global"
+      },
+      {
+        "glob": "standard/**",
+        "origin": "global"
+      },
+      {
+        "glob": ".github/**",
+        "origin": "global"
+      },
+      {
+        "glob": "tsconfig-baseline.json",
+        "origin": "beforeGate:prune-tsconfig"
+      },
+      {
+        "glob": "oxlint-baseline.json",
+        "origin": "beforeGate:prune-lint"
+      },
+      {
+        "glob": "knip-baseline.json",
+        "origin": "beforeGate:prune-dead-code"
+      },
+      {
+        "glob": "phax.json",
+        "origin": "config"
+      }
+    ],
+    "enforcement": "partial"
+  },
+  "providerSkippedForSecurity": [],
+  "stop": null
+}

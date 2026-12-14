@@ -1,0 +1,123 @@
+{
+  "$schema": "https://docs.phax.run/schemas/gate-report/0.21.0.json",
+  "outcome": "checked",
+  "findings": [],
+  "review": [
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.api/only-allowed at commander.entry.ts:5: The commander entry hands dependents processIo, the process adapter, which an internal module could only re-export."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, tsconfig.declarations/isolated at compilerOptions of tsconfig.build.json: The exported values do not annotate their types yet: the debt tsconfig-baseline.json holds for isolatedDeclarations."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, typescript.no-escape-hatch/no-any at command.ts: A command's services and context are the program's to decide, which the library's types write as any, as .oxlintrc.json's override says."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.contracts/only-allowed at command.ts:4: The contract names Effect's Effect type, where the library standard lets contracts import effect/Schema only."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.contracts/only-allowed at command.ts:7: Refused, PreflightRefused and Written are defined in internal and named by the contract: moving them into contracts pays it."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.contracts/only-allowed at command.ts:8: Refused, PreflightRefused and Written are defined in internal and named by the contract: moving them into contracts pays it."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, typescript.no-escape-hatch/no-any at define.ts: A command's services and context are the program's to decide, which the library's types write as any, as .oxlintrc.json's override says."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at process-io.test.ts:3: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at process-io.test.ts:4: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at process-io.test.ts:5: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at process-io.test.ts:6: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at commander.entry.test.ts:1: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at index.test.ts:1: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at argv-inputs.test.ts:5: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at cli-arguments.property.test.ts:7: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at cli-arguments.property.test.ts:9: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at usage.test.ts:1: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at usage.test.ts:2: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at usage.test.ts:3: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at usage.test.ts:4: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at argv-inputs.ts:9: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at harness.test.ts:5: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, library.deterministic/no-ambient-randomness at harness.ts: The property harness draws a seed when none is given, in a test helper the library standard reads as internal."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at harness.ts:5: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at harness.ts:6: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at written.test.ts:1: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at written.test.ts:2: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at package.test.ts:1: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "owner": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "note": "accepted as debt on 2026-12-11, boundary.internal/only-allowed at package.test.ts:2: A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    }
+  ]
+}
