@@ -2,7 +2,7 @@
   "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
   "kind": "finding-fate",
   "runId": "manual-entry-1797255206005",
-  "finding": "C5",
+  "finding": "C8",
   "fate": "dismissed",
   "verdict": {
     "kind": "decided",
@@ -12,7 +12,7 @@
       "defer"
     ],
     "why": "An observation that the phase matches its plan: nothing to change.",
-    "advocate": "The stop behaves as specified: defect code, `error: <full name> declares a manual with no text`, a group reported before what it holds, and topic errors named first.",
+    "advocate": "The three promised behaviours are tested at small size: the empty and whitespace-only command table, the whitespace-only group, and the surrounding-whitespace and full-name boundary. The `--usage-spec` and `--help` checks are also present.",
     "principles": [],
     "reversibility": "cheap",
     "by": {
