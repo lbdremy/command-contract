@@ -19,6 +19,18 @@ are data a reader of the spec can use, not prose inside a text.
   [`src/internal/usage.ts`](../../src/internal/usage.ts).
 - **usage:** 7.5.0 reads `exit_code 0 "the site was built"` under a command, two arguments, and renders a
   `### Exit Status` table with a Code and a Meaning column.
+- **What usage 7.5.0 does with them** (checked on 2026-12-14 with `usage generate md`, `manpage` and `json` on a
+  sample spec):
+  - A command whose text carries the `Exit codes:` list and which has `exit_code` nodes shows its codes twice in the
+    reference: the list in the entry's text, then the table.
+  - `exit_code` nodes at the root of the spec give the reference an `## Exit Status` table of its own, and usage
+    copies them into every command's table, before the command's own codes and without sorting them: a command
+    with 0 and 3 under a root with 2 and 70 shows 2, 70, 0, 3. `usage generate json` keeps them apart: the root's
+    `exit_codes` and each command's.
+  - The man page writes the root's codes as an `EXIT STATUS` section, and a command's list as its text has it.
+- **Since `manual-entry`** (merged on 2026-12-14), the `Exit codes:` list is in two properties of a command's node:
+  its `long_help`, and its `help_md` when it declares a manual entry, after the entry and before the topics, both
+  built from one source.
 
 ## Settled (do not reopen)
 
