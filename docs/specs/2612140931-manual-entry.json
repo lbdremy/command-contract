@@ -1,0 +1,406 @@
+{
+  "$schema": "https://docs.phax.run/schemas/spec-document/0.32.0.json",
+  "kind": "spec",
+  "title": "A command's manual entry, written by hand, as its help_md",
+  "ground": [
+    {
+      "path": "docs/briefs/manual-entry.md",
+      "note": "The brief: the three texts of a command, usage's fields as 7.5.0 renders them, what is settled and what is open."
+    },
+    {
+      "path": "src/contracts/command.ts",
+      "note": "CommandDef's texts today: summary, help, examples, topics; Grouping's summary, help, examples."
+    },
+    {
+      "path": "src/internal/usage.ts",
+      "note": "How the spec writes a command (help from the summary, long_help from longHelpOf: help or summary, then the Exit codes list, then each topic under ### <name>) and a group (help, long_help, example nodes); the KDL quoting every string goes through."
+    },
+    {
+      "path": "src/internal/define.ts",
+      "note": "defineGroup's declared fields: name, summary, help, examples, retired, commands."
+    },
+    {
+      "path": "src/internal/runner/run.ts",
+      "note": "topicsMisdeclared and its neighbours: a misdeclared definition stops the program with the defect code and a line naming the command, e.g. `error: <command> declares the topic '<name>' with no text`."
+    },
+    {
+      "path": "src/internal/conformance/cases.ts",
+      "note": "usage.from-definitions checks a group's header line byte for byte; usage.command-env and usage.command-env-undescribed show the shape of a usage case and of a misdeclaration case."
+    },
+    {
+      "path": "docs/briefs/exit-codes-in-the-spec.md",
+      "note": "The next item: exit codes as exit_code nodes; it decides whether the Exit codes list leaves long_help."
+    },
+    {
+      "path": "docs/roadmap.md",
+      "note": "manual-entry is the first item of the queue, through a spec."
+    },
+    {
+      "path": "README.md",
+      "note": "Says a manual is generated from the usage spec printed by --usage-spec."
+    }
+  ],
+  "context": "A command declares three texts today: its `summary` (the line a list of commands shows), its `help` (what `--help` prints after the summary), and its `topics` (the long help by topic, printed one at a time by `<program> help <command> <topic>`), beside its `examples`. A group declares a `summary`, a `help` and `examples`.\n\nThe usage spec, printed by `--usage-spec` (or the program's usage flag), writes them on each `cmd` node: `help` from the summary, `long_help` from the help — or the summary when the command has none — followed, when the program labels its codes, by an `Exit codes:` Markdown list, then by each topic in full under `### <name>`, separated by blank lines; one `example` node per example. A group's node carries `help` from its summary and `long_help` from its help. For a command with a help, an example and labelled exit codes the spec holds today:\n\n    cmd build help=\"Build the site\" long_help=\"Builds every page into out/, then checks the links.\\n\\nExit codes:\\n\\n- `0` built\" {\n        example \"site build --out public\"\n        flag \"--out <out>\" help=\"Where to write the pages\"\n\nusage 7.5.0, the version the repository pins, reads a third text on a `cmd` node: `help_md`. Its Markdown generator writes `help_md` as the entry's text, where the long help would be, and falls back to `long_help`, then to `help`, when there is none. Its man page ignores `help_md` and prints the long help. usage also reads `help_md` on a flag or an argument (its line in the entry's list), and `before_help_md` / `after_help_md` on a command (above its usage line, after its flags).\n\nA definition the runner cannot write stops the program before anything runs, with the program's `defect` code and a line naming the command: a topic with no text is one such case. The conformance suite holds a runner in another language to the same usage spec, case by case, under ids that are never edited once released.",
+  "problem": "The library writes no `help_md`, so every program's reference — usage's Markdown generated from the spec — is its `--help` text printed again. A help is written for someone at the terminal in the middle of a task: short, standing alone, without the context or the reasons a reader of the reference wants before or after using the command. GNU's coding standards call compiling a manual from the help strings \"a fundamental mistake\" for that reason. A program author who wants a reference that reads as a manual has no place to write it: the only way today is to lengthen the help, which makes `--help` worse for the person at the terminal.",
+  "productGoal": {
+    "statement": "A command, and a group, can declare a manual entry: a Markdown text written by hand for the reference. The usage spec writes it as the node's `help_md`, so the reference generated from the spec reads as a manual, while `--help`, `-h`, the topics and the man page print what they print today. A command or group that declares none gets exactly the spec it gets today.",
+    "guidingRule": "The manual entry is the author's own text for the reference: the library writes it where usage reads it, never derives it, and never shows it at the terminal."
+  },
+  "terminology": [
+    {
+      "term": "manual entry",
+      "definition": "A Markdown text a command or a group declares for the reference, written by hand. Distinct from its summary (a list's line) and its help (what `--help` prints)."
+    },
+    {
+      "term": "reference",
+      "definition": "A program's Markdown documentation as usage generates it from the usage spec (`usage generate md`); never edited by hand."
+    },
+    {
+      "term": "long help",
+      "definition": "The `long_help` the usage spec writes on a `cmd` node: for a command, its help (or summary), then its Exit codes list when the program labels its codes, then its topics; for a group, its help."
+    },
+    {
+      "term": "tail",
+      "definition": "What a command's long help writes after its help: the Exit codes list (when the program labels its codes) and each topic under `### <name>`, separated by blank lines. Empty for a command with neither."
+    },
+    {
+      "term": "help_md",
+      "definition": "usage's property on a `cmd` node holding the entry's Markdown text; its Markdown generator prefers it to `long_help`, its man page ignores it."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "cmd-help-md",
+      "title": "A command's manual entry in the usage spec",
+      "pattern": "event",
+      "statement": "WHEN a command declares a manual entry THE usage spec SHALL write a `help_md` property on the command's `cmd` node, after its `long_help` property."
+    },
+    {
+      "id": "cmd-tail",
+      "title": "The tail follows the manual entry",
+      "pattern": "event",
+      "statement": "WHEN a command that declares a manual entry has a non-empty tail THE usage spec SHALL write its `help_md` as the manual entry, a blank line, then the tail exactly as its `long_help` writes it."
+    },
+    {
+      "id": "group-help-md",
+      "title": "A group's manual entry in the usage spec",
+      "pattern": "event",
+      "statement": "WHEN a group declares a manual entry THE usage spec SHALL write it as the `help_md` property of the group's `cmd` node, after its `long_help` property and before `subcommand_required`."
+    },
+    {
+      "id": "verbatim",
+      "title": "Written as declared",
+      "pattern": "ubiquitous",
+      "statement": "The usage spec shall write a manual entry's text as declared, unchanged, quoted with the same KDL escapes as every other string of the spec."
+    },
+    {
+      "id": "absent",
+      "title": "No manual entry, no help_md",
+      "pattern": "ubiquitous",
+      "statement": "The usage spec shall write no `help_md` on the node of a command or a group that declares no manual entry, so that node is byte for byte what the library writes today."
+    },
+    {
+      "id": "terminal-unchanged",
+      "title": "The terminal never shows the manual entry",
+      "pattern": "ubiquitous",
+      "statement": "The runner shall write no part of a manual entry in `-h`, `--help`, `<program> help <words>`, a topic's help, or the spec's `help` and `long_help` properties."
+    },
+    {
+      "id": "empty-stops",
+      "title": "An empty manual entry stops the program",
+      "pattern": "unwanted",
+      "statement": "IF a command or a group declares a manual entry that is empty or only whitespace THEN the runner SHALL stop the program before any command runs, with the program's `defect` code and a line on stderr naming the command or group by its full name."
+    },
+    {
+      "id": "conformance",
+      "title": "A runner in another language writes the same",
+      "pattern": "ubiquitous",
+      "statement": "The conformance suite shall hold new cases, under new ids, that check a runner writes a command's and a group's `help_md` as this spec states, writes none where none is declared, and stops the program on an empty manual entry."
+    }
+  ],
+  "surface": [
+    {
+      "surface": "package: defineCommand({ manual })",
+      "summary": "A command can declare its manual entry, a Markdown text for the reference, beside its summary and its help.",
+      "binding": "indicative",
+      "before": "defineCommand({\n  name: \"build\",\n  summary: \"Build the site\",\n  help: \"Builds every page into out/, then checks the links.\",\n  examples: [\"site build --out public\"],\n  ...\n})",
+      "after": "defineCommand({\n  name: \"build\",\n  summary: \"Build the site\",\n  help: \"Builds every page into out/, then checks the links.\",\n  manual:\n    \"Writes every page of the site into `out/`, then follows each link.\\n\\n\" +\n    \"A broken link fails the build, so a published site never points nowhere.\",\n  examples: [\"site build --out public\"],\n  ...\n})"
+    },
+    {
+      "surface": "package: defineGroup({ manual })",
+      "summary": "A group can declare its manual entry, which the reference shows for the group in place of its help.",
+      "binding": "indicative",
+      "before": "defineGroup({\n  name: \"site\",\n  summary: \"Build and serve the site\",\n  help: \"Commands that read the pages under src/.\",\n  commands: [build, serve],\n})",
+      "after": "defineGroup({\n  name: \"site\",\n  summary: \"Build and serve the site\",\n  help: \"Commands that read the pages under src/.\",\n  manual: \"The site commands read Markdown under `src/` and write HTML under `out/`.\",\n  commands: [build, serve],\n})"
+    },
+    {
+      "surface": "file: the usage spec (--usage-spec)",
+      "summary": "The usage spec carries each declared manual entry as `help_md`, so `usage generate md` writes the reference from it.",
+      "binding": "normative",
+      "before": "cmd site help=\"Build and serve the site\" long_help=\"Commands that read the pages under src/.\" subcommand_required=#true {\n    cmd build help=\"Build the site\" long_help=\"Builds every page into out/, then checks the links.\\n\\nExit codes:\\n\\n- `0` built\" {\n        example \"site build --out public\"\n        flag \"--out <out>\" help=\"Where to write the pages\"",
+      "after": "cmd site help=\"Build and serve the site\" long_help=\"Commands that read the pages under src/.\" help_md=\"The site commands read Markdown under `src/` and write HTML under `out/`.\" subcommand_required=#true {\n    cmd build help=\"Build the site\" long_help=\"Builds every page into out/, then checks the links.\\n\\nExit codes:\\n\\n- `0` built\" help_md=\"Writes every page of the site into `out/`, then follows each link.\\n\\nA broken link fails the build, so a published site never points nowhere.\\n\\nExit codes:\\n\\n- `0` built\" {\n        example \"site build --out public\"\n        flag \"--out <out>\" help=\"Where to write the pages\""
+    },
+    {
+      "surface": "cli: usage generate md",
+      "summary": "The reference generated from the spec opens each entry with the manual entry instead of the --help text.",
+      "binding": "indicative",
+      "before": "## `site build`\n\n- **Usage**: `site build [--out <out>] [--json] [--json-schema]`\n\nBuilds every page into out/, then checks the links.\n\nExit codes:\n\n- `0` built",
+      "after": "## `site build`\n\n- **Usage**: `site build [--out <out>] [--json] [--json-schema]`\n\nWrites every page of the site into `out/`, then follows each link.\n\nA broken link fails the build, so a published site never points nowhere.\n\nExit codes:\n\n- `0` built"
+    },
+    {
+      "surface": "cli: a program with an empty manual entry",
+      "summary": "A program whose command or group declares an empty manual entry stops before running anything and names it.",
+      "binding": "indicative",
+      "before": null,
+      "after": "$ site build\nerror: site build declares a manual with no text\n$? = <the program's defect code>"
+    }
+  ],
+  "nonGoals": [
+    "The exit codes as usage `exit_code` nodes, and whether the Exit codes list leaves `long_help` and `help_md`: that is `exit-codes-in-the-spec`.",
+    "A manual text on a flag or an argument (usage's `help_md` on `flag` and `arg` nodes).",
+    "`before_help_md` and `after_help_md`.",
+    "Deriving a manual entry from the help, the summary or the topics when a command declares none: usage's own fallback stays.",
+    "Any change to `--help`, `-h`, `<program> help`, the topics, the man page, the contracts catalogue or `--json-schema`.",
+    "Validating the manual entry's Markdown beyond its being non-empty.",
+    "Pages that explain several commands at once: they are documentation pages, not reference entries.",
+    "Writing the manual entries of phax's and holdline's commands."
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "ac-cmd-help-md",
+      "name": "A command's manual entry is its help_md",
+      "given": "a program whose command `build` declares a help \"Builds every page.\" and a manual entry \"Writes every page of the site.\", with no labelled exit codes and no topics",
+      "when": "`--usage-spec` runs",
+      "then": "the `cmd build` node's header line is `cmd build help=\"Build the site\" long_help=\"Builds every page.\" help_md=\"Writes every page of the site.\" {`, and it exits 0 with nothing on stderr",
+      "refs": [
+        "cmd-help-md",
+        "verbatim"
+      ]
+    },
+    {
+      "id": "ac-cmd-tail",
+      "name": "The exit codes and topics follow the manual entry",
+      "given": "a program that labels its codes, and a command `build` declaring a help, a manual entry \"Writes the site.\" and a topic `links` with text \"Every link is followed.\"",
+      "when": "`--usage-spec` runs",
+      "then": "the node's `help_md` decodes to \"Writes the site.\\n\\nExit codes:\\n\\n- `0` <label>\\n\\n### links\\n\\nEvery link is followed.\", the same text as its `long_help` with the help replaced by the manual entry",
+      "refs": [
+        "cmd-tail"
+      ]
+    },
+    {
+      "id": "ac-group-help-md",
+      "name": "A group's manual entry is its help_md",
+      "given": "a group `site` declaring a summary, a help and a manual entry \"The site commands.\"",
+      "when": "`--usage-spec` runs",
+      "then": "the group's header line is `cmd site help=\"<summary>\" long_help=\"<help>\" help_md=\"The site commands.\" subcommand_required=#true {`",
+      "refs": [
+        "group-help-md"
+      ]
+    },
+    {
+      "id": "ac-verbatim",
+      "name": "The manual entry is written as declared",
+      "given": "a command whose manual entry holds Markdown with backticks, a double quote, a backslash, a tab and two paragraphs",
+      "when": "`--usage-spec` runs and its `help_md` is read back as a KDL string",
+      "then": "the value read back equals the declared manual entry character for character",
+      "refs": [
+        "verbatim"
+      ]
+    },
+    {
+      "id": "ac-absent",
+      "name": "No manual entry, the spec of today",
+      "given": "a program none of whose commands and groups declares a manual entry",
+      "when": "`--usage-spec` runs",
+      "then": "the spec holds no `help_md` and is byte for byte the spec the library wrote before the change",
+      "refs": [
+        "absent"
+      ]
+    },
+    {
+      "id": "ac-terminal",
+      "name": "The terminal never prints the manual entry",
+      "given": "a program with `helpCommand`, whose command `build` declares a manual entry, a help and a topic, in a group that declares a manual entry",
+      "when": "`build --help`, `build -h`, `help build`, `help build <topic>` and the group alone with `--help` run",
+      "then": "no output on stdout or stderr contains the text of either manual entry, and each output equals the one the same program writes without manual entries",
+      "refs": [
+        "terminal-unchanged"
+      ]
+    },
+    {
+      "id": "ac-terminal-spec",
+      "name": "The spec's help and long_help ignore the manual entry",
+      "given": "a command declaring a help and a manual entry",
+      "when": "`--usage-spec` runs",
+      "then": "its `help` and `long_help` properties are those the same command writes without a manual entry",
+      "refs": [
+        "terminal-unchanged"
+      ]
+    },
+    {
+      "id": "ac-empty-command",
+      "name": "An empty manual entry on a command stops the program",
+      "given": "a program with a command `ok` and a command `bare` whose manual entry is \"\", or \" \\t\\n\"",
+      "when": "`ok` is called",
+      "then": "the call exits the program's `defect` code, stderr names `bare`, and `ok` never runs",
+      "refs": [
+        "empty-stops"
+      ]
+    },
+    {
+      "id": "ac-empty-group",
+      "name": "An empty manual entry on a group stops the program",
+      "given": "a program with a command `ok` and a group `site` whose manual entry is only whitespace",
+      "when": "`ok` is called",
+      "then": "the call exits the program's `defect` code, stderr names `site`, and `ok` never runs",
+      "refs": [
+        "empty-stops"
+      ]
+    },
+    {
+      "id": "ac-conformance",
+      "name": "The suite holds a runner to the same help_md",
+      "given": "the conformance suite after the change",
+      "when": "it runs against the package's own runner",
+      "then": "new cases (ids indicative: `usage.manual-entry`, `usage.manual-entry-empty`) check the command and group header lines of ac-cmd-help-md and ac-group-help-md byte for byte, the tail of ac-cmd-tail, the absence of `help_md` when none is declared, and the stop of ac-empty-command and ac-empty-group, and they pass; no released case is edited",
+      "refs": [
+        "conformance",
+        "cmd-help-md",
+        "group-help-md",
+        "absent",
+        "empty-stops"
+      ]
+    }
+  ],
+  "openQuestions": [
+    {
+      "id": "q-name",
+      "question": "What is the field called on a command and a group?",
+      "options": [
+        {
+          "id": "manual",
+          "label": "`manual`, what the text is for the reader",
+          "abandons": "the one-to-one match with usage's name: a reader going from a definition to its spec must learn that `manual` is written as `help_md`"
+        },
+        {
+          "id": "help-md",
+          "label": "`helpMd`, usage's name",
+          "abandons": "saying what the text is for: the contract borrows one generator's spelling, and `helpMd` reads as \"the help, in Markdown\" — the very conflation of help and manual this change exists to undo"
+        }
+      ],
+      "recommendation": "manual",
+      "rationale": "The contract names a command's texts by their reader (`summary`, `help`, `topics`), not by where a tool writes them; the mapping to `help_md` is one line of the usage writer and one sentence of documentation, a loss paid once."
+    },
+    {
+      "id": "q-scope",
+      "question": "Which elements declare a manual entry: commands only, commands and groups, or flags and arguments too?",
+      "options": [
+        {
+          "id": "commands-and-groups",
+          "label": "Commands and groups",
+          "abandons": "a flag's or an argument's line in the reference stays its `--help` line"
+        },
+        {
+          "id": "commands-only",
+          "label": "Commands only",
+          "abandons": "a group's reference entry stays its `--help` text, so a program's reference opens each group with terminal prose"
+        },
+        {
+          "id": "every-element",
+          "label": "Commands, groups, flags and arguments",
+          "abandons": "a small contract: a flag's and an argument's help comes from its schema's `description`, so a manual text there needs a new schema annotation on every field, for a line that almost always reads the same in both places"
+        }
+      ],
+      "recommendation": "commands-and-groups",
+      "rationale": "A group is an entry of the reference like a command, and declares its help the same way, so its manual entry costs one field; a flag's line is short enough that the help serves the reference too, and its loss can be bought later without breaking anything."
+    },
+    {
+      "id": "q-placement",
+      "question": "Does a command declare `before_help_md` and `after_help_md` beside its manual entry, or is one text enough?",
+      "options": [
+        {
+          "id": "one-text",
+          "label": "One text, written as `help_md`",
+          "abandons": "placing prose above the usage line or after the flags list in the reference"
+        },
+        {
+          "id": "three-texts",
+          "label": "Three texts: the manual entry, a text before, a text after",
+          "abandons": "a contract free of one generator's layout: two more fields whose meaning is a position in usage's Markdown and that its man page ignores"
+        }
+      ],
+      "recommendation": "one-text",
+      "rationale": "The manual entry is one text the author reads top to bottom; positions around the flags list are layout of usage's generator, and adding them later is a new optional field, never a break."
+    },
+    {
+      "id": "q-tail",
+      "question": "When a command declares a manual entry, do its Exit codes list and its topics follow it in `help_md`, given the reference no longer shows its `long_help`?",
+      "options": [
+        {
+          "id": "tail-as-long-help",
+          "label": "The manual entry, then the tail exactly as `long_help` writes it",
+          "abandons": "a `help_md` that is wholly the author's text: the library adds the codes and the topics after it, and the author cannot place them elsewhere in the entry"
+        },
+        {
+          "id": "manual-alone",
+          "label": "The manual entry alone",
+          "abandons": "the topics and the exit codes of every command that declares a manual entry leave its reference, unless the author restates them by hand, where they drift from what `--help` prints"
+        },
+        {
+          "id": "manual-plus-topics",
+          "label": "The manual entry, then the topics, without the exit codes",
+          "abandons": "the exit codes in the reference of every command that declares a manual entry, until `exit-codes-in-the-spec` writes them as nodes"
+        }
+      ],
+      "recommendation": "tail-as-long-help",
+      "rationale": "Adding a manual entry must not take anything out of the reference; the topics are already long-form text, not the terse help GNU warns against, and the Exit codes list is the library's own data. `exit-codes-in-the-spec` then removes the list from both properties in one step."
+    },
+    {
+      "id": "q-conformance",
+      "question": "What must a runner in another language write for a conformance case to pass?",
+      "options": [
+        {
+          "id": "exact-line",
+          "label": "The `cmd` node's header line byte for byte: `help`, `long_help`, `help_md`, then `subcommand_required` for a group",
+          "abandons": "a runner's freedom to order a node's properties as it likes, which KDL itself does not constrain"
+        },
+        {
+          "id": "property-value",
+          "label": "A `help_md` property whose decoded value matches",
+          "abandons": "byte-for-byte equality of the two runners' specs, which the existing usage cases hold (a group's header line is checked exactly)"
+        }
+      ],
+      "recommendation": "exact-line",
+      "rationale": "The suite's promise is that two runners write the same spec; the existing cases check header lines exactly, and a fixed property order costs a second runner nothing."
+    }
+  ],
+  "arbitratedQuestions": [],
+  "planningNote": {
+    "settled": [
+      "Written by hand, never derived: no `help_md` is written for a command or group without a manual entry, and usage's fallback stays.",
+      "The manual entry is Markdown, as usage renders it; the library checks only that it is not empty.",
+      "The reference stays generated from the spec, never edited.",
+      "`--help`, `-h`, the help command, the topics, the man page, the catalogue and `--json-schema` are unchanged.",
+      "The KDL a command or group writes (property name `help_md`, its place after `long_help`, before `subcommand_required`) is normative; the field's TypeScript name is indicative until q-name is decided."
+    ],
+    "open": [
+      "The answers to q-name, q-scope, q-placement, q-tail and q-conformance; the requirements are written for each one's recommended option, and cmd-tail and group-help-md are rewritten or dropped if the decision differs.",
+      "The exact wording of the empty-manual line, and the conformance case ids.",
+      "How `exit-codes-in-the-spec` later treats the Exit codes list in `help_md`: that spec decides it for both properties."
+    ],
+    "constraints": [
+      "A released conformance case is never edited: the behaviour is checked by new cases.",
+      "The contract stays free of the runner, and the conformance suite free of Node and of a test runner (src/package.test.ts).",
+      "The empty-manual stop joins the program's existing misdeclaration checks, before any command runs, as the empty topic does.",
+      "Code is done when `mise exec -- pnpm check:full` passes, with no baseline entry added and no disable comment.",
+      "The change updates docs/roadmap.md, ticking `manual-entry`.",
+      "The doc comments of the new fields say what the text is for, where the spec writes it, and that the terminal never shows it."
+    ]
+  },
+  "docsPage": {
+    "kind": "page",
+    "page": "README.md, a section on a command's texts beside the paragraph on `--usage-spec`",
+    "reader": "A program author deciding what to write in a command's summary, help, topics and manual entry, and wanting the generated reference to read as a manual.",
+    "example": "const build = defineCommand({\n  name: \"build\",\n  summary: \"Build the site\",\n  help: \"Builds every page into out/, then checks the links.\",\n  manual:\n    \"Writes every page of the site into `out/`, then follows each link.\\n\\n\" +\n    \"A broken link fails the build, so a published site never points nowhere.\",\n  ...\n});\n\n// site --usage-spec > site.usage.kdl\n// usage generate md -f site.usage.kdl --out-file docs/reference.md\n// docs/reference.md opens `site build` with the manual entry; `site build --help` prints the help."
+  }
+}
