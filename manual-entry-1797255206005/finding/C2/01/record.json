@@ -2,7 +2,7 @@
   "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
   "kind": "finding-fate",
   "runId": "manual-entry-1797255206005",
-  "finding": "C1",
+  "finding": "C2",
   "fate": "dismissed",
   "verdict": {
     "kind": "decided",
@@ -12,7 +12,7 @@
       "defer"
     ],
     "why": "An observation that the phase matches its plan: nothing to change.",
-    "advocate": "`CommandDef.manual`, `Grouping.manual`, `defineGroup`'s `manual`, the conditional copy in `flatten`, the split of the tail from `long_help` and `help_md`, the property order and the doc comments are as planned. The helpers take strings (`longHelpOf(help, summary, tail)`, `helpMdOf(manual, tail)`), with a lint reason in the handoff.",
+    "advocate": "All seven test-strategy items are present at the stated size. The test builder takes options rather than commands, explained by a lint rule. The ac-cmd-help-md test reads the header from `usageSpec(program)` rather than from the `--usage-spec` call's stdout, though it does check the call's exit code and empty stderr.",
     "principles": [],
     "reversibility": "cheap",
     "by": {
