@@ -180,5 +180,12 @@
         }
       ]
     }
+  },
+  "records": {
+    "transcript": false,
+    "destination": {
+      "kind": "in-repo"
+    },
+    "autoPush": true
   }
 }
