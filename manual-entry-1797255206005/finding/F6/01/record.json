@@ -2,7 +2,7 @@
   "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
   "kind": "finding-fate",
   "runId": "manual-entry-1797255206005",
-  "finding": "F5",
+  "finding": "F6",
   "fate": "fixed",
   "commit": "bb0e492f4cec8c8474b5aa33e46a2fbb31a91d89",
   "pathClasses": [
