@@ -4317,6 +4317,9 @@ const manualEntryCases: readonly Case[] = [
         const broken: readonly (readonly [string, Command | Group])[] = [
           ["bare", texted("bare", { manual: "" })],
           ["bare", texted("bare", { manual: " \t\n" })],
+          // Unicode's spaces count as white space too: a no-break space, a line separator and a
+          // zero-width no-break space.
+          ["bare", texted("bare", { manual: "\u00A0\u2028\uFEFF" })],
           [
             "site",
             defineGroup({
