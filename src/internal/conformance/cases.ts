@@ -4330,7 +4330,12 @@ const manualEntryCases: readonly Case[] = [
         for (const [name, entry] of broken) {
           const ok = recording("ok", {});
           const called = yield* call(runner, [ok.command, entry], ["ok"]);
-          checks.push(...defect(called), naming(called, name), ran([ok]));
+          checks.push(
+            ...defect(called),
+            is("exit code", DEFECT, called.code),
+            naming(called, name),
+            ran([ok]),
+          );
         }
         return verdict(...checks);
       }),

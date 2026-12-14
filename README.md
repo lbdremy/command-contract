@@ -76,7 +76,8 @@ manual are generated.
 Each text of a command has its own place. `summary` is the line a list of commands shows. `help`
 is what `--help` prints at the terminal. `topics` are the long help by topic. `manual` is the entry
 written by hand for the reference. The usage spec writes it as `help_md`, and the terminal never
-shows it. A group declares `summary`, `help` and `manual` the same way.
+shows it. A group declares `summary`, `help` and `manual` the same way. A `manual` that is empty or
+only white space stops the program with its `defect` code, before it answers anything.
 
 ```ts
 const build = defineCommand({
@@ -95,7 +96,8 @@ site --usage-spec > site.usage.kdl
 usage generate md -f site.usage.kdl --out-file docs/reference.md
 ```
 
-The reference opens `site build` with the manual entry, followed by its exit codes and topics.
+The reference opens `site build` with the manual entry, followed by its topics, and by its exit
+codes when the program labels them (`exitLabels`).
 `site build --help` prints the help.
 
 ## Three entries
