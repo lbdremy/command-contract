@@ -1,7 +1,7 @@
 # The tools command-contract is built, tested and checked with, pinned for
 # every machine and every CI job; mise.lock holds each one's checksum per
 # platform. pnpm is not here: package.json's packageManager pins it.
-min_version = "2026.11.1"
+min_version = "2026.12.2"
 
 [tools]
 node = "26.13.1"

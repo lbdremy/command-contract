@@ -42,7 +42,7 @@ jobs:
 
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
         with:
-          version: "2026.11.1"
+          version: "2026.12.2"
           cache: false
 
       # Before installing anything: the tag names the manifest's version, and the version's notes
