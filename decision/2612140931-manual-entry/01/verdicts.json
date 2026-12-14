@@ -1,0 +1,31 @@
+{
+  "$schema": "https://docs.phax.run/schemas/decide-verdicts/0.28.0.json",
+  "artifact": "docs/specs/2612140931-manual-entry.md",
+  "verdicts": [
+    {
+      "question": "q-name",
+      "chosen": "manual",
+      "note": null
+    },
+    {
+      "question": "q-scope",
+      "chosen": "commands-and-groups",
+      "note": null
+    },
+    {
+      "question": "q-placement",
+      "chosen": "one-text",
+      "note": null
+    },
+    {
+      "question": "q-tail",
+      "chosen": "tail-as-long-help",
+      "note": null
+    },
+    {
+      "question": "q-conformance",
+      "chosen": "exact-line",
+      "note": null
+    }
+  ]
+}

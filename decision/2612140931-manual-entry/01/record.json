@@ -1,0 +1,45 @@
+{
+  "$schema": "https://docs.phax.run/schemas/decision-record-manifest/0.34.0.json",
+  "kind": "decision",
+  "decisionId": "2612140931-manual-entry/01",
+  "artifact": "docs/specs/2612140931-manual-entry.md",
+  "artifactKind": "spec",
+  "session": "resumed-authoring",
+  "doctrine": [
+    {
+      "kind": "skill",
+      "name": "phax-decide-spec",
+      "source": "project",
+      "fingerprint": "f85d9056dadc4589d0d2f746c8b2eb35efd82eac4761ba350a5b5c6519b1fb46"
+    }
+  ],
+  "questions": [
+    "q-name",
+    "q-scope",
+    "q-placement",
+    "q-tail",
+    "q-conformance"
+  ],
+  "arbitrated": 5,
+  "departed": 0,
+  "sourceSha": "63e60c99b71549561d3e7f96896a70c7c04e3c4c",
+  "shape": "skeleton",
+  "provider": "claude-code",
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "requestedModel": "claude-sonnet-5-5",
+  "mode": "verdicts",
+  "outcome": "committed",
+  "commit": "188d64a16064b67d327d00ecd66896f5397e58fd",
+  "usage": {
+    "available": true,
+    "usage": {
+      "provider": "claude-code",
+      "inputTokens": 2,
+      "cacheCreationInputTokens": 93856,
+      "cacheReadInputTokens": 0,
+      "outputTokens": 10301,
+      "totalCostUsd": 1.2762171999999998
+    }
+  }
+}
