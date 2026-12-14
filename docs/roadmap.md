@@ -16,9 +16,9 @@ The rules of the queue:
 
 ## Waiting on the maintainer
 
-- [ ] **Push** the repository to GitHub and apply the ruleset of `.github/rulesets/main.json`.
-- [ ] **phax's run records:** a private repository for them, or none. `phax.json` declares no `records` until then:
-      records kept in this public repository would publish the runs' transcripts.
+- [x] **Push** the repository to GitHub and apply the ruleset of `.github/rulesets/main.json` (2026-12-14).
+- [x] **phax's run records** (2026-12-14): kept in this repository, on `phax/records/v1`, without the sessions'
+      transcripts and logs, which this public repository would publish.
 
 ## Now — what a program's reference says
 
