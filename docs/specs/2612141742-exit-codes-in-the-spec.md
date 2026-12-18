@@ -1,8 +1,11 @@
 ---
-status: Draft
+status: Approved
 date: 2026-12-14
 audience: implementation planning with Claude Code
 scope: functional behavior and consumption surface
+approved:
+  date: 2026-12-18
+  baseline: 4b37cba
 ---
 # A command's exit codes as exit_code nodes in the usage spec
 
