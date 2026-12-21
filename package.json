@@ -64,13 +64,13 @@
   },
   "devDependencies": {
     "@command-contract/standard": "link:standard",
-    "@lbdremy/holdline": "^0.1.0",
+    "@lbdremy/holdline": "^0.2.0",
     "@types/node": "^26.6.6",
     "effect": "^4.1.6",
     "fast-check": "^4.10.2",
-    "knip": "^6.53.0",
-    "oxfmt": "^0.80.0",
-    "oxlint": "^1.93.0",
+    "knip": "^6.56.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2007",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
