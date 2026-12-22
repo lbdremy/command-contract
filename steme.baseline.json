@@ -232,6 +232,30 @@
       "acceptedAt": "2026-12-11",
       "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
       "why": "A test reads files and temporary folders, runs usage or draws inputs with fast-check, which the library standard's tests may not import and a child may not add."
+    },
+    {
+      "instance": ".#internal.logic@src/internal/refusal/adapter.ts:typescript.switch:checkLabel",
+      "guarantee": "switch.exhaustive",
+      "condition": "closed",
+      "acceptedAt": "2026-12-22",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "The check's id is a string from outside, open to the checks a program defines, so a check that is not built in has no label."
+    },
+    {
+      "instance": ".#internal.logic@src/internal/refusal/adapter.ts:typescript.switch:checkLabel",
+      "guarantee": "switch.exhaustive",
+      "condition": "no-silent-default",
+      "acceptedAt": "2026-12-22",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "The check's id is a string from outside, open to the checks a program defines, so a check that is not built in has no label."
+    },
+    {
+      "instance": ".#internal.logic@src/internal/runner/stdin.ts:typescript.switch:readDocument",
+      "guarantee": "switch.exhaustive",
+      "condition": "closed",
+      "acceptedAt": "2026-12-22",
+      "acceptedBy": "Rémy Loubradou <remyloubradou@gmail.com>",
+      "why": "The default arm returns assertNever inside the braces the linter requires, and the guarantee reads only an arm without braces."
     }
   ]
 }

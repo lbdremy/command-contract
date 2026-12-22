@@ -17,7 +17,7 @@
     "scripts/security/**",
     "scripts/package/**",
     "scripts/release/**",
-    "steme.package.json",
+    "steme.unit.json",
     "steme.workspace.json",
     "standard/**",
     ".github/**"
