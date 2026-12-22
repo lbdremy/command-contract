@@ -1,0 +1,49 @@
+{
+  "$schema": "https://docs.phax.run/schemas/code-review/0.40.0.json",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "concern",
+      "file": "src/internal/conformance/cases.ts",
+      "line": 1924,
+      "message": "Acceptance criterion ac-root-nodes fixes the two root meanings word for word: `exit_code 2 \"refused: an unknown command, an undeclared argument or option, an input that does not decode\"` and `exit_code 70 \"defect: what no command declared, a bug\"`. No test checks those sentences. The amended `usage.program-exits` case (this line and the next) and `usage.root-header` (line 3207) only check the prefixes `exit_code <REFUSED> \"refused: ` and `exit_code <DEFECT> \"defect: `. The new `usage.test.ts` test only compares `help.split(\":\")[0]`. The sentences appear once, in `src/internal/usage.ts:423-424`. Nothing fails if they are reworded or truncated. A runner in another language that writes other meanings, or none after the colon, would also pass the conformance suite, which is the contract such runners are held to.",
+      "lens": "acceptance",
+      "escape": "wrong-oracle",
+      "criterion": "ac-root-nodes",
+      "suggestion": "In `usage.program-exits`, compare `lines[at]` and `lines[at + 1]` with `is(...)` against the two full lines the criterion gives. Add the matching line to the plan's test strategy: `the root holds exit_code refused then exit_code defect with the library's exact sentences, before the first cmd — small · example · the two root lines byte for byte in usage.program-exits · in-phase · ac-root-nodes`."
+    },
+    {
+      "id": "F2",
+      "severity": "concern",
+      "file": "README.md",
+      "line": 70,
+      "message": "The README now says: \"A program labels 0 and every code its commands declare, and the type checker refuses a program that does not.\" That holds only when a command's codes are literal types. Several common cases lose the check without any warning: a command typed as a plain `Command`, a list typed `Command[]` (the way `programOf(commands: readonly Command[])` in `src/internal/runner/testing/todos.ts` builds one), an `exits` value typed as `number`, or a `verdicts` record typed `Record<number, …>`. In each case `CodesOf` widens to `number`, and `exitLabels` only has to be present (the plan accepts this loss in its arbitration). The README also never mentions the run-time stop. An author who trusts the sentence can ship a program where every call, `--help` and `--usage-spec` included, exits with the `defect` code and prints `error: <command> answers <code>, which the program's exit labels do not name`.",
+      "lens": "docs",
+      "escape": "untestable",
+      "criterion": "ac-missing-label-stops",
+      "suggestion": "Narrow the sentence. The type checker refuses a missing label for a command written with `defineCommand`. A program that reaches the runner without a label for a code, for example from commands typed as plain `Command`, stops with its `defect` code and names the command and the code."
+    },
+    {
+      "id": "F3",
+      "severity": "concern",
+      "file": "src/internal/define.ts",
+      "line": 146,
+      "message": "The return type wraps the inferred codes in `NoInfer`. Its doc comment explains why: a `defineCommand` call written inline in `defineProgram({ commands: [...] })` would otherwise take its codes from that position, where any code fits. That would widen them to `number` and drop the label requirement. Every type-level test in `define.test.ts` uses commands declared as separate `const`s (`build`, `check`, `site`). No `expectTypeOf` covers the inline form, though authors often write commands inline. A later edit that drops `NoInfer`, or a change in how TypeScript infers here, would quietly stop requiring labels for inline commands. The gate would stay green. I could not run the type checker in this pass, so whether the inline form is refused today is taken from the comment, not checked.",
+      "lens": "tests",
+      "escape": "unexplored-input",
+      "criterion": "ac-labels-type-checked",
+      "suggestion": "Add a type-level test in `define.test.ts`. Infer the parameter of `defineProgram` for a `defineCommand({ ..., exits: { BrokenLink: 3 } })` written inline in `commands`. Assert that the command's type is `Command<never, unknown, 3>`, and that labels lacking 3 do not extend the parameter. Test-strategy line: `an inline defineCommand inside defineProgram still carries its literal codes, and labels lacking one are refused — small · example · expectTypeOf on the inline command's type and defineProgram's parameter · in-phase · ac-labels-type-checked`."
+    },
+    {
+      "id": "F4",
+      "severity": "info",
+      "file": "src/internal/shapes.ts",
+      "line": 140,
+      "message": "The doc comment of `exitCodesOf` is now wrong in two places. It still says \"none when the program labels no code\" and \"the help and the usage spec's long help both read it\". After this change the usage spec reads it to write `exit_code` nodes and never puts the codes in `long_help`. A program always labels its codes, and the runner stops one that does not. The plan allowed this comment to be updated, but it was left unchanged. A maintainer reading it would be misled about where the codes go.",
+      "lens": "docs",
+      "escape": "untestable",
+      "criterion": null,
+      "suggestion": "Reword it, for example: \"The command's codes with the program's labels: the `--help` `Exit codes:` block and the usage spec's `exit_code` nodes both read it. None only for a program that reached it without `exitLabels`, past the types, which the runner stops first.\""
+    }
+  ]
+}
