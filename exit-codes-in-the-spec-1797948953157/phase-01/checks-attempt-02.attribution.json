@@ -1,0 +1,219 @@
+{
+  "$schema": "https://docs.phax.run/schemas/gate-attribution/0.46.0.json",
+  "phase": "phase-01",
+  "time": {
+    "kind": "measured",
+    "startedAt": "2026-12-22T14:44:31.256Z",
+    "durationMs": 6884
+  },
+  "beforeGate": [
+    {
+      "id": "format",
+      "command": "pnpm format",
+      "exitCode": 0,
+      "changed": [],
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-22T14:44:31.764Z",
+        "durationMs": 70
+      },
+      "outcome": "pass"
+    },
+    {
+      "id": "prune-tsconfig",
+      "command": [
+        {
+          "pipe": [
+            "pnpm exec tsc --showConfig -p tsconfig.json",
+            "pnpm holdline tsconfig prune --base HEAD"
+          ],
+          "exit": "last"
+        },
+        {
+          "pipe": [
+            "pnpm exec tsc --showConfig -p tsconfig.test.json",
+            "pnpm holdline tsconfig prune --project tsconfig.test.json --base HEAD"
+          ],
+          "exit": "last"
+        },
+        "pnpm exec oxfmt tsconfig-baseline.json"
+      ],
+      "exitCode": 0,
+      "changed": [],
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-22T14:44:31.942Z",
+        "durationMs": 536
+      },
+      "outcome": "accepted",
+      "treeBefore": "26631feeb5680ee3852825cb57e9df7df8290c20",
+      "written": []
+    },
+    {
+      "id": "prune-lint",
+      "command": [
+        {
+          "pipe": [
+            "pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .",
+            "pnpm holdline oxlint prune --base HEAD"
+          ],
+          "exit": "last"
+        },
+        "pnpm exec oxfmt oxlint-baseline.json"
+      ],
+      "exitCode": 0,
+      "changed": [],
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-22T14:44:32.585Z",
+        "durationMs": 520
+      },
+      "outcome": "accepted",
+      "treeBefore": "26631feeb5680ee3852825cb57e9df7df8290c20",
+      "written": []
+    },
+    {
+      "id": "prune-dead-code",
+      "command": [
+        "rm -f reports/knip-default.json",
+        "pnpm exec knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json",
+        {
+          "pipe": [
+            "pnpm exec knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter",
+            "pnpm holdline knip prune --report reports/knip-default.json --report - --base HEAD"
+          ],
+          "exit": "first-failure"
+        },
+        "pnpm exec oxfmt knip-baseline.json"
+      ],
+      "exitCode": 0,
+      "changed": [],
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-22T14:44:33.200Z",
+        "durationMs": 986
+      },
+      "outcome": "accepted",
+      "treeBefore": "26631feeb5680ee3852825cb57e9df7df8290c20",
+      "written": []
+    }
+  ],
+  "steps": [
+    {
+      "command": "pnpm typecheck",
+      "surface": "local",
+      "result": "pass",
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-22T14:44:34.284Z",
+        "durationMs": 209
+      }
+    },
+    {
+      "command": {
+        "pipe": [
+          "pnpm exec tsc --showConfig -p tsconfig.json",
+          "pnpm holdline tsconfig check --base origin/main"
+        ],
+        "exit": "last"
+      },
+      "surface": "local",
+      "result": "pass",
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-22T14:44:34.539Z",
+        "durationMs": 207
+      }
+    },
+    {
+      "command": {
+        "pipe": [
+          "pnpm exec tsc --showConfig -p tsconfig.test.json",
+          "pnpm holdline tsconfig check --project tsconfig.test.json --base origin/main"
+        ],
+        "exit": "last"
+      },
+      "surface": "local",
+      "result": "pass",
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-22T14:44:34.792Z",
+        "durationMs": 208
+      }
+    },
+    {
+      "command": {
+        "pipe": [
+          "pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .",
+          "pnpm holdline oxlint check --base origin/main"
+        ],
+        "exit": "last"
+      },
+      "surface": "local",
+      "result": "pass",
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-22T14:44:35.046Z",
+        "durationMs": 398
+      }
+    },
+    {
+      "command": "pnpm format:check",
+      "surface": "local",
+      "result": "pass",
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-22T14:44:35.487Z",
+        "durationMs": 71
+      }
+    },
+    {
+      "command": "pnpm test",
+      "surface": "local",
+      "result": "pass",
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-22T14:44:35.603Z",
+        "durationMs": 1361
+      }
+    },
+    {
+      "command": {
+        "pipe": [
+          "pnpm exec knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter",
+          "pnpm holdline knip check --report reports/knip-default.json --report - --base origin/main"
+        ],
+        "exit": "first-failure"
+      },
+      "surface": "structural",
+      "result": "pass",
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-22T14:44:37.010Z",
+        "durationMs": 439
+      }
+    },
+    {
+      "command": "steme audit --format phax",
+      "surface": "structural",
+      "result": "pass",
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-22T14:44:37.493Z",
+        "durationMs": 590
+      }
+    }
+  ],
+  "gateWrites": {
+    "result": "pass"
+  },
+  "protectedPaths": {
+    "result": "pass",
+    "changes": [],
+    "time": {
+      "kind": "measured",
+      "startedAt": "2026-12-22T14:44:31.256Z",
+      "durationMs": 451
+    }
+  }
+}

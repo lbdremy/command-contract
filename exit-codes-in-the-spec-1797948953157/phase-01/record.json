@@ -1,0 +1,31 @@
+{
+  "$schema": "https://docs.phax.run/schemas/phase-record-manifest/0.43.0.json",
+  "runId": "exit-codes-in-the-spec-1797948953157",
+  "phaseId": "phase-01",
+  "shape": "skeleton",
+  "sourceSha": "d8ab566bb4d6d2d8b773ffc5c02c227f5ad2cdb0",
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "provider": "claude-code",
+  "userConfig": "excluded",
+  "gateProfile": "standard",
+  "outcome": "committed",
+  "usage": {
+    "available": true,
+    "usage": {
+      "provider": "claude-code",
+      "inputTokens": 78,
+      "cacheCreationInputTokens": 89610,
+      "cacheReadInputTokens": 2863933,
+      "outputTokens": 26988,
+      "totalCostUsd": 0.9148693
+    }
+  },
+  "verifiedSurfaces": [
+    "local",
+    "structural"
+  ],
+  "acceptance": null,
+  "mode": "headless",
+  "stop": null
+}

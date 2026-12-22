@@ -1,0 +1,636 @@
+diff --git a/src/contracts/command.ts b/src/contracts/command.ts
+index 7e3e7d9..8c9ab87 100644
+--- a/src/contracts/command.ts
++++ b/src/contracts/command.ts
+@@ -202,8 +202,8 @@ export interface CommandDef<
+   readonly help?: string;
+   /** The command's manual entry in the reference: a Markdown text written by hand, distinct from
+    *  its summary and its help. The usage spec writes it as the command's `cmd` node's `help_md`,
+-   *  after `long_help`, followed by the command's `Exit codes:` list and its topics as `long_help`
+-   *  writes them. The terminal never shows it: not `-h`, `--help`, the help command or the topics,
++   *  after `long_help`, followed by the command's topics as `long_help` writes them. The command's
++   *  exit codes are `exit_code` nodes of its block, not part of `help_md`. The terminal never shows it: not `-h`, `--help`, the help command or the topics,
+    *  and it is in neither the spec's `help` nor its `long_help`. An empty or whitespace-only manual
+    *  entry stops the program. */
+   readonly manual?: string;
+@@ -463,7 +463,8 @@ export interface Program<R, P = any> {
+   /** A short label per exit code. When declared, a command's help ends its options with an `Exit
+    *  codes:` block listing 0 and every code the command declares (its `exits` and `verdicts`), each
+    *  with its label; a code without a label stops the program. Without it, no command's help lists
+-   *  its codes. */
++   *  its codes. The usage spec writes the same codes as `exit_code <code> "<label>"` nodes, the
++   *  last children of the command's block, never in `long_help` or `help_md`. */
+   readonly exitLabels?: Readonly<Record<number, string>>;
+   /** Every command, in the order declared; a command of a group carries its `group`. */
+   readonly commands: readonly Command<R, P>[];
+diff --git a/src/internal/conformance/cases.ts b/src/internal/conformance/cases.ts
+index dbbd50e..fe15168 100644
+--- a/src/internal/conformance/cases.ts
++++ b/src/internal/conformance/cases.ts
+@@ -1884,18 +1884,21 @@ const gainCases: readonly Case[] = [
+     );
+   }),
+   // Gain: the program's exits documented. The usage spec says the program's `refused` and
+-  // `defect` codes at the root, before its commands.
++  // `defect` codes at the root as two `exit_code` nodes, `refused` then `defect`, before its
++  // commands, and no root `after_long_help`.
+   contractOnly("usage.program-exits", () => {
+     const spec = usageSpec(program(bare().command));
+     const lines = linesOf(spec);
+-    const at = lines.findIndex((each) => each.startsWith("after_long_help "));
+-    const line = lines[at] ?? "";
++    const at = lines.findIndex((each) => each.startsWith("exit_code "));
+     return verdict(
+       at !== -1 && at < firstCommand(spec)
+         ? undefined
+         : `the root should say its exits before its commands, got ${show(spec)}`,
+-      has(line, `${REFUSED}  refused`),
+-      has(line, `${DEFECT}  defect`),
++      has(lines[at] ?? "", `exit_code ${REFUSED} "refused: `),
++      has(lines[at + 1] ?? "", `exit_code ${DEFECT} "defect: `),
++      lines.some((each) => each.startsWith("after_long_help"))
++        ? `the root should write no after_long_help, got ${show(spec)}`
++        : undefined,
+     );
+   }),
+   {
+@@ -3158,7 +3161,7 @@ const programGainCases: readonly Case[] = [
+           ["--usage"],
+         );
+         const library = yield* callProgram(runner, program(bare().command), ["--usage-spec"]);
+-        const head = linesOf(declared.out).slice(0, 7);
++        const head = linesOf(declared.out).slice(0, 8);
+         return verdict(
+           ended(declared, 0),
+           is(
+@@ -3173,7 +3176,8 @@ const programGainCases: readonly Case[] = [
+             ],
+             head.slice(0, 6),
+           ),
+-          has(head[6] ?? "", "after_long_help "),
++          has(head[6] ?? "", `exit_code ${REFUSED} "refused: `),
++          has(head[7] ?? "", `exit_code ${DEFECT} "defect: `),
+           has(declared.out, 'flag --usage help="Print the usage spec"\n'),
+           has(
+             declared.out,
+@@ -4013,8 +4017,8 @@ const environmentGainCases: readonly Case[] = [
+   },
+   {
+     // Gain: the usage spec's program variables. Each is a prop of one root `config` node, read
+-    // only from the environment, with its description and default note, after the root's exits
+-    // and before its flags; a program declaring none writes no `config`.
++    // only from the environment, with its description and default note, after the root's
++    // `exit_code` nodes and before its flags; a program declaring none writes no `config`.
+     id: "usage.program-env",
+     check: (runner) =>
+       Effect.gen(function* () {
+@@ -4025,7 +4029,7 @@ const environmentGainCases: readonly Case[] = [
+         );
+         const plain = yield* callProgram(runner, envProgram({}, bare().command), ["--usage-spec"]);
+         const lines = linesOf(spec.out);
+-        const at = lines.findIndex((each) => each.startsWith("after_long_help "));
++        const at = lines.findLastIndex((each) => each.startsWith("exit_code "));
+         return verdict(
+           ended(spec, 0),
+           is(
+@@ -4265,19 +4269,10 @@ const manualHeaders = (spec: string): readonly Check[] => [
+   lacks(cmdLine(spec, "serve"), "help_md"),
+ ];
+ 
+-/** The exit codes and the topic after the manual entry, as after the help. */
++/** The topic after the manual entry, as after the help; the exit codes are `exit_code` nodes. */
+ const manualTail = (spec: string): Check => {
+   // The tail as the spec writes it, its newlines escaped.
+-  const tail = [
+-    "",
+-    "Exit codes:",
+-    "",
+-    "- `0` built",
+-    "",
+-    "### links",
+-    "",
+-    "Every link is followed.",
+-  ].join(String.raw`\n`);
++  const tail = ["", "### links", "", "Every link is followed."].join(String.raw`\n`);
+   return has(
+     cmdLine(spec, "build"),
+     String.raw`long_help="Builds the site.\n${tail}" help_md="Writes the site.\n${tail}"`,
+@@ -4287,8 +4282,9 @@ const manualTail = (spec: string): Check => {
+ const manualEntryCases: readonly Case[] = [
+   {
+     // A command's and a group's manual entry is written as `help_md`, after `long_help` and before
+-    // a group's `subcommand_required`, the header lines byte for byte; the exit codes and topics
+-    // follow it as they follow the help; a node without a manual entry carries no `help_md`.
++    // a group's `subcommand_required`, the header lines byte for byte; the topics follow it as
++    // they follow the help, and the exit codes are `exit_code` nodes, in neither text; a node
++    // without a manual entry carries no `help_md`.
+     id: "usage.manual-entry",
+     check: (runner) =>
+       Effect.gen(function* () {
+@@ -4345,6 +4341,145 @@ const manualEntryCases: readonly Case[] = [
+   },
+ ];
+ 
++// ---------------------------------------------------------------- the exit codes
++
++const never = (): boolean => false;
++
++/** A command declaring `exits` and `verdicts` by code, answering nothing. */
++function coded(
++  name: string,
++  exits: Readonly<Record<string, number>>,
++  verdicts: Readonly<Record<number, () => boolean>> = {},
++): Command {
++  return defineCommand({
++    name,
++    summary: `the ${name} command`,
++    input: {},
++    output: strip(Str),
++    exits,
++    verdicts,
++    run: () => Effect.succeed("x"),
++  });
++}
++
++/** The program a case labels: the `build` command, answering 3 when a link is broken. */
++const buildLabelled = (): Program<never> =>
++  defineProgram({
++    name: "suite",
++    version: "9.9.9",
++    exits: { refused: REFUSED, defect: DEFECT },
++    exitLabels: { 0: "the site was built", 3: "a link is broken" },
++    commands: [coded("build", { BrokenLink: 3 })],
++  });
++
++/** A command with two exits sharing code 5 and a verdict code 4. */
++const sharedLabelled = (): Program<never> =>
++  defineProgram({
++    name: "suite",
++    version: "9.9.9",
++    exits: { refused: REFUSED, defect: DEFECT },
++    exitLabels: { 0: "ok", 4: "four", 5: "five" },
++    commands: [coded("check", { Missing: 5, Absent: 5 }, { 4: never })],
++  });
++
++/** A label for 0 holding a double quote, a backslash and a newline. */
++const escapedLabelled = (): Program<never> =>
++  defineProgram({
++    name: "suite",
++    version: "9.9.9",
++    exits: { refused: REFUSED, defect: DEFECT },
++    exitLabels: { 0: 'say "hi" \\ now\nthen' },
++    commands: [coded("build", {})],
++  });
++
++/** A group `site` holding `build`, which declares a topic, under a help command. */
++const groupLabelled = (): Program<never> =>
++  defineProgram({
++    name: "suite",
++    version: "9.9.9",
++    exits: { refused: REFUSED, defect: DEFECT },
++    exitLabels: { 0: "ok" },
++    helpCommand: true,
++    commands: [
++      defineGroup({
++        name: "site",
++        summary: "Build the site",
++        commands: [texted("build", { topics: [{ name: "links", text: "Every link." }] })],
++      }),
++    ],
++  });
++
++/** The trimmed lines of a block that start with `prefix`. */
++function trimmedStarting(block: readonly string[], prefix: string): readonly string[] {
++  return block.map((each) => each.trimStart()).filter((each) => each.startsWith(prefix));
++}
++
++/** The `exit_code` lines of a block's own lines, without their indent. */
++const exitCodeLines = (block: readonly string[]): readonly string[] =>
++  trimmedStarting(block, "exit_code ");
++
++/** The trimmed lines of a block, without its closing braces and blank lines. */
++function childrenOf(block: readonly string[]): readonly string[] {
++  return block.map((each) => each.trimStart()).filter((each) => each !== "}" && each !== "");
++}
++
++const exitCodeCases: readonly Case[] = [
++  {
++    // A command's codes are `exit_code <code> "<label>"` nodes, the last children of its block:
++    // 0 and every code it declares, ascending, each once, the label escaped as every spec string
++    // is; a group's block and the help command's tree hold none; a command with only a summary
++    // has no `long_help` and no `help_md`.
++    id: "usage.command-exit-codes",
++    check: (runner) =>
++      Effect.gen(function* () {
++        const labels = yield* callProgram(runner, buildLabelled(), ["--usage-spec"]);
++        const shared = yield* callProgram(runner, sharedLabelled(), ["--usage-spec"]);
++        const escaped = yield* callProgram(runner, escapedLabelled(), ["--usage-spec"]);
++        const grouped = yield* callProgram(runner, groupLabelled(), ["--usage-spec"]);
++        const lines = linesOf(grouped.out);
++        const helpTree = lines.slice(lines.findIndex((each) => each.startsWith("cmd help ")));
++        return verdict(
++          ended(labels, 0),
++          is(
++            "build's exit codes",
++            ['exit_code 0 "the site was built"', 'exit_code 3 "a link is broken"'],
++            exitCodeLines(blockOf(labels.out, "build")),
++          ),
++          is(
++            "the last children of build's block",
++            ['exit_code 0 "the site was built"', 'exit_code 3 "a link is broken"'],
++            childrenOf(blockOf(labels.out, "build")).slice(-2),
++          ),
++          ended(shared, 0),
++          is(
++            "check's exit codes",
++            ['exit_code 0 "ok"', 'exit_code 4 "four"', 'exit_code 5 "five"'],
++            exitCodeLines(blockOf(shared.out, "check")),
++          ),
++          ended(escaped, 0),
++          is(
++            "the escaped label",
++            [String.raw`exit_code 0 "say \"hi\" \\ now\nthen"`],
++            exitCodeLines(blockOf(escaped.out, "build")),
++          ),
++          ended(grouped, 0),
++          is("the site block's own exit codes", [], exitCodeLines(blockOf(grouped.out, "site"))),
++          is("the help tree's exit codes", [], exitCodeLines(helpTree)),
++          is(
++            "build's exit codes in a group",
++            ['exit_code 0 "ok"'],
++            exitCodeLines(blockOf(grouped.out, "build")),
++          ),
++          is(
++            "a command with a summary only",
++            'cmd check help="the check command" {',
++            cmdLine(shared.out, "check"),
++          ),
++        );
++      }),
++  },
++];
++
+ // ---------------------------------------------------------------- the table
+ 
+ /** `stdin.flag-value-required`: decide with a stdin flag that requires its value. */
+@@ -4908,5 +5043,6 @@ export const cases: readonly Case[] = [
+   // The environment gains stand before the library's own gains, whose ids end the table.
+   ...environmentGainCases,
+   ...manualEntryCases,
++  ...exitCodeCases,
+   ...gainCases,
+ ];
+diff --git a/src/internal/runner/exit-codes.test.ts b/src/internal/runner/exit-codes.test.ts
+new file mode 100644
+index 0000000..5731166
+--- /dev/null
++++ b/src/internal/runner/exit-codes.test.ts
+@@ -0,0 +1,120 @@
++// A command's exit codes, said twice from one source: the `Exit codes:` block of its `--help` and
++// the `exit_code` nodes of its usage spec. The help is unchanged, and the two agree.
++import { Effect } from "effect";
++import * as Schema from "effect/Schema";
++import { describe, expect, test } from "vitest";
++import { defineCommand, defineProgram, strip } from "../../index.ts";
++import type { Command, Program } from "../../index.ts";
++import { call } from "./testing/memory-io.ts";
++
++const HELP_LINE = /^\s*(?<code>\d+)\s+(?<label>.*)$/u;
++const NODE_LINE = /^\s+exit_code (?<code>\d+) "(?<label>.*)"$/u;
++
++function never(): boolean {
++  return false;
++}
++
++/** A command answering nothing, with the codes it declares. */
++function coded(
++  name: string,
++  exits: Readonly<Record<string, number>>,
++  verdicts: readonly number[] = [],
++): Command {
++  const byCode: Record<number, () => boolean> = {};
++  for (const code of verdicts) {
++    byCode[code] = never;
++  }
++  return defineCommand({
++    name,
++    summary: `the ${name} command`,
++    input: {},
++    output: strip(Schema.String),
++    exits,
++    verdicts: byCode,
++    run: () => Effect.succeed("x"),
++    render: (value) => value,
++  });
++}
++
++const textOf = (lines: readonly string[]): string => lines.join("");
++
++/** The (code, label) pairs of the `Exit codes:` block of a help text. */
++function pairsOfHelp(help: string): readonly (readonly [number, string])[] {
++  const lines = help.split("\n");
++  const start = lines.indexOf("Exit codes:");
++  const pairs: (readonly [number, string])[] = [];
++  for (const line of lines.slice(start + 1)) {
++    const found = HELP_LINE.exec(line)?.groups;
++    if (found?.["code"] === undefined || found["label"] === undefined) {
++      break;
++    }
++    pairs.push([Number(found["code"]), found["label"]]);
++  }
++  return pairs;
++}
++
++/** The (code, label) pairs of the `exit_code` nodes of a command's block in a usage spec. */
++function pairsOfSpec(spec: string, name: string): readonly (readonly [number, string])[] {
++  const lines = spec.split("\n");
++  const start = lines.findIndex((line) => line.startsWith(`cmd ${name} `));
++  const pairs: (readonly [number, string])[] = [];
++  for (const line of lines.slice(start + 1)) {
++    if (!line.startsWith("    ")) {
++      break;
++    }
++    const found = NODE_LINE.exec(line)?.groups;
++    if (found?.["code"] !== undefined && found["label"] !== undefined) {
++      pairs.push([Number(found["code"]), found["label"]]);
++    }
++  }
++  return pairs;
++}
++
++describe("a command's --help Exit codes block", () => {
++  test("is as it was: the codes with their labels, aligned", async () => {
++    const program = defineProgram({
++      name: "site",
++      version: "1.0.0",
++      exits: { refused: 64, defect: 70 },
++      exitLabels: { 0: "the site was built", 3: "a link is broken" },
++      commands: [coded("build", { BrokenLink: 3 })],
++    });
++    const result = await call(program, { argv: ["build", "--help"] });
++    expect(result.code).toBe(0);
++    expect(textOf(result.out)).toContain(
++      "Exit codes:\n  0  the site was built\n  3  a link is broken",
++    );
++  });
++});
++
++describe("a command's exit_code nodes and its --help block", () => {
++  const commands = [
++    coded("build", { Broken: 3 }),
++    coded("check", { Missing: 5, Absent: 5 }, [4]),
++    coded("review", {}, [13, 4]),
++    coded("stop", { Interrupted: 130, Broken: 3 }, [13]),
++    coded("plain", {}),
++  ];
++  const program: Program<never> = defineProgram({
++    name: "site",
++    version: "1.0.0",
++    exits: { refused: 64, defect: 70 },
++    exitLabels: {
++      0: "built",
++      3: "a link is broken",
++      4: "gate failure",
++      5: "no such page",
++      13: "awaiting review",
++      130: "interrupted",
++    },
++    commands,
++  });
++
++  test.each(commands.map((command) => command.name))("agree, in order, for %s", async (name) => {
++    const help = await call(program, { argv: [name, "--help"] });
++    const spec = await call(program, { argv: ["--usage-spec"] });
++    const fromHelp = pairsOfHelp(textOf(help.out));
++    expect(fromHelp.length).toBeGreaterThan(0);
++    expect(pairsOfSpec(textOf(spec.out), name)).toStrictEqual(fromHelp);
++  });
++});
+diff --git a/src/internal/runner/help-topics.test.ts b/src/internal/runner/help-topics.test.ts
+index db0b309..d052212 100644
+--- a/src/internal/runner/help-topics.test.ts
++++ b/src/internal/runner/help-topics.test.ts
+@@ -216,15 +216,13 @@ describe("the usage spec", () => {
+     );
+   });
+ 
+-  test("writes the help, then the labelled exit codes, then the topics as the command's long help", () => {
++  test("writes the labelled exit codes as exit_code nodes, last in the block, not in long_help", () => {
+     const spec = usageSpec(houseOf([tour(), sweep], { exitLabels: LABELS }));
+     expect(spec).toContain(
+-      `cmd tour help="Walk the house" long_help="Walks every room once.\\n\\nExit codes:\\n\\n- \`0\` success\\n- \`4\` gate failure\\n- \`13\` awaiting review\\n\\n### doors\\n\\nEvery door is opened in order.\\n\\nA locked door stops the tour.\\n\\n### keys\\n\\nKeys are read from the key ring."`,
+-    );
+-    // A command with no help of its own opens its long help with its summary.
+-    expect(spec).toContain(
+-      `cmd sweep help="Sweep the floors" long_help="Sweep the floors\\n\\nExit codes:\\n\\n- \`0\` success"`,
++      '    exit_code 0 "success"\n    exit_code 4 "gate failure"\n    exit_code 13 "awaiting review"\n}',
+     );
++    // A command with no help of its own and no topic has no long help.
++    expect(spec).toContain('cmd sweep help="Sweep the floors" {\n');
+   });
+ 
+   test("writes a help tree whose commands offer their topic names, following the group path", () => {
+diff --git a/src/internal/runner/manual-entry.test.ts b/src/internal/runner/manual-entry.test.ts
+index 45bbcc9..353c10e 100644
+--- a/src/internal/runner/manual-entry.test.ts
++++ b/src/internal/runner/manual-entry.test.ts
+@@ -90,16 +90,10 @@ describe("a command's manual entry in the usage spec", () => {
+ 
+   test.each([
+     {
+-      what: "the Exit codes list and the topics",
++      what: "the topics, the exit codes being nodes",
+       exitLabels: LABELS,
+       topics: LINKS,
+-      tail: "\\n\\nExit codes:\\n\\n- `0` success\\n\\n### links\\n\\nEvery link is followed.",
+-    },
+-    {
+-      what: "the Exit codes list alone",
+-      exitLabels: LABELS,
+-      topics: [],
+-      tail: "\\n\\nExit codes:\\n\\n- `0` success",
++      tail: String.raw`\n\n### links\n\nEvery link is followed.`,
+     },
+     {
+       what: "the topics alone",
+@@ -107,6 +101,7 @@ describe("a command's manual entry in the usage spec", () => {
+       topics: LINKS,
+       tail: String.raw`\n\n### links\n\nEvery link is followed.`,
+     },
++    { what: "nothing, with labels", exitLabels: LABELS, topics: [], tail: "" },
+   ])("is followed by $what, as long_help writes them", ({ exitLabels, topics, tail }) => {
+     const program = siteOf({ command: { manual: "Writes the site.", topics }, exitLabels });
+     expect(header(usageSpec(program), "build")).toBe(
+diff --git a/src/internal/runner/usage.test.ts b/src/internal/runner/usage.test.ts
+index 6d4db62..f77a6a6 100644
+--- a/src/internal/runner/usage.test.ts
++++ b/src/internal/runner/usage.test.ts
+@@ -101,6 +101,8 @@ const Flag = Schema.Struct({
+   ),
+ });
+ type Flag = typeof Flag.Type;
++/** An `exit_code` node as usage 7.5.0 prints it: `exit_codes` of a command, and of the root. */
++const ExitCode = Schema.Struct({ code: Schema.Number, help: Schema.NullOr(Schema.String) });
+ interface Cmd {
+   readonly subcommands: Readonly<Record<string, Cmd>>;
+   readonly args: readonly (typeof Argument.Type)[];
+@@ -110,6 +112,7 @@ interface Cmd {
+   readonly help_md?: string | null;
+   readonly subcommand_required?: boolean | null;
+   readonly examples: readonly { readonly code: string }[];
++  readonly exit_codes?: readonly (typeof ExitCode.Type)[];
+ }
+ const Cmd: Schema.Codec<Cmd> = Schema.Struct({
+   subcommands: Schema.Record(
+@@ -123,8 +126,13 @@ const Cmd: Schema.Codec<Cmd> = Schema.Struct({
+   help_md: Schema.optionalKey(Schema.NullOr(Schema.String)),
+   subcommand_required: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
+   examples: Schema.Array(Schema.Struct({ code: Schema.String })),
++  exit_codes: Schema.optionalKey(Schema.Array(ExitCode)),
++});
++const Parsed = Schema.Struct({
++  cmd: Cmd,
++  bin: Schema.String,
++  exit_codes: Schema.optionalKey(Schema.Array(ExitCode)),
+ });
+-const Parsed = Schema.Struct({ cmd: Cmd, bin: Schema.String });
+ 
+ /** A catalogue entry's input, as far as the tests read it. */
+ const CatalogueEntry = Schema.Struct({
+@@ -238,6 +246,34 @@ describe("the usage spec", () => {
+     expect(parsed.cmd.subcommands["build"]?.help_md).toBe(manual);
+   });
+ 
++  test("gives a command's codes, and the root's refused and defect, as usage's exit_codes", () => {
++    const labelled = defineProgram({
++      name: "site",
++      version: "1.0.0",
++      exits: { refused: 2, defect: 70 },
++      exitLabels: { 0: "the site was built", 3: "a link is broken" },
++      commands: [
++        defineCommand({
++          name: "build",
++          summary: "Build the site",
++          input: {},
++          exits: { BrokenLink: 3 },
++          run: () => Effect.void,
++        }),
++      ],
++    });
++    const parsed = parsedByUsage(usageSpec(labelled));
++    expect(parsed.cmd.subcommands["build"]?.exit_codes).toStrictEqual([
++      { code: 0, help: "the site was built" },
++      { code: 3, help: "a link is broken" },
++    ]);
++    expect(parsed.exit_codes?.map((each) => each.code)).toStrictEqual([2, 70]);
++    expect(parsed.exit_codes?.map((each) => each.help?.split(":")[0])).toStrictEqual([
++      "refused",
++      "defect",
++    ]);
++  });
++
+   test("declares --json and --json-schema on every command, grouped or not", async () => {
+     const spec = await printedSpec();
+     const { cmd } = parsedByUsage(spec);
+@@ -376,8 +412,8 @@ describe("the usage spec of a program that names its usage flag", () => {
+     expect(spec).toContain("flag --json-schema global=#true help=");
+     expect(spec).toContain(`flag --verbose global=#true help="Say more"`);
+     expect(spec).toContain(`complete "short-name" run="todos ls --complete" descriptions=#true`);
+-    expect(spec).toContain("64  refused");
+-    expect(spec).toContain("70  defect");
++    expect(spec).toContain('exit_code 64 "refused');
++    expect(spec).toContain('exit_code 70 "defect');
+     expect(spec).not.toContain("--usage-spec");
+     expect(spec.split("\n").filter((each) => each.includes("flag --json-schema"))).toHaveLength(1);
+   });
+diff --git a/src/internal/usage.ts b/src/internal/usage.ts
+index 4c83ce5..ba97508 100644
+--- a/src/internal/usage.ts
++++ b/src/internal/usage.ts
+@@ -155,23 +155,15 @@ function argNodes(command: Command<unknown>, depth: number): string[] {
+ const exampleNodes = (depth: number, examples: readonly string[] | undefined): readonly string[] =>
+   (examples ?? []).flatMap((each) => node(depth, `example ${quoted(each)}`));
+ 
+-/** The short help's `Exit codes:` block as Markdown, a list item per code, so the reference
+- *  generated from the spec renders one line per code. */
+-const exitCodesText = (codes: readonly LabelledExitCode[]): string =>
+-  ["Exit codes:", "", ...codes.map(({ code, label }) => `- \`${code}\` ${label}`)].join("\n");
+-
+-/** What follows a command's help or manual entry in the usage spec: its `Exit codes:` block when
+- *  the program labels its codes, then each topic in full under a Markdown heading of its name
+- *  (`### <topic>`, below the command's own heading in the reference). */
+-function tailOf(
+-  command: Command<unknown>,
+-  codes: readonly LabelledExitCode[] | undefined,
+-): readonly string[] {
++/** One `exit_code <code> "<label>"` node per code, in the order given. */
++const exitCodeNodes = (depth: number, codes: readonly LabelledExitCode[]): readonly string[] =>
++  codes.flatMap(({ code, label }) => node(depth, `exit_code ${code} ${quoted(label)}`));
++
++/** What follows a command's help or manual entry in the usage spec: each topic in full under a
++ *  Markdown heading of its name (`### <topic>`, below the command's own heading in the reference). */
++function tailOf(command: Command<unknown>): readonly string[] {
+   const topics: readonly Topic[] = command.topics ?? [];
+-  return [
+-    ...(codes === undefined || codes.length === 0 ? [] : [exitCodesText(codes)]),
+-    ...topics.map((topic) => `### ${topic.name}\n\n${topic.text}`),
+-  ];
++  return topics.map((topic) => `### ${topic.name}\n\n${topic.text}`);
+ }
+ 
+ /** A command's `long_help`: its short help (its help, or its summary when it has none), then its
+@@ -203,7 +195,8 @@ function commandNode(command: Command<unknown>, depth: number, writing: Writing)
+   // documentation only, so each is one `env "NAME" help="<description>"` node, with its field's
+   // `defaultNote` as `default_note` when it declares one. A flag's variable stays the flag's `env`.
+   const variables = unbackedVariables(command.input);
+-  const tail = tailOf(command, exitCodesOf(writing, command));
++  const tail = tailOf(command);
++  const codes = exitCodesOf(writing, command);
+   return [
+     ...node(
+       depth,
+@@ -218,6 +211,7 @@ function commandNode(command: Command<unknown>, depth: number, writing: Writing)
+         ...examples,
+         ...flagNodes(command, depth + 1, writing.listsJsonSchema),
+         ...argNodes(command, depth + 1),
++        ...exitCodeNodes(depth + 1, codes ?? []),
+       ],
+     ),
+   ];
+@@ -424,12 +418,11 @@ function programFlags(program: Program<unknown>, listsJsonSchema: boolean): read
+   return lines;
+ }
+ 
+-/** The runner's two codes, said
+- *  after the root's help. */
+-const exitsNode = (program: Program<unknown>): string =>
+-  `after_long_help ${quoted(
+-    `Exit codes:\n  ${program.exits.refused}  refused: an unknown command, an undeclared argument or option, an input that does not decode\n  ${program.exits.defect}  defect: what no command declared, a bug`,
+-  )}`;
++/** The runner's two codes, as two root `exit_code` nodes, after the root's `about`. */
++const exitsNodes = (program: Program<unknown>): readonly string[] => [
++  `exit_code ${program.exits.refused} ${quoted("refused: an unknown command, an undeclared argument or option, an input that does not decode")}`,
++  `exit_code ${program.exits.defect} ${quoted("defect: what no command declared, a bug")}`,
++];
+ 
+ /** One root `config` node holding a prop per
+  *  variable, read only from the environment (`scope="env"`), with its description and its default
+@@ -456,7 +449,8 @@ function configNode(program: Program<unknown>): readonly string[] {
+  *  options (`--json` and `--json-schema` on every one) and positionals by name; a group is a
+  *  command that needs a subcommand and holds its commands. Written from the definitions alone.
+  *
+- *  The program's exits after its help, its usage flag, `--json-schema`
++ *  The program's `refused` and `defect` codes as two root `exit_code` nodes after its `about`, a
++ *  command's codes as its last `exit_code` children, the program's usage flag, `--json-schema`
+  *  listed once at the root when the program says so, its options as global flags, the arguments'
+  *  completers as `complete` nodes, groups nested in groups, the root's `license`,
+  *  `min_usage_version` and `about` after its version, the usage flags' own help and default, and
+@@ -477,7 +471,7 @@ export function usageSpec(program: Program<unknown>): string {
+     ...(program.license === undefined ? [] : [`license ${quoted(program.license)}`]),
+     ...(minUsageVersion === undefined ? [] : [`min_usage_version ${quoted(minUsageVersion)}`]),
+     ...(program.summary === undefined ? [] : [`about ${quoted(program.summary)}`]),
+-    exitsNode(program),
++    ...exitsNodes(program),
+     ...configNode(program),
+     ...programFlags(program, listsJsonSchema),
+     ...completeNodes(program),
