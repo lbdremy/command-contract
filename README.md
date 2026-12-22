@@ -44,6 +44,7 @@ const program = defineProgram({
   name: "hello",
   version: "1.0.0",
   exits: { refused: 2, defect: 70 },
+  exitLabels: { 0: "greeted", 3: "no one by that name" },
   commands: [greet],
 });
 
@@ -65,6 +66,9 @@ $ hello greet Ada --lound
 error: unknown option '--lound'
 (Did you mean --loud?)
 ```
+
+A program labels 0 and every code its commands declare, and the type checker refuses a program
+that does not.
 
 Every command answers `--help`, `--json` (its output on stdout, its messages as JSON lines on
 stderr) and `--json-schema` (its contracts as JSON Schema, and nothing run). The program prints
@@ -96,9 +100,10 @@ site --usage-spec > site.usage.kdl
 usage generate md -f site.usage.kdl --out-file docs/reference.md
 ```
 
-The reference opens `site build` with the manual entry, followed by its exit codes when the
-program labels them (`exitLabels`), then by its topics.
-`site build --help` prints the help.
+The reference opens `site build` with the manual entry, then its topics. The codes the program
+labels in `exitLabels` appear as the entry's Exit Status table, after the program's own `refused`
+and `defect` codes, which usage lists first. `site build --help` still ends with its `Exit codes:`
+block.
 
 ## Three entries
 
