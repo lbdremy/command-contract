@@ -2,7 +2,7 @@
   "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
   "kind": "finding-fate",
   "runId": "exit-codes-in-the-spec-1797948953157",
-  "finding": "C5",
+  "finding": "C6",
   "fate": "dismissed",
   "verdict": {
     "kind": "decided",
@@ -12,7 +12,7 @@
       "defer"
     ],
     "why": "The review records what the phase delivered as planned; it asks for no change.",
-    "advocate": "The handoff covers the new function names, the `exitCodeCases` array, the usage JSON field names and the extra assertion that it changed.",
+    "advocate": "The type parameter `X`, `CodesOf`, the required `Program.exitLabels` and the runner stop are delivered. The case `exits.labels-required` and the `expectTypeOf` tests in `define.test.ts` are present. The label helpers `labelsOf` and the one in `cases.ts` are present.",
     "principles": [],
     "reversibility": "cheap",
     "by": {
