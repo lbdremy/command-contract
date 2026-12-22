@@ -67,8 +67,10 @@ error: unknown option '--lound'
 (Did you mean --loud?)
 ```
 
-A program labels 0 and every code its commands declare, and the type checker refuses a program
-that does not.
+A program labels 0 and every code its commands declare, in `exitLabels`. The type checker refuses a
+program that misses one, as long as it knows the codes: a command annotated as a plain `Command`, or
+an exit typed `number`, hides them. The program then stops on every call with its `defect` code, and
+names the command and the code that has no label.
 
 Every command answers `--help`, `--json` (its output on stdout, its messages as JSON lines on
 stderr) and `--json-schema` (its contracts as JSON Schema, and nothing run). The program prints
