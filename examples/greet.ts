@@ -38,6 +38,5 @@ const program = defineProgram({
   commands: [greet],
 });
 
-export const main: Effect.Effect<void> = runner
-  .run(program, processIo(process))
-  .pipe(Effect.map((code) => (process.exitCode = code)));
+const code = await Effect.runPromise(runner.run(program, processIo(process)));
+process.exitCode = code;

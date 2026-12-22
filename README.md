@@ -13,6 +13,7 @@ npm install @lbdremy/command-contract effect
 ## A command
 
 ```ts
+import { Data, Effect } from "effect";
 import * as Schema from "effect/Schema";
 import { defineCommand, defineProgram, reject, strip } from "@lbdremy/command-contract";
 import { processIo, runner } from "@lbdremy/command-contract/commander";
@@ -48,9 +49,8 @@ const program = defineProgram({
   commands: [greet],
 });
 
-export const main: Effect.Effect<void> = runner
-  .run(program, processIo(process))
-  .pipe(Effect.map((code) => process.exitCode = code));
+const code = await Effect.runPromise(runner.run(program, processIo(process)));
+process.exitCode = code;
 ```
 
 ```console
