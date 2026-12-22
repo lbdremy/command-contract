@@ -40,6 +40,7 @@ const program = defineProgram({
   name: "sample",
   version: "1.0.0",
   exits: { refused: 64, defect: 70 },
+  exitLabels: { 0: "checked" },
   commands: [check],
 });
 

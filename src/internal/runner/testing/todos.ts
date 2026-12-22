@@ -6,6 +6,7 @@ import type { Mock } from "vitest";
 import { defineCommand, defineProgram, reject, strip } from "../../../index.ts";
 import type { Command, Program, Source } from "../../../index.ts";
 import type { TodoArchived, TodoNotFound } from "../../testing/rename-todo.ts";
+import { labelsOf } from "./labels.ts";
 import { RenameTodoArgs, RenameTodoFlags, TodoView, TodosEnv } from "../../testing/rename-todo.ts";
 
 /** What `rename-todo`'s run receives: each source, decoded. */
@@ -52,7 +53,13 @@ const exits = { refused: 2, defect: 70 } as const;
 
 /** A program named `todos`, as the samples' one is, from the commands it is given. */
 export function programOf(commands: readonly Command[]): Program<never> {
-  return defineProgram({ name: "todos", version: "1.0.0", exits, commands });
+  return defineProgram({
+    name: "todos",
+    version: "1.0.0",
+    exits,
+    exitLabels: labelsOf(commands),
+    commands,
+  });
 }
 
 /** The tests' `todos`: the samples' contracts and exits, with a `run` and a `render` of the tests'

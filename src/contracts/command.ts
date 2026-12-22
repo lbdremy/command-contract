@@ -86,7 +86,7 @@ export interface Terminal {
 }
 
 /** What run succeeds with: the output contract's type when there is one. */
-type Shown<O, A> = O extends Source<infer S> ? S["Type"] : A;
+export type Shown<O, A> = O extends Source<infer S> ? S["Type"] : A;
 
 /** What a command that answers a value must declare: when `run` succeeds with anything but
  *  nothing and there is no output contract, the definition is refused by the types. */
@@ -187,7 +187,9 @@ export interface Topic {
 }
 
 /** A command as written. `P` (gain, the preflight's value) is the value its run expects of the
- *  program's preflight as `RunContext.preflight`; `unknown` for a command that reads none. */
+ *  program's preflight as `RunContext.preflight`; `unknown` for a command that reads none. `X`,
+ *  the codes the command declares, its `exits` and its `verdicts`: `defineCommand` infers them as
+ *  literals, so that `defineProgram` asks a label for each; any code (`ExitCode`) by default. */
 export interface CommandDef<
   I extends Inputs,
   A,
@@ -195,6 +197,7 @@ export interface CommandDef<
   O extends Source<Schema.Top> | undefined,
   R,
   P = unknown,
+  X extends ExitCode = ExitCode,
 > {
   readonly name: string;
   readonly summary: string;
@@ -221,7 +224,7 @@ export interface CommandDef<
   /** The output contract and its policy: the value is encoded against it before render. */
   readonly output?: O;
   /** An exit code for each error run may fail with, by its tag: the type asks for every one, and no other. */
-  readonly exits: Readonly<Record<E["_tag"], ExitCode>>;
+  readonly exits: Readonly<Record<E["_tag"], X>>;
   /** The fields of each error, as a schema, for the contracts catalogue. An error that declares
    *  none lists `{}`. The runner owns the field `written` (an array of written-file records): it
    *  is lifted out of the fields into the `error` line's `written`. */
@@ -296,8 +299,17 @@ export interface CommandDef<
 /** A command as a runner reads it; `R`, the services its run needs. `P` (gain, the preflight's
  *  value) is the value its run expects of the program's preflight: `run` takes it, so a command
  *  expecting `P` stands where one expecting less is asked for, never the other way. `any` by
- *  default, for a runner, which hands the value without reading it. */
-export type Command<R = never, P = any> = CommandDef<any, any, any, any, R, P>;
+ *  default, for a runner, which hands the value without reading it. `X`, the codes it declares
+ *  (`CommandDef`), any code by default. */
+export type Command<R = never, P = any, X extends ExitCode = ExitCode> = CommandDef<
+  any,
+  any,
+  any,
+  any,
+  R,
+  P,
+  X
+>;
 
 /** Commands under one word: `<program> <group> <command>`. Each command keeps its own input,
  *  codes, `--json` and `--json-schema`; the group is only its parent in the help, the usage spec
@@ -307,10 +319,19 @@ export type Command<R = never, P = any> = CommandDef<any, any, any, any, R, P>;
  *  `<program> <group> <group> <command>`, and a group called alone is refused at any depth.
  *
  *  `P`, what every command of the group expects
- *  of the program's preflight, as `Command`'s. */
-export interface Group<R = never, P = any> extends Grouping {
-  readonly commands: readonly (Command<R, P> | Group<R, P>)[];
+ *  of the program's preflight, as `Command`'s. `X`, the codes its commands declare together. */
+export interface Group<R = never, P = any, X extends ExitCode = ExitCode> extends Grouping {
+  readonly commands: readonly (Command<R, P, X> | Group<R, P, X>)[];
 }
+
+/** The codes an entry declares, a command's (`CommandDef`'s `X`) or a group's, the union of its
+ *  commands'; for a union of entries, the union of each one's. */
+export type CodesOf<C> =
+  C extends Group<any, any, infer X>
+    ? X
+    : C extends CommandDef<any, any, any, any, any, any, infer X>
+      ? X
+      : never;
 
 export type Services<C> =
   C extends Group<infer R> ? R : C extends CommandDef<any, any, any, any, infer R> ? R : never;
@@ -460,12 +481,14 @@ export interface Program<R, P = any> {
    *  about. A notice that throws is a defect. */
   readonly notice?: (call: GuardedCall) => string | undefined;
   readonly exits: ProgramExits;
-  /** A short label per exit code. When declared, a command's help ends its options with an `Exit
-   *  codes:` block listing 0 and every code the command declares (its `exits` and `verdicts`), each
-   *  with its label; a code without a label stops the program. Without it, no command's help lists
-   *  its codes. The usage spec writes the same codes as `exit_code <code> "<label>"` nodes, the
-   *  last children of the command's block, never in `long_help` or `help_md`. */
-  readonly exitLabels?: Readonly<Record<number, string>>;
+  /** A short label for 0 and for every code a command declares (its `exits` and `verdicts`); a
+   *  code no command declares may be labelled too. A command's help ends its options with an `Exit
+   *  codes:` block listing its codes, each with its label, and the usage spec writes the same
+   *  codes as `exit_code <code> "<label>"` nodes, the last children of the command's block, never
+   *  in `long_help` or `help_md`. `defineProgram` asks a label for each code by its types; a
+   *  program that reaches the runner without one, or without `exitLabels` at all, stops with its
+   *  `defect` code before anything answers. */
+  readonly exitLabels: Readonly<Record<number, string>>;
   /** Every command, in the order declared; a command of a group carries its `group`. */
   readonly commands: readonly Command<R, P>[];
   /** The program's usage flag. Without it, `--usage-spec`. */

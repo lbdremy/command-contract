@@ -175,11 +175,37 @@ function showing(name: string, policy: typeof strip | typeof reject) {
 
 // ---------------------------------------------------------------- the calls
 
+/** What labelling reads of an entry: a command's `exits` and `verdicts`, a group's `commands`. */
+interface Labelled {
+  readonly exits?: Readonly<Record<string, number>>;
+  readonly verdicts?: object;
+  readonly commands?: readonly Labelled[];
+}
+
+/** A label for 0 and for every code the entries declare (their `exits` and `verdicts`, a group's
+ *  through its commands): every program labels its codes, so the suite's programs label theirs
+ *  with the code's number. */
+function labelsOf(entries: readonly Labelled[]): Readonly<Record<number, string>> {
+  const labels: Record<number, string> = { 0: "code 0" };
+  for (const entry of entries) {
+    const codes = [
+      ...Object.values(entry.exits ?? {}),
+      ...Object.keys(entry.verdicts ?? {}).map(Number),
+    ];
+    for (const code of codes) {
+      labels[code] = `code ${code}`;
+    }
+    Object.assign(labels, labelsOf(entry.commands ?? []));
+  }
+  return labels;
+}
+
 const program = (...commands: readonly (Command | Group)[]) =>
   defineProgram({
     name: "suite",
     version: "9.9.9",
     exits: { refused: REFUSED, defect: DEFECT },
+    exitLabels: labelsOf(commands),
     commands,
   });
 
@@ -195,6 +221,7 @@ const programWith = (
     name: "suite",
     version: "9.9.9",
     exits: { refused: REFUSED, defect: DEFECT },
+    exitLabels: labelsOf(commands),
     commands,
     ...extra,
   });
@@ -2897,6 +2924,7 @@ const programOf = (
     name: "suite",
     version: "9.9.9",
     exits: { refused: REFUSED, defect: DEFECT },
+    exitLabels: labelsOf(commands),
     commands,
     ...extra,
   });
@@ -3299,6 +3327,7 @@ const envProgram = (
     name: "suite",
     version: "9.9.9",
     exits: { refused: REFUSED, defect: DEFECT },
+    exitLabels: labelsOf(commands),
     commands,
     ...extra,
   });
@@ -3397,8 +3426,14 @@ const oneRecord = (label: string, records: readonly unknown[]): Check =>
     ? undefined
     : `${label}: the guard, the preflight, the notice and run should be handed the very same record, got ${show(records)}`;
 
-/** The last line of a text that ends with a newline. */
-const lastLine = (text: string): string => text.trimEnd().split("\n").at(-1) ?? "";
+/** A command's help ends with its `environment:` line, then the `Exit codes:` block of a command
+ *  that declares no code, as the suite's programs label 0. */
+const environmentTail = (name: string, line: string, called: Called): Check =>
+  is(
+    `${name}'s environment line, then its exit codes`,
+    [line, "", "Exit codes:", "  0  code 0"],
+    called.out.trimEnd().split("\n").slice(-4),
+  );
 
 /** The encoded JSON Schema of one field, as Effect writes it. */
 const fieldSchema = (field: Schema.Struct.Fields[string]): unknown =>
@@ -3534,6 +3569,7 @@ function valuing(cleared: Cleared | null) {
     name: "suite",
     version: "9.9.9",
     exits: { refused: REFUSED, defect: DEFECT },
+    exitLabels: { 0: "code 0" },
     envFree: [["free"]],
   };
   const made: Program<never> =
@@ -3964,8 +4000,8 @@ const environmentGainCases: readonly Case[] = [
     // Gain: the help's environment lines. Root help ends, after its commands, with an
     // `Environment:` block, one line per program variable with its description and its default
     // note; a command's help ends with `environment:` and the variables it reads, the program's
-    // first; a free command reading none has no such line, nor a program declaring none such a
-    // block.
+    // first, then its exit codes; a free command reading none has no such line, nor a program
+    // declaring none such a block.
     id: "help.environment",
     check: (runner) =>
       Effect.gen(function* () {
@@ -4001,13 +4037,9 @@ const environmentGainCases: readonly Case[] = [
             ? undefined
             : `root help's Environment block should come after its commands, got ${show(root.out)}`,
           ended(opened, 0),
-          is(
-            "open's environment line",
-            "environment: TOOL_HOME, TOOL_LOG, TOOL_SHELL",
-            lastLine(opened.out),
-          ),
+          environmentTail("open", "environment: TOOL_HOME, TOOL_LOG, TOOL_SHELL", opened),
           ended(plain, 0),
-          is("plain's environment line", "environment: TOOL_HOME, TOOL_LOG", lastLine(plain.out)),
+          environmentTail("plain", "environment: TOOL_HOME, TOOL_LOG", plain),
           ended(freed, 0),
           lacks(freed.out, "environment:"),
           ended(bareRoot, 0),
@@ -4423,6 +4455,36 @@ function childrenOf(block: readonly string[]): readonly string[] {
   return block.map((each) => each.trimStart()).filter((each) => each !== "}" && each !== "");
 }
 
+/** A program of `ok` then `build`, which answers `MAPPED`, as it reaches a runner past the types. */
+interface PastTheTypes {
+  readonly ok: Recording;
+  readonly program: Program<never>;
+}
+
+/** The suite's program, labelling every code, copied with its `exitLabels` deleted. */
+function unlabelled(): PastTheTypes {
+  const ok = recording("ok", {});
+  const copied = { ...program(ok.command, finding("build")) };
+  Reflect.deleteProperty(copied, "exitLabels");
+  return { ok, program: copied };
+}
+
+/** Plain commands, which the types ask no label of: 0 is labelled, `build`'s `MAPPED` is not. */
+function underLabelled(): PastTheTypes {
+  const ok = recording("ok", {});
+  const commands: readonly Command[] = [ok.command, finding("build")];
+  return {
+    ok,
+    program: defineProgram({
+      name: "suite",
+      version: "9.9.9",
+      exits: { refused: REFUSED, defect: DEFECT },
+      exitLabels: { 0: "built" },
+      commands,
+    }),
+  };
+}
+
 const exitCodeCases: readonly Case[] = [
   {
     // A command's codes are `exit_code <code> "<label>"` nodes, the last children of its block:
@@ -4475,6 +4537,32 @@ const exitCodeCases: readonly Case[] = [
             'cmd check help="the check command" {',
             cmdLine(shared.out, "check"),
           ),
+        );
+      }),
+  },
+  {
+    // A program labels 0 and every code its commands declare. One that reaches the runner without
+    // a label stops with its `defect` code before anything runs, naming the first command in
+    // program order that answers an unlabelled code, and the code: a program without `exitLabels`
+    // at all names its first command's 0.
+    id: "exits.labels-required",
+    check: (runner) =>
+      Effect.gen(function* () {
+        const absent = unlabelled();
+        const partial = underLabelled();
+        const none = yield* callProgram(runner, absent.program, ["ok"]);
+        const short = yield* callProgram(runner, partial.program, ["ok"]);
+        return verdict(
+          ...defect(none),
+          ended(none, DEFECT),
+          naming(none, "ok"),
+          naming(none, "0"),
+          ran([absent.ok]),
+          ...defect(short),
+          ended(short, DEFECT),
+          naming(short, "build"),
+          naming(short, String(MAPPED)),
+          ran([partial.ok]),
         );
       }),
   },

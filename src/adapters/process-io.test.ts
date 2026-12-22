@@ -15,6 +15,7 @@ const program = defineProgram({
   name: "todos",
   version: "1.0.0",
   exits: { refused: 2, defect: 70 },
+  exitLabels: { 0: "done", 3: "no such todo", 4: "the todo is archived" },
   commands: [renameTodo, listTodos],
 });
 

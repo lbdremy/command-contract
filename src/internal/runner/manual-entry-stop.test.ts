@@ -41,6 +41,7 @@ function pairOf(run: (name: string) => void, manual: string): Program<never> {
     version: "1.0.0",
     helpCommand: true,
     exits: { refused: 64, defect: 70 },
+    exitLabels: { 0: "ran" },
     commands: [recording("ok", run), recording("bare", run, manual)],
   });
 }
@@ -67,6 +68,7 @@ describe("a group's or a nested command's empty manual entry stops the program",
       version: "1.0.0",
       helpCommand: true,
       exits: { refused: 64, defect: 70 },
+      exitLabels: { 0: "ran" },
       commands: [
         recording("ok", run),
         defineGroup({
@@ -91,6 +93,7 @@ describe("a group's or a nested command's empty manual entry stops the program",
       version: "1.0.0",
       helpCommand: true,
       exits: { refused: 64, defect: 70 },
+      exitLabels: { 0: "ran" },
       commands: [
         recording("ok", run),
         defineGroup({
@@ -115,6 +118,7 @@ describe("a group inside another group with an empty manual entry stops the prog
       version: "1.0.0",
       helpCommand: true,
       exits: { refused: 64, defect: 70 },
+      exitLabels: { 0: "ran" },
       commands: [
         recording("ok", run),
         defineGroup({

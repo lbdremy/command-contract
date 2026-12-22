@@ -34,6 +34,7 @@ const program = defineProgram({
   name: "hello",
   version: "1.0.0",
   exits: { refused: 2, defect: 70 },
+  exitLabels: { 0: "greeted", 3: "no one by that name" },
   commands: [greet],
 });
 

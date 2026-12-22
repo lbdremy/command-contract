@@ -69,6 +69,7 @@ const program = defineProgram({
   name: "todos",
   version: "2.0.0",
   exits: { refused: 3, defect: 70 },
+  exitLabels: { 0: "done" },
   commands: [
     show,
     defineGroup({
@@ -231,6 +232,7 @@ describe("the usage spec", () => {
       name: "site",
       version: "1.0.0",
       exits: { refused: 2, defect: 70 },
+      exitLabels: { 0: "the site was built" },
       commands: [
         defineCommand({
           name: "build",
@@ -358,6 +360,7 @@ describe("the usage spec of a program that names its usage flag", () => {
     name: "todos",
     version: "2.0.0",
     exits: { refused: 64, defect: 70 },
+    exitLabels: { 0: "done" },
     usage: { flag: "usage", format: "usage-format", jsonSchema: "program" },
     options: reject(
       Schema.Struct({
@@ -454,6 +457,7 @@ describe("the usage spec of a documented group and of variadic arguments", () =>
     name: "todos",
     version: "1.0.0",
     exits: { refused: 2, defect: 70 },
+    exitLabels: { 0: "done" },
     commands: [
       defineGroup({
         name: "plans",
@@ -566,6 +570,7 @@ const site = defineProgram({
   name: "site",
   version: "1.0.0",
   exits: { refused: 2, defect: 70 },
+  exitLabels: { 0: "the site was built" },
   commands: [siteBuild],
 });
 

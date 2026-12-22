@@ -48,14 +48,14 @@ const LABELS = { 0: "success", 4: "gate failure", 13: "awaiting review", 64: "re
 
 function houseOf(
   commands: readonly (Command | Group)[],
-  options: { readonly exitLabels?: Readonly<Record<number, string>> } = {},
+  exitLabels: Readonly<Record<number, string>>,
 ): Program<never> {
   return defineProgram({
     name: "house",
     version: "1.0.0",
     helpCommand: true,
     exits: { refused: 64, defect: 70 },
-    ...(options.exitLabels === undefined ? {} : { exitLabels: options.exitLabels }),
+    exitLabels,
     refusalHint: "Run `house --help` for usage.",
     commands,
   });
@@ -92,7 +92,7 @@ describe("a misdeclared topic stops the program", () => {
   test.each(cases)(
     "refuses %s as a defect, before anything runs",
     async (_what, topics, expected) => {
-      const result = await call(houseOf([tour(topics)]), { argv: ["tour", "--help"] });
+      const result = await call(houseOf([tour(topics)], LABELS), { argv: ["tour", "--help"] });
       expect(result.code).toBe(70);
       expect(result.out).toStrictEqual([]);
       expect(textOf(result.err)).toBe(expected);
@@ -100,7 +100,7 @@ describe("a misdeclared topic stops the program", () => {
   );
 
   test("refuses a code the program's exit labels do not name", async () => {
-    const result = await call(houseOf([tour()], { exitLabels: { 0: "success", 4: "gate" } }), {
+    const result = await call(houseOf([tour()], { 0: "success", 4: "gate" }), {
       argv: ["tour", "--help"],
     });
     expect(result.code).toBe(70);
@@ -112,7 +112,7 @@ describe("a misdeclared topic stops the program", () => {
 
 describe("a command's short help", () => {
   test("lists 0 and every code the command declares, sorted once each, then examples, then topics", async () => {
-    const result = await call(houseOf([tour(), sweep], { exitLabels: LABELS }), {
+    const result = await call(houseOf([tour(), sweep], LABELS), {
       argv: ["tour", "--help"],
     });
     expect(result.code).toBe(0);
@@ -127,21 +127,26 @@ describe("a command's short help", () => {
   });
 
   test("lists 0 alone for a command that declares no code", async () => {
-    const result = await call(houseOf([tour(), sweep], { exitLabels: LABELS }), {
+    const result = await call(houseOf([tour(), sweep], LABELS), {
       argv: ["sweep", "--help"],
     });
     expect(textOf(result.out)).toContain("\nExit codes:\n  0  success\n");
     expect(textOf(result.out)).not.toContain("Topics");
   });
 
-  test("lists no exit code when the program labels none", async () => {
-    const result = await call(houseOf([tour()]), { argv: ["tour", "--help"] });
-    expect(textOf(result.out)).not.toContain("Exit codes");
-    expect(textOf(result.out)).toContain("Topics (house help tour <topic>):");
+  test("is not printed by a program whose labels were taken away past the types", async () => {
+    const program = { ...houseOf([tour()], LABELS) };
+    Reflect.deleteProperty(program, "exitLabels");
+    const result = await call(program, { argv: ["tour", "--help"] });
+    expect(result.code).toBe(70);
+    expect(result.out).toStrictEqual([]);
+    expect(textOf(result.err)).toBe(
+      "error: tour answers 0, which the program's exit labels do not name\n",
+    );
   });
 
   test("is printed the same by the help command", async () => {
-    const program = houseOf([tour(), sweep], { exitLabels: LABELS });
+    const program = houseOf([tour(), sweep], LABELS);
     const flag = await call(program, { argv: ["tour", "--help"] });
     const word = await call(program, { argv: ["help", "tour"] });
     expect(textOf(word.out)).toBe(textOf(flag.out));
@@ -150,7 +155,7 @@ describe("a command's short help", () => {
 
 describe("the topic call", () => {
   test("prints the heading, a blank line and the topic's text, and exits 0", async () => {
-    const result = await call(houseOf([tour()]), { argv: ["help", "tour", "doors"] });
+    const result = await call(houseOf([tour()], LABELS), { argv: ["help", "tour", "doors"] });
     expect(result.code).toBe(0);
     expect(result.err).toStrictEqual([]);
     expect(textOf(result.out)).toBe(
@@ -159,9 +164,10 @@ describe("the topic call", () => {
   });
 
   test("prints a topic of a command in a group, named by its full words", async () => {
-    const program = houseOf([
-      defineGroup({ name: "rooms", summary: "The rooms", commands: [tour()] }),
-    ]);
+    const program = houseOf(
+      [defineGroup({ name: "rooms", summary: "The rooms", commands: [tour()] })],
+      LABELS,
+    );
     const result = await call(program, { argv: ["help", "rooms", "tour", "keys"] });
     expect(result.code).toBe(0);
     expect(textOf(result.out)).toBe(
@@ -172,7 +178,7 @@ describe("the topic call", () => {
 
 describe("a call that names no topic of the command", () => {
   test("refuses an unknown topic with the refused code, listing the topics", async () => {
-    const result = await call(houseOf([tour()]), { argv: ["help", "tour", "door"] });
+    const result = await call(houseOf([tour()], LABELS), { argv: ["help", "tour", "door"] });
     expect(result.code).toBe(64);
     expect(result.out).toStrictEqual([]);
     expect(textOf(result.err)).toBe(
@@ -181,13 +187,15 @@ describe("a call that names no topic of the command", () => {
   });
 
   test("refuses a topic of a command that declares none", async () => {
-    const result = await call(houseOf([sweep]), { argv: ["help", "sweep", "doors"] });
+    const result = await call(houseOf([sweep], LABELS), { argv: ["help", "sweep", "doors"] });
     expect(result.code).toBe(64);
     expect(textOf(result.err)).toContain("error: house sweep has no topics\n");
   });
 
   test("refuses an unknown topic under --json as one refused line", async () => {
-    const result = await call(houseOf([tour()]), { argv: ["help", "tour", "door", "--json"] });
+    const result = await call(houseOf([tour()], LABELS), {
+      argv: ["help", "tour", "door", "--json"],
+    });
     expect(result.code).toBe(64);
     const lines = textOf(result.err).trim().split("\n");
     expect(lines).toHaveLength(1);
@@ -202,7 +210,7 @@ describe("a call that names no topic of the command", () => {
   });
 
   test("leaves the command's own --help as it is when a word follows the command", async () => {
-    const result = await call(houseOf([tour()]), { argv: ["tour", "doors", "--help"] });
+    const result = await call(houseOf([tour()], LABELS), { argv: ["tour", "doors", "--help"] });
     expect(result.code).toBe(0);
     expect(textOf(result.out)).toContain("Topics (house help tour <topic>):");
   });
@@ -210,14 +218,14 @@ describe("a call that names no topic of the command", () => {
 
 describe("the usage spec", () => {
   test("writes the help then every topic in full, each under a heading of its name, as the command's long help", () => {
-    const spec = usageSpec(houseOf([tour()]));
+    const spec = usageSpec(houseOf([tour()], LABELS));
     expect(spec).toContain(
       `cmd tour help="Walk the house" long_help="Walks every room once.\\n\\n### doors\\n\\nEvery door is opened in order.\\n\\nA locked door stops the tour.\\n\\n### keys\\n\\nKeys are read from the key ring."`,
     );
   });
 
   test("writes the labelled exit codes as exit_code nodes, last in the block, not in long_help", () => {
-    const spec = usageSpec(houseOf([tour(), sweep], { exitLabels: LABELS }));
+    const spec = usageSpec(houseOf([tour(), sweep], LABELS));
     expect(spec).toContain(
       '    exit_code 0 "success"\n    exit_code 4 "gate failure"\n    exit_code 13 "awaiting review"\n}',
     );
@@ -227,7 +235,10 @@ describe("the usage spec", () => {
 
   test("writes a help tree whose commands offer their topic names, following the group path", () => {
     const spec = usageSpec(
-      houseOf([sweep, defineGroup({ name: "rooms", summary: "The rooms", commands: [tour()] })]),
+      houseOf(
+        [sweep, defineGroup({ name: "rooms", summary: "The rooms", commands: [tour()] })],
+        LABELS,
+      ),
     );
     expect(
       spec.endsWith(
@@ -248,6 +259,6 @@ describe("the usage spec", () => {
   });
 
   test("writes no help tree when no command declares a topic", () => {
-    expect(usageSpec(houseOf([sweep, tour([])]))).not.toContain("cmd help");
+    expect(usageSpec(houseOf([sweep, tour([])], LABELS))).not.toContain("cmd help");
   });
 });
