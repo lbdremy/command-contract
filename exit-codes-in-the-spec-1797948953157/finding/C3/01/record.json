@@ -2,7 +2,7 @@
   "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
   "kind": "finding-fate",
   "runId": "exit-codes-in-the-spec-1797948953157",
-  "finding": "C14",
+  "finding": "C3",
   "fate": "dismissed",
   "verdict": {
     "kind": "decided",
@@ -11,15 +11,15 @@
       "fix",
       "defer"
     ],
-    "why": "The review records what the phase delivered as planned; it asks for no change.",
-    "advocate": "The handoff notes that `oxfmt` was run by phax's format step and not by hand.",
+    "why": "The plan named the wrong case: the header check it describes is in usage.root-header, which is the one amended.",
+    "advocate": "The plan named `usage.from-definitions` for the header amendment. The handoff says that check lives in `usage.root-header`, and it explains why. The handoff lists no deviation for this.",
     "principles": [],
     "reversibility": "cheap",
     "by": {
       "kind": "operator",
       "name": "Rémy Loubradou"
     },
-    "at": "2026-12-22T15:15:51.220Z",
+    "at": "2026-12-22T15:16:10.920Z",
     "revised": []
   }
 }
