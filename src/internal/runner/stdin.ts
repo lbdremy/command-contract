@@ -1,7 +1,8 @@
-import { Effect, absurd } from "effect";
+import { Effect } from "effect";
 import type * as Schema from "effect/Schema";
 import * as SchemaAST from "effect/SchemaAST";
 import type { Io, Source, StdinDocument } from "../../contracts/command.ts";
+import { assertNever } from "../assert-never.ts";
 import { END_OF_OPTIONS, isOption } from "./undeclared.ts";
 
 /** How a call asks for the document of a stdin read bound to a flag. */
@@ -204,7 +205,7 @@ export function readDocument(
       );
     }
     default: {
-      return absurd(reading);
+      return assertNever(reading);
     }
   }
 }

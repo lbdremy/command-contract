@@ -13,7 +13,7 @@ runner on commander (`./commander`) and the conformance suite (`./conformance`).
 ## Layout
 
 The package follows the library standard, `@steme-dev/standard-library`, which `standard/` extends
-by one import: commander, in the adapters, where the runner drives it. `steme.package.json` binds
+by one import: commander, in the adapters, where the runner drives it. `steme.unit.json` binds
 the standard's scopes to the tree:
 
 | Scope     | Where                                                                    | What                                                                                            |
