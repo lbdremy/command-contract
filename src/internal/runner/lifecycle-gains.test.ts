@@ -16,6 +16,7 @@ import {
   usageSpec,
 } from "../../index.ts";
 import type { Command, Group, StdinDocument } from "../../index.ts";
+import { labelsOf } from "./testing/labels.ts";
 import { call } from "./testing/memory-io.ts";
 
 const programOf = (...entries: readonly (Command | Group)[]) =>
@@ -24,6 +25,7 @@ const programOf = (...entries: readonly (Command | Group)[]) =>
     version: "1.0.0",
     exits: { refused: 64, defect: 70 },
     refusalHint: "Run `prog --help` for usage.",
+    exitLabels: labelsOf(entries),
     commands: entries,
   });
 

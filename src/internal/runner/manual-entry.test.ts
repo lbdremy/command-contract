@@ -43,7 +43,7 @@ function build(options: BuildOptions): Command {
 function siteOf(options: {
   readonly command?: BuildOptions;
   readonly group?: GroupOptions;
-  readonly exitLabels?: Readonly<Record<number, string>> | undefined;
+  readonly exitLabels: Readonly<Record<number, string>>;
   readonly usage?: ProgramUsage;
 }): Program<never> {
   const command = build(options.command ?? {});
@@ -63,7 +63,7 @@ function siteOf(options: {
     version: "1.0.0",
     helpCommand: true,
     exits: { refused: 64, defect: 70 },
-    ...(options.exitLabels === undefined ? {} : { exitLabels: options.exitLabels }),
+    exitLabels: options.exitLabels,
     ...(options.usage === undefined ? {} : { usage: options.usage }),
     commands,
   });
@@ -79,7 +79,7 @@ function header(spec: string, name: string): string | undefined {
 
 describe("a command's manual entry in the usage spec", () => {
   test("is written as help_md after long_help", async () => {
-    const program = siteOf({ command: { manual: COMMAND_MANUAL } });
+    const program = siteOf({ command: { manual: COMMAND_MANUAL }, exitLabels: LABELS });
     const result = await call(program, { argv: ["--usage-spec"] });
     expect(result.code).toBe(0);
     expect(result.err).toStrictEqual([]);
@@ -91,19 +91,15 @@ describe("a command's manual entry in the usage spec", () => {
   test.each([
     {
       what: "the topics, the exit codes being nodes",
+      topics: LINKS,
+      tail: String.raw`\n\n### links\n\nEvery link is followed.`,
+    },
+    { what: "nothing, with labels", topics: [], tail: "" },
+  ])("is followed by $what, as long_help writes them", ({ topics, tail }) => {
+    const program = siteOf({
+      command: { manual: "Writes the site.", topics },
       exitLabels: LABELS,
-      topics: LINKS,
-      tail: String.raw`\n\n### links\n\nEvery link is followed.`,
-    },
-    {
-      what: "the topics alone",
-      exitLabels: undefined,
-      topics: LINKS,
-      tail: String.raw`\n\n### links\n\nEvery link is followed.`,
-    },
-    { what: "nothing, with labels", exitLabels: LABELS, topics: [], tail: "" },
-  ])("is followed by $what, as long_help writes them", ({ exitLabels, topics, tail }) => {
-    const program = siteOf({ command: { manual: "Writes the site.", topics }, exitLabels });
+    });
     expect(header(usageSpec(program), "build")).toBe(
       `cmd build help="Build the site" long_help="Builds every page.${tail}" help_md="Writes the site.${tail}" {`,
     );
@@ -112,14 +108,17 @@ describe("a command's manual entry in the usage spec", () => {
 
 describe("a group's manual entry in the usage spec", () => {
   test("is written as help_md after long_help, before subcommand_required", () => {
-    const program = siteOf({ group: { manual: GROUP_MANUAL, help: "All about it." } });
+    const program = siteOf({
+      group: { manual: GROUP_MANUAL, help: "All about it." },
+      exitLabels: LABELS,
+    });
     expect(header(usageSpec(program), "site")).toBe(
       'cmd site help="Work with the site" long_help="All about it." help_md="The site commands." subcommand_required=#true {',
     );
   });
 
   test("is written after help when the group has no help", () => {
-    const program = siteOf({ group: { manual: GROUP_MANUAL } });
+    const program = siteOf({ group: { manual: GROUP_MANUAL }, exitLabels: LABELS });
     expect(header(usageSpec(program), "site")).toBe(
       'cmd site help="Work with the site" help_md="The site commands." subcommand_required=#true {',
     );
@@ -128,6 +127,7 @@ describe("a group's manual entry in the usage spec", () => {
   test("ends the header of a plain group", () => {
     const program = siteOf({
       group: { manual: GROUP_MANUAL },
+      exitLabels: LABELS,
       usage: { flag: "usage", groups: "plain" },
     });
     expect(header(usageSpec(program), "site")).toBe(

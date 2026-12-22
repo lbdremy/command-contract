@@ -188,6 +188,7 @@ export function argvProgram(): Program<never> {
         ? { text: "prop guarded is not allowed here", exit: ARGV_GUARD_EXIT }
         : undefined,
     exits: { refused: REFUSED, defect: DEFECT },
+    exitLabels: { 0: "success", 1: "bad", 2: "warned", [GONE_EXIT]: "gone" },
     usage: { flag: "usage", format: "usage-format" },
     options: reject(Schema.Struct({ trace: Switch, profile: Schema.optionalKey(Str) })),
     refusalHint: "Run `prop --help` for usage.",

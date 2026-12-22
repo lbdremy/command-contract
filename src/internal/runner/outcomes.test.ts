@@ -340,6 +340,7 @@ describe("a command declaring a program option", () => {
       name: "todos",
       version: "1.0.0",
       exits: { refused: 2, defect: 70 },
+      exitLabels: { 0: "done" },
       options: reject(Schema.Struct({ verbose: Schema.optionalKey(Schema.Boolean) })),
       commands: [loud],
     });
@@ -356,6 +357,7 @@ describe("a command declaring a program option", () => {
       name: "todos",
       version: "1.0.0",
       exits: { refused: 2, defect: 70 },
+      exitLabels: { 0: "done" },
       options: reject(Schema.Struct({ json: Schema.optionalKey(Schema.Boolean) })),
       commands: [],
     });

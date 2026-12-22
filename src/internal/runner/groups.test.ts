@@ -3,6 +3,7 @@ import * as Schema from "effect/Schema";
 import { describe, expect, test, vi } from "vitest";
 import { defineCommand, defineGroup, defineProgram, reject, strip } from "../../index.ts";
 import type { Command, Group } from "../../index.ts";
+import { labelsOf } from "./testing/labels.ts";
 import { call } from "./testing/memory-io.ts";
 
 class NoDebt extends Data.TaggedError("NoDebt")<{ readonly id: string }> {}
@@ -58,6 +59,7 @@ const programOf = (...entries: readonly (Command | Group)[]) =>
     name: "app",
     version: "1.0.0",
     exits: { refused: 3, defect: 70 },
+    exitLabels: labelsOf(entries),
     commands: entries,
   });
 
@@ -257,6 +259,7 @@ describe("a command group", () => {
       name: "app",
       version: "1.0.0",
       exits: { refused: 3, defect: 70 },
+      exitLabels: { 0: "listed" },
       commands: [debt.list],
     });
     expect(plain.commands).toStrictEqual([debt.list]);

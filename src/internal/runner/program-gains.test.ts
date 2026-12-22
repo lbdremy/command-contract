@@ -55,6 +55,7 @@ function makeProgram(guard?: (call: GuardedCall) => GuardRefusal | undefined) {
     helpCommand: true,
     ...(guard === undefined ? {} : { guard }),
     exits: { refused: 64, defect: 70 },
+    exitLabels: { 0: "done" },
     usage: {
       flag: "usage",
       format: "usage-format",

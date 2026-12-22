@@ -421,6 +421,7 @@ function traced() {
     name: "todos",
     version: "1.0.0",
     exits: { refused: 2, defect: 70 },
+    exitLabels: { 0: "shown" },
     options: reject(
       Schema.Struct({
         verbose: Schema.optionalKey(Schema.Boolean),

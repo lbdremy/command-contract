@@ -5,6 +5,7 @@ import { Data } from "effect";
 import * as Schema from "effect/Schema";
 import type { Effect } from "effect";
 import type {
+  CodesOf,
   Command,
   CommandDef,
   Document,
@@ -21,6 +22,7 @@ import type {
   ProgramExits,
   ProgramUsage,
   Services,
+  Shown,
   Source,
   StructContract,
   Tagged,
@@ -123,18 +125,50 @@ export function strip<
 /** `defineCommand` for commands whose run reads
  *  the program's preflight value as a `P` (`RunContext.preflight`). Curried, so that `P` is fixed
  *  once and everything else is still inferred from the definition. Reached as
- *  `defineCommand.expecting<P>()`, so that the library's names stay its own. */
+ *  `defineCommand.expecting<P>()`, so that the library's names stay its own.
+ *
+ *  The command's codes are its definition's
+ *  alone (`NoInfer`): a command written inline among a program's commands would otherwise take
+ *  them from the place it stands in, any code. */
 function expecting<P>(): <
   const I extends Inputs,
   A,
   E extends Tagged = never,
   O extends Source<Schema.Top> | undefined = undefined,
   R = never,
+  XS extends Readonly<Record<string, ExitCode>> = Readonly<Record<string, ExitCode>>,
+  XV extends ExitCode = never,
 >(
-  definition: CommandDef<I, A, E, O, R, P> & OutputRequired<O, A>,
-) => Command<R, P> {
+  definition: CommandDef<I, A, E, O, R, P> &
+    CodesDeclared<O, A, XS, XV> &
+    ExitsNamed<E, XS> &
+    OutputRequired<O, A>,
+) => Command<R, P, NoInfer<XS[keyof XS] | XV>> {
   return (definition) => definition;
 }
+
+/** A definition's codes as written, so that
+ *  `defineCommand` infers them as literals: `XS`, `exits` itself, whose values are the codes, and
+ *  `XV`, the keys of `verdicts`. `CommandDef` asks `exits` for every error, `ExitsNamed` for no
+ *  other. */
+interface CodesDeclared<O, A, XS extends Readonly<Record<string, ExitCode>>, XV extends ExitCode> {
+  readonly exits: { readonly [K in keyof XS]: XS[K] };
+  readonly verdicts?: Readonly<Record<XV, (value: Shown<O, A>) => boolean>>;
+}
+
+/** What `exits` may not hold, when run fails
+ *  with some error: a key that names none of them. `CodesDeclared`'s `exits` knows every key it is
+ *  given, so the refusal is a key asked for, which names the stray tags. A run that fails with
+ *  nothing is held to no key, as `CommandDef`'s empty `exits` holds it to none. */
+type ExitsNamed<E extends Tagged, XS> = [E] extends [never]
+  ? unknown
+  : [Exclude<keyof XS, E["_tag"]>] extends [never]
+    ? unknown
+    : {
+        readonly exits: {
+          readonly "a key of exits names no error its run fails with": Exclude<keyof XS, E["_tag"]>;
+        };
+      };
 
 /** A command, as written: its input, output, codes, run and views.
  *
@@ -166,8 +200,12 @@ export const defineCommand = Object.assign(expecting<unknown>(), { expecting });
  *  that names its replacement, which the runner refuses the word with.
  *
  *  The group expects of the program's preflight
- *  what all its commands expect together (`Expected`). */
-export function defineGroup<const C extends readonly (Command<any> | Group<any>)[]>(group: {
+ *  what all its commands expect together (`Expected`), and declares the codes they declare
+ *  together (`CodesOf`): an entry is taken with any codes, so that each stands among the group's,
+ *  which `CodesOf` reads from the entries as given. */
+export function defineGroup<
+  const C extends readonly (Command<any, any, any> | Group<any, any, any>)[],
+>(group: {
   readonly name: string;
   readonly summary: string;
   readonly help?: string;
@@ -175,7 +213,7 @@ export function defineGroup<const C extends readonly (Command<any> | Group<any>)
   readonly examples?: readonly string[];
   readonly retired?: Readonly<Record<string, string>>;
   readonly commands: C;
-}): Group<Services<C[number]>, Expected<C[number]>> {
+}): Group<Services<C[number]>, Expected<C[number]>, CodesOf<C[number]>> {
   return group;
 }
 
@@ -292,8 +330,10 @@ interface ProgramDeclared<
   /** Gain (the program's notice): one stderr text once the program's preflight holds. */
   readonly notice?: (call: GuardedCall & { readonly env: VariablesOf<S> }) => string | undefined;
   readonly exits: ProgramExits;
-  /** A short label per exit code. */
-  readonly exitLabels?: Readonly<Record<number, string>>;
+  /** A short label for 0 and for every code its commands declare, each asked by the types; a code
+   *  no command declares may be labelled too. */
+  readonly exitLabels: Readonly<Record<0 | CodesOf<C[number]>, string>> &
+    Readonly<Record<number, string>>;
   readonly commands: C;
   readonly usage?: ProgramUsage;
   readonly options?: Source<StructContract>;

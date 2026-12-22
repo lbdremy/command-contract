@@ -137,12 +137,13 @@ const faulty: readonly (readonly [string, Runner, ReadonlyArray<string>])[] = [
     ["env.reject.whole-environment", "env.program-refused"],
   ],
   ["run on a refused call", { run: runOnRefusedCall }, ["env.reject.whole-environment"]],
-  // The gain case `exits.verdict-collides` and the case `usage.manual-entry-empty` check the
-  // defect code too, so the suite catches this fault three times where the library's caught it once.
+  // The gain case `exits.verdict-collides` and the cases `usage.manual-entry-empty` and
+  // `exits.labels-required` check the defect code too, so the suite catches this fault four times
+  // where the library's caught it once.
   [
     "1 for a defect",
     { run: oneForDefect },
-    ["defect.code", "usage.manual-entry-empty", "exits.verdict-collides"],
+    ["defect.code", "usage.manual-entry-empty", "exits.labels-required", "exits.verdict-collides"],
   ],
   ["-- ignored", { run: ignoresDoubleDash }, ["args.after-double-dash"]],
   ["an attached value detached", { run: detachesValue }, ["flags.attached-dash-value"]],

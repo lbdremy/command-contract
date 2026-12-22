@@ -1312,13 +1312,14 @@ function textsMisdeclared<R>(program: Program<R>): string | undefined {
   return undefined;
 }
 
-/** The first command, in program order, that declares a code the program's labels do not name,
- *  when the program labels codes. */
-function exitLabelMissing<R>(program: Program<R>): string | undefined {
-  const labels = program.exitLabels;
-  if (labels === undefined) {
-    return undefined;
-  }
+/** The first command, in program order, that declares a code the program's labels do not name. A
+ *  program past the types without labels labels none, so its first command's 0 is named. */
+function exitLabelMissing<R>(
+  program: Pick<Program<R>, "commands"> & {
+    readonly exitLabels?: Readonly<Record<number, string>>;
+  },
+): string | undefined {
+  const labels = program.exitLabels ?? {};
   for (const command of program.commands) {
     const code = declaredCodes(command).find((each) => labels[each] === undefined);
     if (code !== undefined) {
