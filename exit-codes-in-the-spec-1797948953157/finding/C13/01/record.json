@@ -2,7 +2,7 @@
   "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
   "kind": "finding-fate",
   "runId": "exit-codes-in-the-spec-1797948953157",
-  "finding": "C12",
+  "finding": "C13",
   "fate": "dismissed",
   "verdict": {
     "kind": "decided",
@@ -12,7 +12,7 @@
       "defer"
     ],
     "why": "The review records what the phase delivered as planned; it asks for no change.",
-    "advocate": "Only `README.md` and `docs/roadmap.md` changed under the phase. `examples/greet.ts` stayed untouched, which the plan allows.",
+    "advocate": "The commit subject matches the plan.",
     "principles": [],
     "reversibility": "cheap",
     "by": {
