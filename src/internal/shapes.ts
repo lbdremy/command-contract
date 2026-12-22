@@ -136,8 +136,9 @@ export function declaredCodes(command: Command<unknown>): readonly ExitCode[] {
   return [...new Set(codes)].toSorted((a, b) => a - b);
 }
 
-/** The command's codes with the program's labels; none when the program labels no code. The help
- *  and the usage spec's long help both read it. */
+/** The command's codes with the program's labels, which the help's `Exit codes:` block and the
+ *  usage spec's `exit_code` nodes both read. Undefined for a program past the types that holds no
+ *  labels, which the runner stops before it answers. */
 export function exitCodesOf(
   program: { readonly exitLabels?: Readonly<Record<number, string>> },
   command: Command<unknown>,
