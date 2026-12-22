@@ -1,0 +1,17 @@
+{
+  "$schema": "https://docs.phax.run/schemas/phase-status/0.33.0.json",
+  "phaseId": "phase-02",
+  "phaseIndex": 1,
+  "state": "committed",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "createdAt": "2026-12-22T14:44:52.305Z",
+  "updatedAt": "2026-12-22T15:10:15.673Z",
+  "branchName": "phax/exit-codes-in-the-spec--phase-02",
+  "base": "d8ab566bb4d6d2d8b773ffc5c02c227f5ad2cdb0",
+  "worktreePath": "/Volumes/Work/.phax/worktrees/command-contract.exit-codes-in-the-spec/phase-02",
+  "claudeSessionId": "baa823fd-cf56-462e-9912-1fb1913f8425",
+  "commitHash": "d41abae219d5d220640ded8e5310bf4b4ff122fd",
+  "mode": "headless",
+  "stop": null
+}
