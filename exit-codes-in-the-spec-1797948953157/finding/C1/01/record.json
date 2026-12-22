@@ -1,0 +1,25 @@
+{
+  "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
+  "kind": "finding-fate",
+  "runId": "exit-codes-in-the-spec-1797948953157",
+  "finding": "C1",
+  "fate": "dismissed",
+  "verdict": {
+    "kind": "decided",
+    "chosen": "dismiss",
+    "abandoned": [
+      "fix",
+      "defer"
+    ],
+    "why": "The review records what the phase delivered as planned; it asks for no change.",
+    "advocate": "`exitCodeNodes` and `exitsNodes` in `usage.ts` write the command and root `exit_code` nodes. `tailOf` no longer carries the Exit codes list, and `after_long_help` is gone from the root. The `exitCodeCases` array and the new case `usage.command-exit-codes` are present.",
+    "principles": [],
+    "reversibility": "cheap",
+    "by": {
+      "kind": "operator",
+      "name": "Rémy Loubradou"
+    },
+    "at": "2026-12-22T15:15:51.220Z",
+    "revised": []
+  }
+}
