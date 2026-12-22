@@ -1,0 +1,49 @@
+diff --git a/README.md b/README.md
+index 4ad6aa0..c68e0fa 100644
+--- a/README.md
++++ b/README.md
+@@ -44,6 +44,7 @@ const program = defineProgram({
+   name: "hello",
+   version: "1.0.0",
+   exits: { refused: 2, defect: 70 },
++  exitLabels: { 0: "greeted", 3: "no one by that name" },
+   commands: [greet],
+ });
+ 
+@@ -66,6 +67,9 @@ error: unknown option '--lound'
+ (Did you mean --loud?)
+ ```
+ 
++A program labels 0 and every code its commands declare, and the type checker refuses a program
++that does not.
++
+ Every command answers `--help`, `--json` (its output on stdout, its messages as JSON lines on
+ stderr) and `--json-schema` (its contracts as JSON Schema, and nothing run). The program prints
+ its [usage](https://usage.jdx.dev) spec with `--usage-spec`, from which shell completions and a
+@@ -96,9 +100,10 @@ site --usage-spec > site.usage.kdl
+ usage generate md -f site.usage.kdl --out-file docs/reference.md
+ ```
+ 
+-The reference opens `site build` with the manual entry, followed by its exit codes when the
+-program labels them (`exitLabels`), then by its topics.
+-`site build --help` prints the help.
++The reference opens `site build` with the manual entry, then its topics. The codes the program
++labels in `exitLabels` appear as the entry's Exit Status table, after the program's own `refused`
++and `defect` codes, which usage lists first. `site build --help` still ends with its `Exit codes:`
++block.
+ 
+ ## Three entries
+ 
+diff --git a/docs/roadmap.md b/docs/roadmap.md
+index 8e96e4d..b8cd9a4 100644
+--- a/docs/roadmap.md
++++ b/docs/roadmap.md
+@@ -24,7 +24,7 @@ The rules of the queue:
+ 
+ - [x] **`manual-entry`** (2026-12-14) — `docs/briefs/manual-entry.md`, spec. A command declares its manual entry, written by
+       hand, and the usage spec writes it as `help_md`.
+-- [ ] **`exit-codes-in-the-spec`** — `docs/briefs/exit-codes-in-the-spec.md`, spec. A command's exit codes as usage
++- [x] **`exit-codes-in-the-spec`** (2026-12-22) — `docs/briefs/exit-codes-in-the-spec.md`, spec. A command's exit codes as usage
+       `exit_code` nodes, rendered as the entry's Exit Status table. It may share `manual-entry`'s spec.
+ 
+ ## Then — published

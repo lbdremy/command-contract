@@ -5,10 +5,10 @@
   "sandboxEnabled": true,
   "filesystem": {
     "allowRead": [
-      "/Volumes/Work/.phax/worktrees/command-contract.exit-codes-in-the-spec/phase-02"
+      "/Volumes/Work/.phax/worktrees/command-contract.exit-codes-in-the-spec/phase-03"
     ],
     "allowWrite": [
-      "/Volumes/Work/.phax/worktrees/command-contract.exit-codes-in-the-spec/phase-02"
+      "/Volumes/Work/.phax/worktrees/command-contract.exit-codes-in-the-spec/phase-03"
     ]
   },
   "network": {
