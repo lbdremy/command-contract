@@ -1418,6 +1418,12 @@ const linesOf = (spec: string): readonly string[] => spec.split("\n");
 const firstCommand = (spec: string): number =>
   linesOf(spec).findIndex((each) => each.startsWith("cmd "));
 
+/** The program's own exits as the usage spec's root says them, word for word. */
+const ROOT_EXITS: readonly string[] = [
+  `exit_code ${REFUSED} "refused: an unknown command, an undeclared argument or option, an input that does not decode"`,
+  `exit_code ${DEFECT} "defect: what no command declared, a bug"`,
+];
+
 const gainCases: readonly Case[] = [
   {
     // Gain: groups holding groups. A group called alone, at any depth, writes its help on stderr
@@ -1921,8 +1927,7 @@ const gainCases: readonly Case[] = [
       at !== -1 && at < firstCommand(spec)
         ? undefined
         : `the root should say its exits before its commands, got ${show(spec)}`,
-      has(lines[at] ?? "", `exit_code ${REFUSED} "refused: `),
-      has(lines[at + 1] ?? "", `exit_code ${DEFECT} "defect: `),
+      is("the root's exit codes", ROOT_EXITS, lines.slice(at, at + 2)),
       lines.some((each) => each.startsWith("after_long_help"))
         ? `the root should write no after_long_help, got ${show(spec)}`
         : undefined,
@@ -3204,8 +3209,7 @@ const programGainCases: readonly Case[] = [
             ],
             head.slice(0, 6),
           ),
-          has(head[6] ?? "", `exit_code ${REFUSED} "refused: `),
-          has(head[7] ?? "", `exit_code ${DEFECT} "defect: `),
+          is("the root's exit codes", ROOT_EXITS, head.slice(6)),
           has(declared.out, 'flag --usage help="Print the usage spec"\n'),
           has(
             declared.out,
