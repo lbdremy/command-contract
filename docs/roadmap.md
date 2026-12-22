@@ -24,7 +24,7 @@ The rules of the queue:
 
 - [x] **`manual-entry`** (2026-12-14) — `docs/briefs/manual-entry.md`, spec. A command declares its manual entry, written by
       hand, and the usage spec writes it as `help_md`.
-- [ ] **`exit-codes-in-the-spec`** — `docs/briefs/exit-codes-in-the-spec.md`, spec. A command's exit codes as usage
+- [x] **`exit-codes-in-the-spec`** (2026-12-22) — `docs/briefs/exit-codes-in-the-spec.md`, spec. A command's exit codes as usage
       `exit_code` nodes, rendered as the entry's Exit Status table. It may share `manual-entry`'s spec.
 
 ## Then — published
