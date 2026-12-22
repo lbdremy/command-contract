@@ -2,7 +2,7 @@
   "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
   "kind": "finding-fate",
   "runId": "exit-codes-in-the-spec-1797948953157",
-  "finding": "C6",
+  "finding": "C8",
   "fate": "dismissed",
   "verdict": {
     "kind": "decided",
@@ -12,7 +12,7 @@
       "defer"
     ],
     "why": "The review records what the phase delivered as planned; it asks for no change.",
-    "advocate": "The type parameter `X`, `CodesOf`, the required `Program.exitLabels` and the runner stop are delivered. The case `exits.labels-required` and the `expectTypeOf` tests in `define.test.ts` are present. The label helpers `labelsOf` and the one in `cases.ts` are present.",
+    "advocate": "`faulty-runners.test.ts` and `testing/labels.ts` were touched. Both are optional files.",
     "principles": [],
     "reversibility": "cheap",
     "by": {
