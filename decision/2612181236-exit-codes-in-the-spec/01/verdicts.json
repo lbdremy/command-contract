@@ -1,0 +1,1 @@
+{"$schema":"https://docs.phax.run/schemas/decide-verdicts/0.28.0.json","artifact":"docs/plans/2612181236-exit-codes-in-the-spec-plan.md","verdicts":[{"question":"q-type-tests","chosen":"expect-type-of","note":"The recommendation: the type check judges defineProgram's own parameter on every phase, with no added tool; the diagnostic's wording is TypeScript's."}]}
