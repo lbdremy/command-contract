@@ -202,8 +202,8 @@ export interface CommandDef<
   readonly help?: string;
   /** The command's manual entry in the reference: a Markdown text written by hand, distinct from
    *  its summary and its help. The usage spec writes it as the command's `cmd` node's `help_md`,
-   *  after `long_help`, followed by the command's `Exit codes:` list and its topics as `long_help`
-   *  writes them. The terminal never shows it: not `-h`, `--help`, the help command or the topics,
+   *  after `long_help`, followed by the command's topics as `long_help` writes them. The command's
+   *  exit codes are `exit_code` nodes of its block, not part of `help_md`. The terminal never shows it: not `-h`, `--help`, the help command or the topics,
    *  and it is in neither the spec's `help` nor its `long_help`. An empty or whitespace-only manual
    *  entry stops the program. */
   readonly manual?: string;
@@ -463,7 +463,8 @@ export interface Program<R, P = any> {
   /** A short label per exit code. When declared, a command's help ends its options with an `Exit
    *  codes:` block listing 0 and every code the command declares (its `exits` and `verdicts`), each
    *  with its label; a code without a label stops the program. Without it, no command's help lists
-   *  its codes. */
+   *  its codes. The usage spec writes the same codes as `exit_code <code> "<label>"` nodes, the
+   *  last children of the command's block, never in `long_help` or `help_md`. */
   readonly exitLabels?: Readonly<Record<number, string>>;
   /** Every command, in the order declared; a command of a group carries its `group`. */
   readonly commands: readonly Command<R, P>[];

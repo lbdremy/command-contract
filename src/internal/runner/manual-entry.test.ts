@@ -90,16 +90,10 @@ describe("a command's manual entry in the usage spec", () => {
 
   test.each([
     {
-      what: "the Exit codes list and the topics",
+      what: "the topics, the exit codes being nodes",
       exitLabels: LABELS,
       topics: LINKS,
-      tail: "\\n\\nExit codes:\\n\\n- `0` success\\n\\n### links\\n\\nEvery link is followed.",
-    },
-    {
-      what: "the Exit codes list alone",
-      exitLabels: LABELS,
-      topics: [],
-      tail: "\\n\\nExit codes:\\n\\n- `0` success",
+      tail: String.raw`\n\n### links\n\nEvery link is followed.`,
     },
     {
       what: "the topics alone",
@@ -107,6 +101,7 @@ describe("a command's manual entry in the usage spec", () => {
       topics: LINKS,
       tail: String.raw`\n\n### links\n\nEvery link is followed.`,
     },
+    { what: "nothing, with labels", exitLabels: LABELS, topics: [], tail: "" },
   ])("is followed by $what, as long_help writes them", ({ exitLabels, topics, tail }) => {
     const program = siteOf({ command: { manual: "Writes the site.", topics }, exitLabels });
     expect(header(usageSpec(program), "build")).toBe(

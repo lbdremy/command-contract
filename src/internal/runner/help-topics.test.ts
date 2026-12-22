@@ -216,15 +216,13 @@ describe("the usage spec", () => {
     );
   });
 
-  test("writes the help, then the labelled exit codes, then the topics as the command's long help", () => {
+  test("writes the labelled exit codes as exit_code nodes, last in the block, not in long_help", () => {
     const spec = usageSpec(houseOf([tour(), sweep], { exitLabels: LABELS }));
     expect(spec).toContain(
-      `cmd tour help="Walk the house" long_help="Walks every room once.\\n\\nExit codes:\\n\\n- \`0\` success\\n- \`4\` gate failure\\n- \`13\` awaiting review\\n\\n### doors\\n\\nEvery door is opened in order.\\n\\nA locked door stops the tour.\\n\\n### keys\\n\\nKeys are read from the key ring."`,
+      '    exit_code 0 "success"\n    exit_code 4 "gate failure"\n    exit_code 13 "awaiting review"\n}',
     );
-    // A command with no help of its own opens its long help with its summary.
-    expect(spec).toContain(
-      `cmd sweep help="Sweep the floors" long_help="Sweep the floors\\n\\nExit codes:\\n\\n- \`0\` success"`,
-    );
+    // A command with no help of its own and no topic has no long help.
+    expect(spec).toContain('cmd sweep help="Sweep the floors" {\n');
   });
 
   test("writes a help tree whose commands offer their topic names, following the group path", () => {
