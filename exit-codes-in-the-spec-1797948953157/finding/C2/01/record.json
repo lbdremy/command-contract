@@ -2,7 +2,7 @@
   "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
   "kind": "finding-fate",
   "runId": "exit-codes-in-the-spec-1797948953157",
-  "finding": "C1",
+  "finding": "C2",
   "fate": "dismissed",
   "verdict": {
     "kind": "decided",
@@ -12,7 +12,7 @@
       "defer"
     ],
     "why": "The review records what the phase delivered as planned; it asks for no change.",
-    "advocate": "`exitCodeNodes` and `exitsNodes` in `usage.ts` write the command and root `exit_code` nodes. `tailOf` no longer carries the Exit codes list, and `after_long_help` is gone from the root. The `exitCodeCases` array and the new case `usage.command-exit-codes` are present.",
+    "advocate": "`exit-codes.test.ts` is created. The `usage.test.ts` test reads the nodes through the real usage CLI. The help-topics and manual-entry tests are updated.",
     "principles": [],
     "reversibility": "cheap",
     "by": {
