@@ -2,7 +2,7 @@
   "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
   "kind": "finding-fate",
   "runId": "exit-codes-in-the-spec-1797948953157",
-  "finding": "C2",
+  "finding": "C4",
   "fate": "dismissed",
   "verdict": {
     "kind": "decided",
@@ -12,7 +12,7 @@
       "defer"
     ],
     "why": "The review records what the phase delivered as planned; it asks for no change.",
-    "advocate": "`exit-codes.test.ts` is created. The `usage.test.ts` test reads the nodes through the real usage CLI. The help-topics and manual-entry tests are updated.",
+    "advocate": "The commit subject `feat(usage): write exit codes as exit_code nodes` matches the plan.",
     "principles": [],
     "reversibility": "cheap",
     "by": {
