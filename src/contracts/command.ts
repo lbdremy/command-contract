@@ -206,9 +206,9 @@ export interface CommandDef<
   /** The command's manual entry in the reference: a Markdown text written by hand, distinct from
    *  its summary and its help. The usage spec writes it as the command's `cmd` node's `help_md`,
    *  after `long_help`, followed by the command's topics as `long_help` writes them. The command's
-   *  exit codes are `exit_code` nodes of its block, not part of `help_md`. The terminal never shows it: not `-h`, `--help`, the help command or the topics,
-   *  and it is in neither the spec's `help` nor its `long_help`. An empty or whitespace-only manual
-   *  entry stops the program. */
+   *  exit codes are `exit_code` nodes of its block, not part of `help_md`. The terminal never shows
+   *  it: not `-h`, `--help`, the help command or the topics, and it is in neither the spec's `help`
+   *  nor its `long_help`. An empty or whitespace-only manual entry stops the program. */
   readonly manual?: string;
   /** Command lines that show how it is called, one per entry: an `Examples:` block on `--help`
    *  and one `example` node each in the usage spec. */
