@@ -155,23 +155,15 @@ function argNodes(command: Command<unknown>, depth: number): string[] {
 const exampleNodes = (depth: number, examples: readonly string[] | undefined): readonly string[] =>
   (examples ?? []).flatMap((each) => node(depth, `example ${quoted(each)}`));
 
-/** The short help's `Exit codes:` block as Markdown, a list item per code, so the reference
- *  generated from the spec renders one line per code. */
-const exitCodesText = (codes: readonly LabelledExitCode[]): string =>
-  ["Exit codes:", "", ...codes.map(({ code, label }) => `- \`${code}\` ${label}`)].join("\n");
+/** One `exit_code <code> "<label>"` node per code, in the order given. */
+const exitCodeNodes = (depth: number, codes: readonly LabelledExitCode[]): readonly string[] =>
+  codes.flatMap(({ code, label }) => node(depth, `exit_code ${code} ${quoted(label)}`));
 
-/** What follows a command's help or manual entry in the usage spec: its `Exit codes:` block when
- *  the program labels its codes, then each topic in full under a Markdown heading of its name
- *  (`### <topic>`, below the command's own heading in the reference). */
-function tailOf(
-  command: Command<unknown>,
-  codes: readonly LabelledExitCode[] | undefined,
-): readonly string[] {
+/** What follows a command's help or manual entry in the usage spec: each topic in full under a
+ *  Markdown heading of its name (`### <topic>`, below the command's own heading in the reference). */
+function tailOf(command: Command<unknown>): readonly string[] {
   const topics: readonly Topic[] = command.topics ?? [];
-  return [
-    ...(codes === undefined || codes.length === 0 ? [] : [exitCodesText(codes)]),
-    ...topics.map((topic) => `### ${topic.name}\n\n${topic.text}`),
-  ];
+  return topics.map((topic) => `### ${topic.name}\n\n${topic.text}`);
 }
 
 /** A command's `long_help`: its short help (its help, or its summary when it has none), then its
@@ -203,7 +195,8 @@ function commandNode(command: Command<unknown>, depth: number, writing: Writing)
   // documentation only, so each is one `env "NAME" help="<description>"` node, with its field's
   // `defaultNote` as `default_note` when it declares one. A flag's variable stays the flag's `env`.
   const variables = unbackedVariables(command.input);
-  const tail = tailOf(command, exitCodesOf(writing, command));
+  const tail = tailOf(command);
+  const codes = exitCodesOf(writing, command);
   return [
     ...node(
       depth,
@@ -218,6 +211,7 @@ function commandNode(command: Command<unknown>, depth: number, writing: Writing)
         ...examples,
         ...flagNodes(command, depth + 1, writing.listsJsonSchema),
         ...argNodes(command, depth + 1),
+        ...exitCodeNodes(depth + 1, codes ?? []),
       ],
     ),
   ];
@@ -424,12 +418,11 @@ function programFlags(program: Program<unknown>, listsJsonSchema: boolean): read
   return lines;
 }
 
-/** The runner's two codes, said
- *  after the root's help. */
-const exitsNode = (program: Program<unknown>): string =>
-  `after_long_help ${quoted(
-    `Exit codes:\n  ${program.exits.refused}  refused: an unknown command, an undeclared argument or option, an input that does not decode\n  ${program.exits.defect}  defect: what no command declared, a bug`,
-  )}`;
+/** The runner's two codes, as two root `exit_code` nodes, after the root's `about`. */
+const exitsNodes = (program: Program<unknown>): readonly string[] => [
+  `exit_code ${program.exits.refused} ${quoted("refused: an unknown command, an undeclared argument or option, an input that does not decode")}`,
+  `exit_code ${program.exits.defect} ${quoted("defect: what no command declared, a bug")}`,
+];
 
 /** One root `config` node holding a prop per
  *  variable, read only from the environment (`scope="env"`), with its description and its default
@@ -456,7 +449,8 @@ function configNode(program: Program<unknown>): readonly string[] {
  *  options (`--json` and `--json-schema` on every one) and positionals by name; a group is a
  *  command that needs a subcommand and holds its commands. Written from the definitions alone.
  *
- *  The program's exits after its help, its usage flag, `--json-schema`
+ *  The program's `refused` and `defect` codes as two root `exit_code` nodes after its `about`, a
+ *  command's codes as its last `exit_code` children, the program's usage flag, `--json-schema`
  *  listed once at the root when the program says so, its options as global flags, the arguments'
  *  completers as `complete` nodes, groups nested in groups, the root's `license`,
  *  `min_usage_version` and `about` after its version, the usage flags' own help and default, and
@@ -477,7 +471,7 @@ export function usageSpec(program: Program<unknown>): string {
     ...(program.license === undefined ? [] : [`license ${quoted(program.license)}`]),
     ...(minUsageVersion === undefined ? [] : [`min_usage_version ${quoted(minUsageVersion)}`]),
     ...(program.summary === undefined ? [] : [`about ${quoted(program.summary)}`]),
-    exitsNode(program),
+    ...exitsNodes(program),
     ...configNode(program),
     ...programFlags(program, listsJsonSchema),
     ...completeNodes(program),

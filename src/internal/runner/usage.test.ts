@@ -101,6 +101,8 @@ const Flag = Schema.Struct({
   ),
 });
 type Flag = typeof Flag.Type;
+/** An `exit_code` node as usage 7.5.0 prints it: `exit_codes` of a command, and of the root. */
+const ExitCode = Schema.Struct({ code: Schema.Number, help: Schema.NullOr(Schema.String) });
 interface Cmd {
   readonly subcommands: Readonly<Record<string, Cmd>>;
   readonly args: readonly (typeof Argument.Type)[];
@@ -110,6 +112,7 @@ interface Cmd {
   readonly help_md?: string | null;
   readonly subcommand_required?: boolean | null;
   readonly examples: readonly { readonly code: string }[];
+  readonly exit_codes?: readonly (typeof ExitCode.Type)[];
 }
 const Cmd: Schema.Codec<Cmd> = Schema.Struct({
   subcommands: Schema.Record(
@@ -123,8 +126,13 @@ const Cmd: Schema.Codec<Cmd> = Schema.Struct({
   help_md: Schema.optionalKey(Schema.NullOr(Schema.String)),
   subcommand_required: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
   examples: Schema.Array(Schema.Struct({ code: Schema.String })),
+  exit_codes: Schema.optionalKey(Schema.Array(ExitCode)),
 });
-const Parsed = Schema.Struct({ cmd: Cmd, bin: Schema.String });
+const Parsed = Schema.Struct({
+  cmd: Cmd,
+  bin: Schema.String,
+  exit_codes: Schema.optionalKey(Schema.Array(ExitCode)),
+});
 
 /** A catalogue entry's input, as far as the tests read it. */
 const CatalogueEntry = Schema.Struct({
@@ -236,6 +244,34 @@ describe("the usage spec", () => {
     });
     const parsed = parsedByUsage(usageSpec(written));
     expect(parsed.cmd.subcommands["build"]?.help_md).toBe(manual);
+  });
+
+  test("gives a command's codes, and the root's refused and defect, as usage's exit_codes", () => {
+    const labelled = defineProgram({
+      name: "site",
+      version: "1.0.0",
+      exits: { refused: 2, defect: 70 },
+      exitLabels: { 0: "the site was built", 3: "a link is broken" },
+      commands: [
+        defineCommand({
+          name: "build",
+          summary: "Build the site",
+          input: {},
+          exits: { BrokenLink: 3 },
+          run: () => Effect.void,
+        }),
+      ],
+    });
+    const parsed = parsedByUsage(usageSpec(labelled));
+    expect(parsed.cmd.subcommands["build"]?.exit_codes).toStrictEqual([
+      { code: 0, help: "the site was built" },
+      { code: 3, help: "a link is broken" },
+    ]);
+    expect(parsed.exit_codes?.map((each) => each.code)).toStrictEqual([2, 70]);
+    expect(parsed.exit_codes?.map((each) => each.help?.split(":")[0])).toStrictEqual([
+      "refused",
+      "defect",
+    ]);
   });
 
   test("declares --json and --json-schema on every command, grouped or not", async () => {
@@ -376,8 +412,8 @@ describe("the usage spec of a program that names its usage flag", () => {
     expect(spec).toContain("flag --json-schema global=#true help=");
     expect(spec).toContain(`flag --verbose global=#true help="Say more"`);
     expect(spec).toContain(`complete "short-name" run="todos ls --complete" descriptions=#true`);
-    expect(spec).toContain("64  refused");
-    expect(spec).toContain("70  defect");
+    expect(spec).toContain('exit_code 64 "refused');
+    expect(spec).toContain('exit_code 70 "defect');
     expect(spec).not.toContain("--usage-spec");
     expect(spec.split("\n").filter((each) => each.includes("flag --json-schema"))).toHaveLength(1);
   });

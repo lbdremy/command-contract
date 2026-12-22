@@ -1884,18 +1884,21 @@ const gainCases: readonly Case[] = [
     );
   }),
   // Gain: the program's exits documented. The usage spec says the program's `refused` and
-  // `defect` codes at the root, before its commands.
+  // `defect` codes at the root as two `exit_code` nodes, `refused` then `defect`, before its
+  // commands, and no root `after_long_help`.
   contractOnly("usage.program-exits", () => {
     const spec = usageSpec(program(bare().command));
     const lines = linesOf(spec);
-    const at = lines.findIndex((each) => each.startsWith("after_long_help "));
-    const line = lines[at] ?? "";
+    const at = lines.findIndex((each) => each.startsWith("exit_code "));
     return verdict(
       at !== -1 && at < firstCommand(spec)
         ? undefined
         : `the root should say its exits before its commands, got ${show(spec)}`,
-      has(line, `${REFUSED}  refused`),
-      has(line, `${DEFECT}  defect`),
+      has(lines[at] ?? "", `exit_code ${REFUSED} "refused: `),
+      has(lines[at + 1] ?? "", `exit_code ${DEFECT} "defect: `),
+      lines.some((each) => each.startsWith("after_long_help"))
+        ? `the root should write no after_long_help, got ${show(spec)}`
+        : undefined,
     );
   }),
   {
@@ -3158,7 +3161,7 @@ const programGainCases: readonly Case[] = [
           ["--usage"],
         );
         const library = yield* callProgram(runner, program(bare().command), ["--usage-spec"]);
-        const head = linesOf(declared.out).slice(0, 7);
+        const head = linesOf(declared.out).slice(0, 8);
         return verdict(
           ended(declared, 0),
           is(
@@ -3173,7 +3176,8 @@ const programGainCases: readonly Case[] = [
             ],
             head.slice(0, 6),
           ),
-          has(head[6] ?? "", "after_long_help "),
+          has(head[6] ?? "", `exit_code ${REFUSED} "refused: `),
+          has(head[7] ?? "", `exit_code ${DEFECT} "defect: `),
           has(declared.out, 'flag --usage help="Print the usage spec"\n'),
           has(
             declared.out,
@@ -4013,8 +4017,8 @@ const environmentGainCases: readonly Case[] = [
   },
   {
     // Gain: the usage spec's program variables. Each is a prop of one root `config` node, read
-    // only from the environment, with its description and default note, after the root's exits
-    // and before its flags; a program declaring none writes no `config`.
+    // only from the environment, with its description and default note, after the root's
+    // `exit_code` nodes and before its flags; a program declaring none writes no `config`.
     id: "usage.program-env",
     check: (runner) =>
       Effect.gen(function* () {
@@ -4025,7 +4029,7 @@ const environmentGainCases: readonly Case[] = [
         );
         const plain = yield* callProgram(runner, envProgram({}, bare().command), ["--usage-spec"]);
         const lines = linesOf(spec.out);
-        const at = lines.findIndex((each) => each.startsWith("after_long_help "));
+        const at = lines.findLastIndex((each) => each.startsWith("exit_code "));
         return verdict(
           ended(spec, 0),
           is(
@@ -4265,19 +4269,10 @@ const manualHeaders = (spec: string): readonly Check[] => [
   lacks(cmdLine(spec, "serve"), "help_md"),
 ];
 
-/** The exit codes and the topic after the manual entry, as after the help. */
+/** The topic after the manual entry, as after the help; the exit codes are `exit_code` nodes. */
 const manualTail = (spec: string): Check => {
   // The tail as the spec writes it, its newlines escaped.
-  const tail = [
-    "",
-    "Exit codes:",
-    "",
-    "- `0` built",
-    "",
-    "### links",
-    "",
-    "Every link is followed.",
-  ].join(String.raw`\n`);
+  const tail = ["", "### links", "", "Every link is followed."].join(String.raw`\n`);
   return has(
     cmdLine(spec, "build"),
     String.raw`long_help="Builds the site.\n${tail}" help_md="Writes the site.\n${tail}"`,
@@ -4287,8 +4282,9 @@ const manualTail = (spec: string): Check => {
 const manualEntryCases: readonly Case[] = [
   {
     // A command's and a group's manual entry is written as `help_md`, after `long_help` and before
-    // a group's `subcommand_required`, the header lines byte for byte; the exit codes and topics
-    // follow it as they follow the help; a node without a manual entry carries no `help_md`.
+    // a group's `subcommand_required`, the header lines byte for byte; the topics follow it as
+    // they follow the help, and the exit codes are `exit_code` nodes, in neither text; a node
+    // without a manual entry carries no `help_md`.
     id: "usage.manual-entry",
     check: (runner) =>
       Effect.gen(function* () {
@@ -4341,6 +4337,145 @@ const manualEntryCases: readonly Case[] = [
           );
         }
         return verdict(...checks);
+      }),
+  },
+];
+
+// ---------------------------------------------------------------- the exit codes
+
+const never = (): boolean => false;
+
+/** A command declaring `exits` and `verdicts` by code, answering nothing. */
+function coded(
+  name: string,
+  exits: Readonly<Record<string, number>>,
+  verdicts: Readonly<Record<number, () => boolean>> = {},
+): Command {
+  return defineCommand({
+    name,
+    summary: `the ${name} command`,
+    input: {},
+    output: strip(Str),
+    exits,
+    verdicts,
+    run: () => Effect.succeed("x"),
+  });
+}
+
+/** The program a case labels: the `build` command, answering 3 when a link is broken. */
+const buildLabelled = (): Program<never> =>
+  defineProgram({
+    name: "suite",
+    version: "9.9.9",
+    exits: { refused: REFUSED, defect: DEFECT },
+    exitLabels: { 0: "the site was built", 3: "a link is broken" },
+    commands: [coded("build", { BrokenLink: 3 })],
+  });
+
+/** A command with two exits sharing code 5 and a verdict code 4. */
+const sharedLabelled = (): Program<never> =>
+  defineProgram({
+    name: "suite",
+    version: "9.9.9",
+    exits: { refused: REFUSED, defect: DEFECT },
+    exitLabels: { 0: "ok", 4: "four", 5: "five" },
+    commands: [coded("check", { Missing: 5, Absent: 5 }, { 4: never })],
+  });
+
+/** A label for 0 holding a double quote, a backslash and a newline. */
+const escapedLabelled = (): Program<never> =>
+  defineProgram({
+    name: "suite",
+    version: "9.9.9",
+    exits: { refused: REFUSED, defect: DEFECT },
+    exitLabels: { 0: 'say "hi" \\ now\nthen' },
+    commands: [coded("build", {})],
+  });
+
+/** A group `site` holding `build`, which declares a topic, under a help command. */
+const groupLabelled = (): Program<never> =>
+  defineProgram({
+    name: "suite",
+    version: "9.9.9",
+    exits: { refused: REFUSED, defect: DEFECT },
+    exitLabels: { 0: "ok" },
+    helpCommand: true,
+    commands: [
+      defineGroup({
+        name: "site",
+        summary: "Build the site",
+        commands: [texted("build", { topics: [{ name: "links", text: "Every link." }] })],
+      }),
+    ],
+  });
+
+/** The trimmed lines of a block that start with `prefix`. */
+function trimmedStarting(block: readonly string[], prefix: string): readonly string[] {
+  return block.map((each) => each.trimStart()).filter((each) => each.startsWith(prefix));
+}
+
+/** The `exit_code` lines of a block's own lines, without their indent. */
+const exitCodeLines = (block: readonly string[]): readonly string[] =>
+  trimmedStarting(block, "exit_code ");
+
+/** The trimmed lines of a block, without its closing braces and blank lines. */
+function childrenOf(block: readonly string[]): readonly string[] {
+  return block.map((each) => each.trimStart()).filter((each) => each !== "}" && each !== "");
+}
+
+const exitCodeCases: readonly Case[] = [
+  {
+    // A command's codes are `exit_code <code> "<label>"` nodes, the last children of its block:
+    // 0 and every code it declares, ascending, each once, the label escaped as every spec string
+    // is; a group's block and the help command's tree hold none; a command with only a summary
+    // has no `long_help` and no `help_md`.
+    id: "usage.command-exit-codes",
+    check: (runner) =>
+      Effect.gen(function* () {
+        const labels = yield* callProgram(runner, buildLabelled(), ["--usage-spec"]);
+        const shared = yield* callProgram(runner, sharedLabelled(), ["--usage-spec"]);
+        const escaped = yield* callProgram(runner, escapedLabelled(), ["--usage-spec"]);
+        const grouped = yield* callProgram(runner, groupLabelled(), ["--usage-spec"]);
+        const lines = linesOf(grouped.out);
+        const helpTree = lines.slice(lines.findIndex((each) => each.startsWith("cmd help ")));
+        return verdict(
+          ended(labels, 0),
+          is(
+            "build's exit codes",
+            ['exit_code 0 "the site was built"', 'exit_code 3 "a link is broken"'],
+            exitCodeLines(blockOf(labels.out, "build")),
+          ),
+          is(
+            "the last children of build's block",
+            ['exit_code 0 "the site was built"', 'exit_code 3 "a link is broken"'],
+            childrenOf(blockOf(labels.out, "build")).slice(-2),
+          ),
+          ended(shared, 0),
+          is(
+            "check's exit codes",
+            ['exit_code 0 "ok"', 'exit_code 4 "four"', 'exit_code 5 "five"'],
+            exitCodeLines(blockOf(shared.out, "check")),
+          ),
+          ended(escaped, 0),
+          is(
+            "the escaped label",
+            [String.raw`exit_code 0 "say \"hi\" \\ now\nthen"`],
+            exitCodeLines(blockOf(escaped.out, "build")),
+          ),
+          ended(grouped, 0),
+          is("the site block's own exit codes", [], exitCodeLines(blockOf(grouped.out, "site"))),
+          is("the help tree's exit codes", [], exitCodeLines(helpTree)),
+          is(
+            "build's exit codes in a group",
+            ['exit_code 0 "ok"'],
+            exitCodeLines(blockOf(grouped.out, "build")),
+          ),
+          is(
+            "a command with a summary only",
+            'cmd check help="the check command" {',
+            cmdLine(shared.out, "check"),
+          ),
+        );
       }),
   },
 ];
@@ -4908,5 +5043,6 @@ export const cases: readonly Case[] = [
   // The environment gains stand before the library's own gains, whose ids end the table.
   ...environmentGainCases,
   ...manualEntryCases,
+  ...exitCodeCases,
   ...gainCases,
 ];
