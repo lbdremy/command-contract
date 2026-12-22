@@ -1,7 +1,10 @@
 ---
-status: Draft
+status: Approved
 source-spec: docs/specs/2612141742-exit-codes-in-the-spec.md
 completes-spec: true
+approved:
+  date: 2026-12-22
+  baseline: 41d5e48
 ---
 # Exit codes in the spec
 
