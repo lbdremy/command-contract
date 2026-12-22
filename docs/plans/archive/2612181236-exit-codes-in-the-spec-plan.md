@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Completed
 source-spec: docs/specs/2612141742-exit-codes-in-the-spec.md
 completes-spec: true
 approved:
