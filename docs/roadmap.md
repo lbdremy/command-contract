@@ -29,9 +29,9 @@ The rules of the queue:
 
 ## Then — published
 
-- [ ] **`first-release`** — `docs/briefs/first-release.md`, direct, with the maintainer for npm's trusted
+- [x] **`first-release`** (2026-12-28) — `docs/briefs/first-release.md`, direct, with the maintainer for npm's trusted
       publisher. 0.1.0 on npm, from the release workflow, with provenance.
-- [ ] **usage 7.6.0** — direct, from 2026-12-15, once the version has waited its seven days. Nothing in it is needed:
+- [x] **usage 7.6.0** (2026-12-28) — direct, from 2026-12-15, once the version has waited its seven days. Nothing in it is needed:
       a command's `env` nodes are read from 7.5.0.
 
 ## Then — the programs, one at a time
