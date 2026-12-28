@@ -10,7 +10,7 @@
       "why": "The commander entry hands dependents processIo, the process adapter, which an internal module could only re-export."
     },
     {
-      "instance": ".#config.build@tsconfig.build.json:3",
+      "instance": ".#typescript.config@tsconfig.build.json",
       "guarantee": "tsconfig.declarations",
       "condition": "isolated",
       "acceptedAt": "2026-12-11",

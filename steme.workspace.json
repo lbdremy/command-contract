@@ -9,6 +9,7 @@
     ".claude/**",
     "docs/**",
     "examples/**",
-    ".github/**"
+    ".github/**",
+    "tsconfig-baseline.json"
   ]
 }
