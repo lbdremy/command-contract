@@ -20,7 +20,10 @@ drift. Once phax depends on the package, the package is the library's one home.
 
 1. **The command line does not change.** Every answer phax gives stays byte for byte; a difference the package
    brings is listed in phax's release notes.
-2. **No change of behaviour lands in phax's copy meanwhile.** It goes to the package, then phax takes the version.
+2. **No change of behaviour lands in phax's copy meanwhile**, except the two below. It goes to the package, then phax
+   takes the version. Both exceptions must be in the package before phax takes it:
+   - the control characters removed from text, which phax has done since 2026-12-24 (`control-characters`);
+   - the next steps, which phax builds first by the maintainer's decision of 2026-12-28 (`next-steps` in the roadmap).
 3. **The spec lives in phax,** where the change is made.
 
 ## Open questions

@@ -34,6 +34,14 @@ The rules of the queue:
 - [x] **usage 7.6.0** (2026-12-28) — direct, from 2026-12-15, once the version has waited its seven days. Nothing in it is needed:
       a command's `env` nodes are read from 7.5.0.
 
+## Then — before the programs take it
+
+- [ ] **`control-characters`** — `docs/briefs/control-characters.md`, spec. The runner removes from its text the
+      characters that a terminal acts on. phax's copy has done so since 2026-12-24, and the package does not.
+- [ ] **`next-steps`** — no brief yet, and it waits on phax. An error and an answer carry the commands to run next, as
+      data. phax builds it first in its own copy (spec `next-steps-as-data`), so that its shape is tried on real
+      commands before the package publishes it. The maintainer decided so on 2026-12-28.
+
 ## Then — the programs, one at a time
 
 - [ ] **`adopt-in-holdline`** — `docs/briefs/adopt-in-holdline.md`, spec in holdline. holdline depends on the
