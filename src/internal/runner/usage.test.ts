@@ -523,8 +523,7 @@ describe("the usage spec of a documented group and of variadic arguments", () =>
 
 // The variables a command reads, as the usage CLI reads them from the spec: one `env` node each
 // under the command, with its description and its default note, and none for a variable that backs
-// a flag, whose help is the flag's. usage reads a command's `env` nodes from 7.5.0, the version
-// mise.toml pins.
+// a flag, whose help is the flag's. usage reads a command's `env` nodes from 7.5.0.
 const SiteEnv = Schema.Struct({
   name: Schema.String,
   help: Schema.optionalKey(Schema.String),
