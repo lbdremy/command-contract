@@ -59,6 +59,12 @@ Tools are pinned by `mise.toml`; run them through `mise exec -- pnpm …`.
 `pnpm build` then `bash scripts/package/verify.sh` packs the package, installs it in an empty
 project and imports each entry from there.
 
+## Documentation
+
+Follow the `write-docs` skill (`.claude/skills/write-docs/`) when you write or change a docs page, the README, release
+notes, a command's help or an error message. It has rules for every page and one file per type of page. When a change
+touches a paragraph, rewrite the whole paragraph instead of inserting the new detail into a sentence.
+
 ## Releasing
 
 A release is the maintainer's: a tag `v<X.Y.Z>` on a reviewed commit whose `package.json` has that
