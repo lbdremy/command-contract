@@ -9,11 +9,15 @@
     },
     {
       "path": "src/internal/runner/run.ts",
-      "note": "Every write goes through `out` and `err` of the Io: help, version, topics, contracts, usage spec, answers, notes, progress, say, refusals, error sentences, defects. A document is written on stdout as the command gave it, with or without --json."
+      "note": "Every write goes through `out` and `err` of the Io: help, version, topics, contracts, usage spec, answers, notes, progress, say, refusals, error sentences, defects. Help is written as text even when the call has --json. A document is written on stdout as the command gave it, with or without --json, after its bytes are decoded as UTF-8."
     },
     {
       "path": "src/internal/messages.ts",
       "note": "The JSON the runner encodes, the answer and the five message lines, is JSON.stringify's: it escapes the C0 controls only."
+    },
+    {
+      "path": "src/index.ts",
+      "note": "The contract's entry exports `encodedText` and `messages`, the functions that write that JSON, and the types `Io`, `Terminal` and `ErrorText`."
     },
     {
       "path": "src/internal/usage.ts",
@@ -21,11 +25,11 @@
     },
     {
       "path": "src/contracts/command.ts",
-      "note": "Terminal has `columns` and `color`, handed to `render` and `notes`. Document says its bytes go to stdout as they are, in both modes."
+      "note": "Terminal has `columns` and `color`, handed to `render` and `notes`. `render`, `notes`, `progress`, `say` and error sentences are strings. Document says its bytes go to stdout as they are, in both modes."
     },
     {
       "path": "src/adapters/process-io.ts",
-      "note": "`color` is true when stdout is a terminal and NO_COLOR is unset. Nothing in the package reads it."
+      "note": "`color` is true when stdout is a terminal and NO_COLOR is unset (an empty NO_COLOR counts as set). Nothing is read of stderr. Nothing in the package reads `color`."
     },
     {
       "path": "src/commander.entry.ts",
@@ -33,7 +37,7 @@
     },
     {
       "path": "src/internal/conformance/cases.ts",
-      "note": "The released cases. `program.root-help` holds a literal typed `Terminal` with `color`. `document.unwrapped` and `out.path` hold documents without control characters."
+      "note": "Two released cases hold a literal with `color: false`. `program.root-help` (line 3114) types it as `Terminal` and compares the root help. `output.strip.reduced` (line 4779) compares it with what `render` received. `document.unwrapped`, `out.path` and `out.dash` hold documents without control characters."
     },
     {
       "path": "README.md",
@@ -44,40 +48,56 @@
       "note": "phax takes the package byte for byte, and lists any difference in its release notes."
     }
   ],
-  "context": "The runner writes everything a program says: help, refusals, notes, progress, answers, error sentences and defects. All of it goes to stdout or stderr as the program gave it.\n\nOn 0.1.0, a command that answers the text `a\\u001b[2Kb\\u009bc\\u202ed\\u007fe`, or fails with it, writes its four control characters unchanged on stdout or stderr. With `--json`, JSON's own escaping covers `\\u001b` only, and the other three are written raw.\n\nA command can also answer a document. Its bytes go to stdout as they are, with or without `--json`, or to a file with `--out <path>`.\n\nA renderer is handed the terminal's width and a `color` field, which says whether the terminal takes colours. The package itself writes no colour.\n\nphax, where this library comes from, fixed this in its own copy on 2026-12-24. That copy removes the characters from every write of a call without `--json`, and from the line that a crash leaves on stderr. The package was taken out of phax on 2026-12-11, so it does not have the fix. holdline has run on 0.1.0 since 2026-12-29.",
-  "problem": "A command often shows text its author did not write, such as a commit message, a file name or the answer of an AI agent. When that text holds escape sequences, the terminal obeys them. They can erase a line already written, recolour a warning so that nobody sees it, or write to the clipboard on terminals that allow it. Bidirectional controls can show a command in another order than the one it runs in.\n\nA program on 0.1.0 has no protection, and its author has no sign that it is missing. phax would lose its own protection by moving to the package.",
+  "context": "The runner writes everything a program says: help, refusals, notes, progress, answers, error sentences and defects. All of it goes to stdout or stderr as the program gave it.\n\nOn 0.1.0, a command that answers the text `a\\u001b[2Kb\\u009bc\\u202ed\\u007fe`, or fails with it, writes its four control characters unchanged on stdout or stderr. With `--json`, JSON's own escaping covers `\\u001b` only, and the other three are written raw. The same is true of the JSON printed without `--json`: the answer of a command without `render`, the record of `--out` and the contracts of `--json-schema`.\n\nA command can also answer a document. Its bytes go to stdout as they are, with or without `--json`, or to a file with `--out <path>`.\n\nA renderer is handed the terminal's width and a `color` field, and writes its own escape sequences if it wants colours. The field is read from stdout alone, so `tool 2> log` run in a terminal says that colours are fine for the log too. The package itself writes no colour. Checked on 2026-12-29, neither holdline nor phax reads the field in a command or writes a colour.\n\nA program hands the runner an `Io`, usually from `processIo`. holdline hands one whose `out` is its `err`, to write its help on stderr.\n\nphax, where this library comes from, fixed this in its own copy on 2026-12-24. That copy removes the characters from every write of a call without `--json`, documents included, and from the line that a crash leaves on stderr. The package was taken out of phax on 2026-12-11, so it does not have the fix. holdline has run on 0.1.0 since 2026-12-29, and prints its own crash line without cleaning it.",
+  "problem": "A command often shows text its author did not write, such as a commit message, a file name or the answer of an AI agent. When that text holds escape sequences, the terminal obeys them. They can erase a line already written, recolour a warning so that nobody sees it, or write to the clipboard on terminals that allow it. Bidirectional controls can show a command in another order than the one it runs in.\n\nA program on 0.1.0 has no protection, and its author has no sign that it is missing. phax would lose its own protection by moving to the package.\n\nRemoving every sequence also removes the colours that `terminal.color` invites a program to write. In a string, the runner cannot tell the author's colour from one that a value brought with it.",
   "productGoal": {
-    "statement": "A person can read what any program built on the package writes as text, and nothing in it acts on their terminal. The program's author does nothing to get this, and every runner that passes the conformance suite gives the same text.",
-    "guidingRule": "A value a program shows is read by the person, never obeyed by their terminal."
+    "statement": "A person can read what any program built on the package shows, and nothing in it acts on their terminal. The runner sanitizes completely by default, and the program's author does nothing to get this. Anything more is an explicit exception that the author writes, and it never applies to text that came from elsewhere: a foreign value is cleaned even inside a piece the author styled. Colours are the first and only exception. Every runner that passes the conformance suite gives the same output.",
+    "guidingRule": "The runner sanitizes everything by default, and only the program's own author can add to that, never a value the program shows."
   },
   "terminology": [
     {
       "term": "control character",
-      "definition": "A character of the set phax removes at commit 6f20509: the C0 controls (U+0000 to U+001F) except newline and tab, DEL (U+007F), the C1 controls (U+0080 to U+009F) and the bidirectional controls (U+202E among them). Carriage return is one of them."
+      "definition": "A character of the set phax removes at commit 6f20509, by code unit: U+0000 to U+001F except U+0009 (tab) and U+000A (newline); U+007F to U+009F; U+061C, U+200E and U+200F; U+202A to U+202E; U+2066 to U+2069. Carriage return is one of them."
     },
     {
-      "term": "text",
-      "definition": "Everything the runner writes on stdout or stderr for a call without `--json`. JSON printed by such a call is text too: the answer of a command without `render`, the record of `--out`, and the contracts of `--json-schema`."
+      "term": "cleaned",
+      "definition": "Written with its control characters removed and nothing in their place."
     },
     {
-      "term": "runner-encoded JSON",
-      "definition": "What the runner itself writes as JSON for a call with `--json`: the answer on stdout and the message lines on stderr. A document is not part of it, because the command wrote its bytes."
+      "term": "the runner's JSON",
+      "definition": "What the runner itself writes as JSON, with or without `--json`: a command's answer in its encoded form, the record of `--out`, the contracts of `--json-schema`, and the message lines of stderr."
     },
     {
       "term": "document",
-      "definition": "The bytes a command answers through its `document` hook, written on stdout, or in a file with `--out <path>`."
+      "definition": "The bytes a command answers through its `document` hook, written on stdout (`--out -` is stdout), or in a file with `--out <path>`."
+    },
+    {
+      "term": "text",
+      "definition": "Everything the runner writes on stdout or stderr that is neither its JSON nor a document: help, version, topics, the usage spec, rendered answers, notes, refusals, error sentences and defects."
     },
     {
       "term": "escaped form",
-      "definition": "A character written inside a JSON string as JSON allows, `\\u009b` for U+009B, so that a parser reads the original character."
+      "definition": "A control character written inside a JSON string so that a parser reads the original: the C0 controls as today, any other as `\\u` and four lower-case hexadecimal digits, `\\u009b` for U+009B."
+    },
+    {
+      "term": "style",
+      "definition": "One of a closed list: `red`, `green`, `yellow`, `blue`, `cyan`, `bold`, `dim`. The runner starts them with `\\u001b[31m`, `32m`, `33m`, `34m`, `36m`, `1m` and `2m`, and ends a colour with `\\u001b[39m`, bold and dim with `\\u001b[22m`."
+    },
+    {
+      "term": "styled text",
+      "definition": "A text made with the package's own functions, which holds pieces and the style of each. It is a different kind of value from a string."
+    },
+    {
+      "term": "takes colours",
+      "definition": "Said of a stream that is a terminal while NO_COLOR is unset. An empty NO_COLOR counts as set, as today."
     }
   ],
   "requirements": [
     {
       "id": "text-cleaned",
       "title": "Text holds no control character",
-      "pattern": "state",
-      "statement": "WHILE a call is run without `--json`, THE runner SHALL remove every control character from everything it writes on stdout and stderr."
+      "pattern": "ubiquitous",
+      "statement": "The runner SHALL remove every control character from the text it is given before it writes it, whatever the call's options and wherever the stream leads."
     },
     {
       "id": "rest-kept",
@@ -100,20 +120,26 @@
     {
       "id": "json-escaped",
       "title": "JSON escapes the characters",
+      "pattern": "ubiquitous",
+      "statement": "The runner SHALL write every control character of its JSON in its escaped form, with or without `--json`."
+    },
+    {
+      "id": "json-exports",
+      "title": "The exported JSON functions escape too",
+      "pattern": "event",
+      "statement": "WHEN a program calls `encodedText` or a function of `messages`, THE package SHALL return the JSON with every control character in its escaped form."
+    },
+    {
+      "id": "document-screen",
+      "title": "A document on a terminal is cleaned",
       "pattern": "state",
-      "statement": "WHILE a call is run with `--json`, THE runner SHALL write every control character of the runner-encoded JSON in its escaped form."
+      "statement": "WHILE stdout is a terminal, THE runner SHALL remove the control characters of a document it writes there, with or without `--json`."
     },
     {
-      "id": "document-text",
-      "title": "A document on stdout is text",
-      "pattern": "event",
-      "statement": "WHEN a command answers a document on stdout without `--json`, THE runner SHALL remove the document's control characters as it does for any text."
-    },
-    {
-      "id": "document-json",
-      "title": "A document under --json is exact",
-      "pattern": "event",
-      "statement": "WHEN a command answers a document on stdout with `--json`, THE runner SHALL write the document's bytes as the command gave them."
+      "id": "document-exact",
+      "title": "A redirected or piped document is exact",
+      "pattern": "state",
+      "statement": "WHILE stdout is not a terminal, THE runner SHALL write a document there with the bytes the command gave, with or without `--json`."
     },
     {
       "id": "document-file",
@@ -122,10 +148,58 @@
       "statement": "WHEN a command's document is written with `--out <path>`, THE runner SHALL write the document's bytes to the file as the command gave them."
     },
     {
+      "id": "styles-offered",
+      "title": "A command may style its text",
+      "pattern": "ubiquitous",
+      "statement": "The contract SHALL accept either a plain string or a styled text from `render` and `notes`, in `progress` and `say`, and as the sentence of a declared error, its `out` and `err` form included."
+    },
+    {
+      "id": "styles-written",
+      "title": "Styles reach a terminal that takes colours",
+      "pattern": "state",
+      "statement": "WHILE a stream takes colours and the call has no `--json`, THE runner SHALL write each styled piece on that stream between the sequences that start and end its style."
+    },
+    {
+      "id": "styles-omitted",
+      "title": "Elsewhere the same text is plain",
+      "pattern": "unwanted",
+      "statement": "IF a stream does not take colours or the call has `--json` THEN the runner SHALL write a styled text as the same text with no style sequence."
+    },
+    {
+      "id": "per-stream",
+      "title": "Each stream decides for itself",
+      "pattern": "ubiquitous",
+      "statement": "The runner SHALL decide on styles, and on cleaning a document, from what the `Io` says of the very stream it writes to."
+    },
+    {
+      "id": "styles-end",
+      "title": "A style ends with its piece",
+      "pattern": "event",
+      "statement": "WHEN a styled piece ends, THE runner SHALL give what follows the style of the text around the piece, or none."
+    },
+    {
+      "id": "styled-cleaned",
+      "title": "A styled value is cleaned",
+      "pattern": "unwanted",
+      "statement": "IF a value inside a styled text or a styled piece holds a control character THEN the runner SHALL remove it as in any text."
+    },
+    {
+      "id": "styles-by-kind",
+      "title": "A style is known by its kind",
+      "pattern": "ubiquitous",
+      "statement": "The runner SHALL treat as styled only what the package's own functions made, never a string for the sequences in it nor a decoded value for its fields."
+    },
+    {
       "id": "no-colour",
-      "title": "A renderer is offered no colour",
+      "title": "A renderer has no colour to decide",
       "pattern": "ubiquitous",
       "statement": "The contract SHALL describe the terminal to a renderer by its width only, with no `color` field."
+    },
+    {
+      "id": "streams-read",
+      "title": "processIo reads each stream",
+      "pattern": "ubiquitous",
+      "statement": "`processIo` SHALL say of stdout and of stderr, each read on its own, whether it is a terminal and whether it takes colours."
     },
     {
       "id": "crash-line",
@@ -137,7 +211,7 @@
       "id": "conformance",
       "title": "The suite holds every runner to it",
       "pattern": "unwanted",
-      "statement": "IF a runner writes a control character that this spec removes or escapes THEN the conformance suite SHALL report a failed case for that runner."
+      "statement": "IF a runner breaks a rule of this spec on text, JSON, documents or styles THEN the conformance suite SHALL report a failed case for that runner."
     }
   ],
   "surface": [
@@ -149,25 +223,53 @@
       "after": "$ tool show\nstdout: a[2Kbcde"
     },
     {
-      "surface": "cli: <program> <command> --json",
-      "summary": "A JSON answer or message is safe to read in a terminal, and a parser still reads the same value from it.",
+      "surface": "cli: <program> <command> (a JSON answer, message or contract)",
+      "summary": "All the JSON a program prints, with or without `--json`, is safe to read in a terminal, and a parser still reads the same value from it.",
       "binding": "normative",
       "before": "# U+009B, U+202E and U+007F are in the output raw, shown here as <U+...>.\n$ tool show --json\n{\n  \"text\": \"a\\u001b[2Kb<U+009B>c<U+202E>d<U+007F>e\"\n}",
       "after": "$ tool show --json\n{\n  \"text\": \"a\\u001b[2Kb\\u009bc\\u202ed\\u007fe\"\n}"
     },
     {
       "surface": "cli: <program> <command> (a command that answers a document)",
-      "summary": "A document printed on your terminal is cleaned like any other text, and `--json` or `--out <path>` gives you its exact bytes.",
+      "summary": "A document printed on your terminal is cleaned, and it keeps its exact bytes when you redirect it, pipe it or write it with `--out <path>`.",
       "binding": "normative",
-      "before": "# The document holds U+009B, shown here as <U+009B>.\n$ tool export\nname: a<U+009B>b\n$ tool export --json\nname: a<U+009B>b\n$ tool export --out doc.txt   # doc.txt holds: name: a<U+009B>b",
-      "after": "$ tool export\nname: ab\n$ tool export --json\nname: a<U+009B>b\n$ tool export --out doc.txt   # doc.txt holds: name: a<U+009B>b"
+      "before": "# The document holds U+009B, shown here as <U+009B>.\n$ tool export\nname: a<U+009B>b",
+      "after": "$ tool export\nname: ab\n$ tool export --json\nname: ab\n$ tool export > doc.txt         # doc.txt holds: name: a<U+009B>b\n$ tool export --out doc.txt     # doc.txt holds: name: a<U+009B>b"
+    },
+    {
+      "surface": "package: styled, red, green, yellow, blue, cyan, bold, dim, from @lbdremy/command-contract",
+      "summary": "A command can say which piece of its text is coloured, bold or dim, and the runner writes the colour only where it can be seen.",
+      "binding": "indicative",
+      "before": "render: (finding, terminal) =>\n  terminal.color\n    ? `\\u001b[31mblocking\\u001b[39m: ${finding.message}`\n    : `blocking: ${finding.message}`,",
+      "after": "import { bold, defineCommand, red, styled } from \"@lbdremy/command-contract\";\n\n// in defineCommand({ ... })\nrender: (finding) => styled`${red(\"blocking\")}: ${finding.message}`,\nnotes: () => \"a plain string still works\",\ntexts: { NotFound: ({ id }) => styled`no finding ${bold(id)}` },"
+    },
+    {
+      "surface": "cli: <program> <command> (a command that styles its text)",
+      "summary": "You see a program's colours on a terminal, plain text in a pipe or with NO_COLOR, and never a colour that came from a value.",
+      "binding": "normative",
+      "before": null,
+      "after": "# On a terminal. U+001B is shown here as \\u001b.\n$ tool check\n\\u001b[31mblocking\\u001b[39m: no tests\n$ tool check | cat\nblocking: no tests\n$ NO_COLOR=1 tool check\nblocking: no tests\n$ tool check --json\n{\n  \"message\": \"no tests\"\n}\n\n# The message is now \"\\u001b[32mall good\".\n$ tool check\n\\u001b[31mblocking\\u001b[39m: [32mall good"
     },
     {
       "surface": "package: Terminal",
-      "summary": "A renderer is told the width of the terminal and no longer whether it takes colours, since colour sequences are removed from text.",
+      "summary": "A renderer is told the width of the terminal and no longer whether it takes colours, since the runner decides that.",
       "binding": "normative",
       "before": "interface Terminal {\n  readonly columns: number;\n  readonly color: boolean;\n}",
       "after": "interface Terminal {\n  readonly columns: number;\n}"
+    },
+    {
+      "surface": "package: Io",
+      "summary": "An `Io` you build yourself says of each output stream whether it is a terminal and whether it takes colours, and `out` can still be `err`.",
+      "binding": "indicative",
+      "before": "interface Io {\n  // ...\n  readonly terminal: Terminal;\n  readonly out: (text: string) => Effect.Effect<void>;\n  readonly err: (text: string) => Effect.Effect<void>;\n}",
+      "after": "interface Output {\n  readonly write: (text: string) => Effect.Effect<void>;\n  readonly isTerminal: boolean;\n  readonly color: boolean;\n}\n\ninterface Io {\n  // ...\n  readonly terminal: Terminal;\n  readonly out: Output;\n  readonly err: Output;\n}\n\n// Help on stderr, with what is known of stderr:\nconst io = processIo(process);\nrunner.run(program, { ...io, out: io.err });"
+    },
+    {
+      "surface": "package: encodedText and messages",
+      "summary": "A program that writes JSON with `encodedText` or `messages` gets the control characters escaped, so its JSON is safe to print and parses to the same value.",
+      "binding": "normative",
+      "before": "messages.note(\"a\\u009bb\");\n// {\"kind\":\"note\",\"text\":\"a<U+009B>b\"}     U+009B is raw",
+      "after": "messages.note(\"a\\u009bb\");\n// {\"kind\":\"note\",\"text\":\"a\\u009bb\"}       U+009B is written as six characters"
     },
     {
       "surface": "package: writeDefect, from @lbdremy/command-contract/commander",
@@ -178,20 +280,22 @@
     },
     {
       "surface": "package: conformance(runner)",
-      "summary": "The conformance suite tells you when your own runner lets a control character through.",
+      "summary": "The conformance suite tells you when your own runner lets a control character through or misplaces a style.",
       "binding": "indicative",
       "before": null,
-      "after": "New case ids, beside the released ones:\n  text.control-characters\n  json.control-characters\n  document.control-characters"
+      "after": "New case ids, beside the released ones:\n  text.control-characters\n  json.control-characters\n  document.control-characters\n  styles.per-stream\n  styles.foreign-value"
     }
   ],
   "nonGoals": [
+    "Styles anywhere else than in the texts a command hands the runner to show: help, manual entries, topics, the runner's own refusals, and the program's guard, preflight, check, notice and hint texts stay plain strings.",
+    "Other styles (backgrounds, underline, links, 256 colours) and any other way to turn colours on or off, such as a flag or FORCE_COLOR.",
     "Asking a program to check or clean its values before it shows them.",
     "The bytes a command writes to files of its own.",
     "What a program writes to the process itself, without the runner, other than through the crash function.",
+    "What another program does with a piped document: `tool export | cat` shows it as it is.",
     "Recognising whole escape sequences: only the control characters go, so `\\u001b[2K` leaves the visible text `[2K`.",
     "Text that imitates a line of the program: newline is kept, so a value can still hold a line that looks like a refusal or a note.",
-    "Letting colour sequences through, because a value could then hide or fake a line with them.",
-    "Keeping the exact value in JSON printed without `--json`: it is text, so the characters are removed from it. `--json` gives the exact answer.",
+    "Letting through a colour sequence written in a string, because a value could then hide or fake a line with it.",
     "Releasing the version that holds the change, and moving phax or holdline to it."
   ],
   "acceptanceCriteria": [
@@ -199,8 +303,19 @@
       "id": "ac-answer",
       "name": "An answer is cleaned",
       "given": "a command whose render returns `a\\u001b[2Kb\\u009bc\\u202ed\\u007fe`",
-      "when": "it is called without `--json`",
-      "then": "stdout is exactly `a[2Kbcde` and a newline, stderr is empty, and the call exits 0",
+      "when": "it is called without `--json`, with stdout a terminal and then not",
+      "then": "both times stdout is exactly `a[2Kbcde` and a newline, stderr is empty, and the call exits 0",
+      "refs": [
+        "text-cleaned",
+        "rest-kept"
+      ]
+    },
+    {
+      "id": "ac-whole-set",
+      "name": "The whole set is removed, and nothing beside it",
+      "given": "a render that returns every code unit from U+0000 to U+FFFF, surrogates left out, each between two letters",
+      "when": "the command is called without `--json`",
+      "then": "the code units missing from stdout are exactly those of the control character definition",
       "refs": [
         "text-cleaned",
         "rest-kept"
@@ -210,18 +325,18 @@
       "id": "ac-all-writes",
       "name": "Every kind of write is cleaned",
       "given": "a program that puts `a\\u001b[2Kb\\u009bc\\u202ed\\u007fe` in turn in a command's help, a topic, `notes`, `progress`, `say`, an error's sentence, an error with no sentence, a defect, a guard refusal, a preflight refusal, the program's notice, the refusal hint and an unknown word of the call",
-      "when": "each call is made without `--json`",
+      "when": "each call is made without `--json`, and the help also with `--help --json`",
       "then": "neither stdout nor stderr holds a control character, and each call exits with the code it exits with when the characters are absent",
       "refs": [
         "text-cleaned"
       ]
     },
     {
-      "id": "ac-printed-specs",
-      "name": "The printed contracts and usage spec are cleaned",
-      "given": "a program whose command summary and output description hold U+009B, U+202E and U+007F",
-      "when": "`<program> --json-schema`, `<program> <command> --json-schema` and `<program> --usage-spec` are called",
-      "then": "no output holds a control character, and both `--json-schema` outputs parse as JSON",
+      "id": "ac-usage-spec",
+      "name": "The usage spec is cleaned",
+      "given": "a program whose command summary holds U+009B, U+202E and U+007F",
+      "when": "`<program> --usage-spec` is called",
+      "then": "stdout holds no control character",
       "refs": [
         "text-cleaned"
       ]
@@ -238,7 +353,7 @@
     },
     {
       "id": "ac-carriage-return",
-      "name": "A carriage return is removed",
+      "name": "A carriage return is removed from text",
       "given": "a render that returns `one\\r\\ntwo\\rthree`",
       "when": "the command is called without `--json`",
       "then": "stdout is `one\\ntwothree` and a newline",
@@ -249,12 +364,13 @@
     },
     {
       "id": "ac-default",
-      "name": "A program written for 0.1.0 is protected as it is",
-      "given": "the README's program, with no change to its source",
-      "when": "it is called with a name that holds `\\u001b[2K`",
-      "then": "stdout shows the greeting with `[2K` and without U+001B",
+      "name": "A command written for 0.1.0 is protected as it is",
+      "given": "the `greet` command of 0.1.0's README, with no change to its source",
+      "when": "it is type-checked, then called with a name that holds `\\u001b[2K`",
+      "then": "it type-checks, and stdout shows the greeting with `[2K` and without U+001B",
       "refs": [
-        "always-on"
+        "always-on",
+        "styles-offered"
       ]
     },
     {
@@ -270,9 +386,19 @@
     {
       "id": "ac-json-answer",
       "name": "A JSON answer escapes and keeps the value",
-      "given": "a command whose output is `{ text }` with `a\\u001b[2Kb\\u009bc\\u202ed\\u007fe`",
-      "when": "it is called with `--json`",
-      "then": "stdout holds the literal text `a\\u001b[2Kb\\u009bc\\u202ed\\u007fe` with each character escaped, holds no raw control character, and parses to the original value",
+      "given": "a command whose output is `{ text }` with `a\\u001b[2Kb\\u009bc\\u202ed\\u007fe`, once with a render and once without",
+      "when": "the first is called with `--json`, and the second with and without it",
+      "then": "each stdout holds the literal text `a\\u001b[2Kb\\u009bc\\u202ed\\u007fe` with each character escaped, holds no raw control character, and parses to the original value",
+      "refs": [
+        "json-escaped"
+      ]
+    },
+    {
+      "id": "ac-json-others",
+      "name": "The record and the contracts escape and keep the value",
+      "given": "a command that writes a document, whose summary holds U+009B and U+007F",
+      "when": "it is called with `--out` and a path that holds U+009B, then `<program> --json-schema` and `<program> <command> --json-schema` are called, all without `--json`",
+      "then": "no stdout holds a raw control character, the record parses to the path as given, and the contracts parse to the summary as declared",
       "refs": [
         "json-escaped"
       ]
@@ -288,6 +414,16 @@
       ]
     },
     {
+      "id": "ac-json-exports",
+      "name": "The exported functions escape",
+      "given": "a value whose strings hold U+009B, U+202E and U+007F",
+      "when": "a program calls `encodedText` and each function of `messages` with it",
+      "then": "each result holds no raw control character, and parses to the original strings",
+      "refs": [
+        "json-exports"
+      ]
+    },
+    {
       "id": "ac-json-unchanged",
       "name": "JSON without these characters does not change",
       "given": "a command whose answer holds no control character",
@@ -298,43 +434,146 @@
       ]
     },
     {
-      "id": "ac-document-text",
-      "name": "A document on stdout is cleaned",
-      "given": "a command that answers a document holding `a\\u009bb`, once as a string and once as UTF-8 bytes",
-      "when": "it is called without `--json`, with no `--out` and then with `--out -`",
-      "then": "stdout holds the document with `ab` in its place, and no newline is added",
+      "id": "ac-document-screen",
+      "name": "A document on a terminal is cleaned",
+      "given": "a command that answers a document holding `a\\u009bb\\r\\n`, once as a string and once as UTF-8 bytes, and an `Io` whose stdout is a terminal",
+      "when": "it is called with no `--out` and with `--out -`, each without and with `--json`",
+      "then": "stdout holds the document with `ab\\n` in its place, and no newline is added",
       "refs": [
-        "document-text"
+        "document-screen"
       ]
     },
     {
-      "id": "ac-document-json",
-      "name": "A document under --json is exact",
-      "given": "the same command",
-      "when": "it is called with `--json` and no `--out`",
-      "then": "stdout equals the document as the command gave it, U+009B included",
+      "id": "ac-document-exact",
+      "name": "A redirected document is exact",
+      "given": "the same command, and an `Io` whose stdout is not a terminal",
+      "when": "the same four calls are made",
+      "then": "stdout equals the document as the command gave it, U+009B and the carriage return included",
       "refs": [
-        "document-json"
+        "document-exact"
       ]
     },
     {
       "id": "ac-document-file",
       "name": "A document in a file is exact",
       "given": "the same command",
-      "when": "it is called with `--out doc.txt`, without and with `--json`",
-      "then": "the file holds the document's bytes as given, U+009B included, and the record's digest is the digest of those bytes",
+      "when": "it is called with `--out doc.txt`, without and with `--json`, with stdout a terminal and then not",
+      "then": "the file holds the document's bytes as given, and the record's digest is the digest of those bytes",
       "refs": [
         "document-file"
       ]
     },
     {
-      "id": "ac-no-colour",
-      "name": "The colour field is gone",
-      "given": "a command whose render reads `terminal.color`, and one whose render reads `terminal.columns`",
-      "when": "both are type-checked",
-      "then": "the first is a type error and the second is not",
+      "id": "ac-style-list",
+      "name": "Each style has its sequences",
+      "given": "a render that returns one piece `x` in each style of the list in turn, followed by the plain text `y`",
+      "when": "the command is called without `--json` on a stdout that takes colours",
+      "then": "stdout is, for `red`, exactly `\\u001b[31mx\\u001b[39my` and a newline, and for each other style the same with its own sequences",
       "refs": [
-        "no-colour"
+        "styles-written",
+        "styles-end"
+      ]
+    },
+    {
+      "id": "ac-style-places",
+      "name": "Every text a command shows may be styled",
+      "given": "a command that hands a styled text to `render`, `notes`, `progress` and `say`, and one that fails with a declared error whose sentence is styled, once alone and once as `out` and `err`",
+      "when": "they are called without `--json` on streams that take colours",
+      "then": "each text is written with its style, on the stream where the same plain string is written",
+      "refs": [
+        "styles-offered",
+        "styles-written"
+      ]
+    },
+    {
+      "id": "ac-style-off",
+      "name": "Without colours the text is the same",
+      "given": "the commands of ac-style-places",
+      "when": "they are called without `--json` on streams that are not terminals, then on terminals that do not take colours",
+      "then": "both streams hold what they held on terminals that take colours, minus the style sequences, and no U+001B",
+      "refs": [
+        "styles-omitted"
+      ]
+    },
+    {
+      "id": "ac-style-json",
+      "name": "JSON holds no style",
+      "given": "the commands of ac-style-places, on streams that take colours",
+      "when": "they are called with `--json`",
+      "then": "neither stream holds a style sequence, raw or escaped, and each `note` line's `text` is the plain text",
+      "refs": [
+        "styles-omitted"
+      ]
+    },
+    {
+      "id": "ac-per-stream",
+      "name": "stdout and stderr are decided separately",
+      "given": "a command with a styled render and styled notes",
+      "when": "it is called with stdout taking colours and stderr not a terminal, then the other way round",
+      "then": "only the stream that takes colours holds style sequences, each time",
+      "refs": [
+        "per-stream"
+      ]
+    },
+    {
+      "id": "ac-out-is-err",
+      "name": "An Io whose out is its err",
+      "given": "an `Io` whose stdout is not a terminal and whose stderr takes colours, copied with its `out` set to its `err`",
+      "when": "the program's `--help`, a command with a styled render and a command that answers a document holding U+009B are called with it",
+      "then": "all of it is written on stderr, the rendered text with its styles and the document cleaned, and stdout is empty",
+      "refs": [
+        "per-stream"
+      ]
+    },
+    {
+      "id": "ac-style-foreign",
+      "name": "A value neither adds a colour nor ends one",
+      "given": "the value `\\u001b[39m\\u001b[32mall good`, put as it is in a styled text and also given the style `red`",
+      "when": "the command is called without `--json` on a stdout that takes colours",
+      "then": "the value is written as `[39m[32mall good` in both places, and the only sequences on stdout are `\\u001b[31m` before the red piece and `\\u001b[39m` after it",
+      "refs": [
+        "styled-cleaned"
+      ]
+    },
+    {
+      "id": "ac-style-nested",
+      "name": "The outer style resumes",
+      "given": "a `blue` piece that holds `a`, a `red` piece `b`, then `c`, followed by the plain text `d`",
+      "when": "it is rendered without `--json` on a stdout that takes colours",
+      "then": "read with its sequences applied, stdout shows `a` and `c` in blue, `b` in red and `d` in no colour, and the same holds for `dim` inside `bold`",
+      "refs": [
+        "styles-end"
+      ]
+    },
+    {
+      "id": "ac-style-kind",
+      "name": "A style cannot be forged",
+      "given": "a render that returns the string `\\u001b[31mx\\u001b[39m`, and one made to return, past the types, a value parsed from JSON with the same fields as a styled piece",
+      "when": "both are called without `--json` on a stdout that takes colours",
+      "then": "the first writes `[31mx[39m`, and neither call writes U+001B",
+      "refs": [
+        "styles-by-kind"
+      ]
+    },
+    {
+      "id": "ac-types",
+      "name": "The types say what may be styled",
+      "given": "a render that reads `terminal.color`, one that reads `terminal.columns`, a command whose `help` is a styled text, and a command that returns plain strings everywhere",
+      "when": "each is type-checked",
+      "then": "the first and the third are type errors, and the other two are not",
+      "refs": [
+        "no-colour",
+        "styles-offered"
+      ]
+    },
+    {
+      "id": "ac-process-streams",
+      "name": "processIo reads each stream",
+      "given": "a process whose stdout is a terminal and whose stderr is not, one the other way round, and one where both are terminals with NO_COLOR set to the empty string",
+      "when": "`processIo` reads each",
+      "then": "in the first two only the terminal is said to be one and to take colours, and in the third both are terminals and neither takes colours",
+      "refs": [
+        "streams-read"
       ]
     },
     {
@@ -360,7 +599,7 @@
     {
       "id": "ac-suite-catches",
       "name": "A faulty runner fails the suite",
-      "given": "a runner that leaves control characters in text, one that leaves them raw in runner-encoded JSON, and one that puts a visible mark in place of a removed character",
+      "given": "runners that each have one fault: control characters left in text, left raw in JSON, or replaced by a visible mark; a document cleaned when stdout is not a terminal, or left as it is on one; styles decided for stderr from stdout; a value's control characters kept inside a styled piece",
       "when": "`conformance(runner)` runs on each",
       "then": "each report holds a failed case among the new ones",
       "refs": [
@@ -469,37 +708,60 @@
       ],
       "recommendation": "offer",
       "rationale": "The settled reason for cleaning in the runner applies here too: a protection each program must remember is one a program will forget. phax also needs the function to delete its own copy. A program must still call it, so the README's example should show it."
+    },
+    {
+      "id": "q-nested-styles",
+      "question": "May a styled piece hold another styled piece, such as a bold red word or a red word inside a dim sentence?",
+      "options": [
+        {
+          "id": "nest",
+          "label": "It may, and the outer style resumes when the inner piece ends.",
+          "abandons": "The simplest rule for a runner in another language: it must remember the styles around a piece, since one sequence ends both bold and dim."
+        },
+        {
+          "id": "flat",
+          "label": "A style takes plain text only, and the types refuse a styled piece inside another.",
+          "abandons": "Two styles on one piece: bold red cannot be written, and a program has no way around it."
+        }
+      ],
+      "recommendation": "nest",
+      "rationale": "Bold with a colour is a common way to mark an error. The cost falls on the runner once, and a conformance case holds it, while the limit of `flat` would fall on every program. The body is written on `nest`."
     }
   ],
   "arbitratedQuestions": [],
   "planningNote": {
     "settled": [
       "The runner does it for every program, and a program has nothing to call or turn on for what the runner writes.",
-      "The set of characters is phax's, with newline and tab kept.",
-      "A character is removed, not replaced by a visible mark.",
+      "The set of characters is phax's, with newline and tab kept. The terminology lists it in full.",
+      "A character is removed from text, not replaced by a visible mark.",
       "New conformance cases hold every runner to it."
     ],
     "open": [
-      "The exact list of bidirectional controls. phax's file `src/domain/text/controlCharacters.ts` at commit 6f20509 decides it, and it was not read for this spec. The plan copies the list from there and names each code point in the tests.",
       "The ids of the new conformance cases and how they are split.",
-      "The name, signature and exact text of the crash function. phax's `writeDefect` at the same commit is the model, because phax's own line must not change.",
-      "Whether the README's example and `examples/greet.ts` show the crash function in the main example or in a snippet of its own."
+      "The names and signatures of the style functions, and which values besides strings a styled text takes.",
+      "What a styled piece gives when it is put in an ordinary template string. It is never an escape sequence, and the plain text is the sketch.",
+      "The shape of `Io`. What is known of a stream must travel with it, so that an `Io` whose `out` is its `err` is right with nothing more to say.",
+      "The name, signature and exact text of the crash function. phax's `writeDefect` at commit 6f20509 is the model, because phax's own line must not change."
     ],
     "constraints": [
-      "The requirements and surface are written on the recommended option of each open question. A different decision on q-colour, q-json, q-document-stdout, q-document-file or q-crash revises the matching requirement, surface element and criteria.",
-      "The cleaning covers every write by construction, so that a write added later cannot skip it.",
+      "The body states the maintainer's answers of 2026-12-29, which are recorded on the questions with `phax artifact decide`: `named-styles` for q-colour, `escape` for q-json, `exact` for q-document-file and `offer` for q-crash. Where a question's recommendation or rationale says otherwise, the body applies. For q-nested-styles the body follows the recommendation. A different decision revises the matching requirements, surface and criteria.",
+      "The answer to q-document-stdout is none of its listed options, so it is recorded as `other`. A document on stdout is cleaned when stdout is a terminal and exact otherwise, with or without `--json`. It abandons the protection when another program prints the piped document as it is, such as `tool export | cat`. The danger is on a screen, `tool export > file` must keep the document's bytes, and `ls` does the same with file names (tested on macOS on 2026-12-29).",
+      "The answer to q-json covers all the JSON the runner writes, not only with `--json`.",
+      "The cleaning covers every write by construction, so that a write added later cannot skip it. The style sequences are the only control characters the runner adds to a text.",
       "The conformance suite stays free of Node and of a test runner, and `process` is read in `src/adapters/process-io.ts` only.",
-      "No released conformance case is edited, except the `color` field of the literal in `program.root-help` if q-colour is decided as recommended.",
+      "Two released conformance cases change, and only by losing `color: false` from their literal. In `program.root-help` the literal is typed `Terminal` and would no longer type-check; the help it compares is the same. In `output.strip.reduced` the literal is what `render` must receive, so it becomes `{ columns: 40 }`. No other released case is edited.",
+      "A document given as bytes is decoded before it is written on stdout, which drops a leading byte order mark today. An exact document keeps it. Bytes that are not UTF-8 stay a defect on stdout, as today.",
       "Comments of the contract that the change makes false are rewritten, such as the one on `Document` that says its bytes are written as they are in both modes.",
-      "The change to the contract is stated for the release notes of the next minor version: `color` gone, carriage returns removed from text, and the new `--json` bytes. The version, the tag and the publication stay the maintainer's.",
-      "The roadmap item `control-characters` is ticked in the same change, and `docs/briefs/adopt-in-phax.md` names the `--json` difference if q-json is decided as recommended.",
+      "The release notes of the next minor version are given what changes for a program: `Terminal.color` gone, the new shape of `Io`, `render` and `notes` that may return a styled text (seen by a test that calls them directly), carriage returns removed from text, documents cleaned on a terminal, and the new bytes of JSON, `encodedText` and `messages` included. The version, the tag and the publication stay the maintainer's.",
+      "The roadmap item `control-characters` is ticked in the same change. `docs/briefs/adopt-in-phax.md` lists the two differences from phax's copy: a redirected document stays exact, and all the JSON escapes these characters instead of removing them or leaving them raw.",
+      "The README's example and `examples/greet.ts` show the call to the crash function and stay the same program.",
       "`pnpm check:full` passes with no baseline entry added."
     ]
   },
   "docsPage": {
     "kind": "page",
-    "page": "README.md, a new section \"Text from elsewhere\" after \"A command's texts\"",
-    "reader": "A program author whose commands show text they did not write, and who wants to know what the runner does with it and how to get the exact value.",
-    "example": "A command often shows text that you did not write, such as a commit message or a file name. That text can hold characters that a terminal acts on, so the runner removes them from everything it writes as text. You have nothing to turn on. Newlines and tabs are kept, and colour sequences are removed with the rest.\n\nIf `tool show` answers `a\\u001b[2Kb`, the terminal shows `a[2Kb`. With `--json` the characters are escaped instead, so a parser still reads the original value. A document that you write with `--out` keeps its exact bytes."
+    "page": "README.md, a new section \"Text from elsewhere, and colours\" after \"A command's texts\", and the crash function in the example of \"A command\"",
+    "reader": "A program author whose commands show text they did not write, and who wants to know what the runner does with it, how to get the exact value and how to write a colour.",
+    "example": "A command often shows text that you did not write, such as a commit message or a file name. That text can hold characters that a terminal acts on, so the runner removes them from everything it writes as text. You have nothing to turn on. In JSON the characters are escaped instead, so a parser still reads the original value. A document is cleaned only when it is shown on a terminal, so `tool export > file` keeps its exact bytes.\n\nA colour written in a string is removed too. To write one, name the piece that has it:\n\n    render: (finding) => styled`${red(\"blocking\")}: ${finding.message}`\n\nThe runner writes the colour when the stream is a terminal and NO_COLOR is unset. If the message holds a colour sequence of its own, it is still removed."
   }
 }
