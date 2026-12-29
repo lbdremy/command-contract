@@ -3,7 +3,7 @@
 import { Data, Effect } from "effect";
 import * as Schema from "effect/Schema";
 import { defineCommand, defineProgram, reject, strip } from "../src/index.ts";
-import { processIo, runner } from "../src/commander.entry.ts";
+import { processIo, runner, writeDefect } from "../src/commander.entry.ts";
 
 const Name = Schema.String.annotate({ identifier: "name", description: "Who to greet" });
 
@@ -38,5 +38,9 @@ const program = defineProgram({
   commands: [greet],
 });
 
-const code = await Effect.runPromise(runner.run(program, processIo(process)));
-process.exitCode = code;
+try {
+  process.exitCode = await Effect.runPromise(runner.run(program, processIo(process)));
+} catch (error) {
+  writeDefect(process, error);
+  process.exitCode = 70;
+}

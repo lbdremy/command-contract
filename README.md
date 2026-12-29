@@ -16,7 +16,7 @@ npm install @lbdremy/command-contract effect
 import { Data, Effect } from "effect";
 import * as Schema from "effect/Schema";
 import { defineCommand, defineProgram, reject, strip } from "@lbdremy/command-contract";
-import { processIo, runner } from "@lbdremy/command-contract/commander";
+import { processIo, runner, writeDefect } from "@lbdremy/command-contract/commander";
 
 const Name = Schema.String.annotate({ identifier: "name", description: "Who to greet" });
 
@@ -49,8 +49,12 @@ const program = defineProgram({
   commands: [greet],
 });
 
-const code = await Effect.runPromise(runner.run(program, processIo(process)));
-process.exitCode = code;
+try {
+  process.exitCode = await Effect.runPromise(runner.run(program, processIo(process)));
+} catch (error) {
+  writeDefect(process, error);
+  process.exitCode = 70;
+}
 ```
 
 ```console
@@ -66,6 +70,11 @@ $ hello greet Ada --lound
 error: unknown option '--lound'
 (Did you mean --loud?)
 ```
+
+The runner answers a bug inside a call itself, with the program's `defect` code. An error that
+escapes the runner reaches the `catch` of your program instead. There, `writeDefect` writes
+`defect: ` and the error's message on stderr, without the characters that a terminal acts on. It
+sets no exit code, so the example sets the `defect` code of its program, which is 70.
 
 A program labels 0 and every code its commands declare, in `exitLabels`. The type checker refuses a
 program that misses one, as long as it knows the codes: a command annotated as a plain `Command`, or
@@ -107,12 +116,54 @@ labels in `exitLabels` appear as the entry's Exit Status table, after the progra
 and `defect` codes, which usage lists first. `site build --help` still ends with its `Exit codes:`
 block.
 
+## Text from elsewhere, and colours
+
+A command often shows text that you did not write, such as a commit message or a file name. That
+text can hold control characters, which a terminal acts on. They can erase a line or change the
+order in which it is read. So the runner removes them from everything it writes as text, and you
+have nothing to turn on. It keeps newlines and tabs.
+
+In JSON the characters are escaped instead, so a parser still reads the original value. A
+document is what a command answers through its `document` hook. It is cleaned only when it is
+shown on a terminal, so `tool export > file` keeps its exact bytes, and so does
+`tool export --out file`.
+
+You can write colours in `render` and `notes`, with any library or with Node's `styleText`:
+
+```ts
+import { styleText } from "node:util";
+
+const check = defineCommand({
+  // name, summary, input, output, exits, run
+  render: (finding) => `${styleText("red", "blocking")}: ${finding.message}`,
+  notes: (finding) =>
+    `${styleText("yellow", "checked", { stream: process.stderr })} ${finding.file}`,
+});
+```
+
+`styleText` looks at stdout unless it is told of another stream. The text of `notes` is written on
+stderr, which is why the example names `process.stderr` there. If you write the colour yourself,
+`terminal.color` tells you whether the stream takes colours. It speaks of stdout in `render` and
+of stderr in `notes`.
+
+The values that these two functions receive are already cleaned, so a message cannot bring a
+colour of its own. `run`, `verdicts`, `handsOver`, the sentences in `texts` and `--json` keep the
+exact value. The runner keeps your colours when the stream is a terminal and NO_COLOR is unset,
+and an empty NO_COLOR counts as set. It removes them everywhere else. In every other text, such as
+`progress` or the sentence of an error, colours are always removed.
+
+The runner also removes your colours when it cannot clean the value. That happens to the notes
+beside a document, and to a command that answers a value without an output contract. It happens
+too when the encoded output holds more than plain data, such as a `Uint8Array`. The last case is a
+cleaned output in which two keys become equal, or that the contract no longer accepts. `render`
+and `notes` then receive the exact value.
+
 ## Three entries
 
 | Import                                  | What it holds                                                                                                                                                      |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `@lbdremy/command-contract`             | Declaring commands, groups and programs: `defineCommand`, `defineGroup`, `defineProgram`, the source policies `reject` and `strip`, and the types of the contract. |
-| `@lbdremy/command-contract/commander`   | The runner, on commander, and `processIo`, the process as the runner reads it.                                                                                     |
+| `@lbdremy/command-contract/commander`   | The runner, on commander; `processIo`, the process as the runner reads it; and `writeDefect`, for an error that escaped the runner.                                |
 | `@lbdremy/command-contract/conformance` | `conformance(runner)`: the suite a runner must pass, one case per behaviour, each with its id.                                                                     |
 
 The contract does not depend on the runner. A runner written another way, or in another language,
