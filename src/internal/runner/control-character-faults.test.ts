@@ -152,6 +152,12 @@ const movementsFromRender: Runner["run"] = (program, io) => {
 const coloursOfStdout: Runner["run"] = (program, io) =>
   commander.run(program, { ...io, err: { ...io.err, color: io.out.color } });
 
+/** Says of stdout that it is a terminal, or that it is none, whatever it is. */
+const terminalSaid =
+  (isTerminal: boolean): Runner["run"] =>
+  (program, io) =>
+    commander.run(program, { ...io, out: { ...io.out, isTerminal } });
+
 const EVERY_TEXT = ["text.control-characters", "colours.per-stream", "colours.foreign-value"];
 
 const faulty: readonly (readonly [string, Runner, readonly string[]])[] = [
@@ -167,6 +173,8 @@ const faulty: readonly (readonly [string, Runner, readonly string[]])[] = [
   ["a cleaned value for a verdict", { run: cleanedForVerdicts }, ["colours.foreign-value"]],
   ["a cursor movement from a render", { run: movementsFromRender }, ["colours.per-stream"]],
   ["stderr's colours from stdout", { run: coloursOfStdout }, ["colours.per-stream"]],
+  ["a redirected document cleaned", { run: terminalSaid(true) }, ["document.control-characters"]],
+  ["a document left on a terminal", { run: terminalSaid(false) }, ["document.control-characters"]],
 ];
 
 describe("the suite catches a runner that mishandles a control character or a colour", () => {
