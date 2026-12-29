@@ -4572,6 +4572,223 @@ const exitCodeCases: readonly Case[] = [
   },
 ];
 
+// ---------------------------------------------------------------- the control characters
+
+/** A text holding a C0 control, a C1 control, a bidirectional control and DEL, and the same as
+ *  JSON holds it, each in its escaped form. */
+const HOSTILE = "a\u001B[2Kb\u009Bc\u202Ed\u007Fe";
+const HOSTILE_JSON = String.raw`a\u001b[2Kb\u009bc\u202ed\u007fe`;
+const RAW_CONTROLS = ["\u001B", "\u009B", "\u202E", "\u007F"];
+
+const noRawControl = (label: string, text: string): Check =>
+  RAW_CONTROLS.some((char) => text.includes(char))
+    ? `${label} holds a raw control character`
+    : undefined;
+
+const fromJson = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
+const field = (value: unknown, key: string): unknown =>
+  typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
+
+const Said = Schema.Struct({ said: Str });
+
+const sayingRendered = defineCommand({
+  name: "said",
+  summary: "answers a text and renders it",
+  input: {},
+  output: strip(Said),
+  exits: {},
+  run: () => Effect.succeed({ said: HOSTILE }),
+  render: (value) => value.said,
+});
+
+const sayingBare = defineCommand({
+  name: "bare-said",
+  summary: "answers a text and no render",
+  input: {},
+  output: strip(Said),
+  exits: {},
+  run: () => Effect.succeed({ said: HOSTILE }),
+});
+
+/** An answer on stdout, with a render under `--json`, and without one in both modes. */
+function hostileAnswers(runner: Runner): Effect.Effect<readonly Check[]> {
+  return Effect.gen(function* () {
+    const rendered = yield* call(runner, [sayingRendered], ["said", "--json"]);
+    const json = yield* call(runner, [sayingBare], ["bare-said", "--json"]);
+    const text = yield* call(runner, [sayingBare], ["bare-said"]);
+    const answers = [
+      ["out with a render, --json", rendered],
+      ["out without a render, --json", json],
+      ["out without a render", text],
+    ] as const;
+    return answers.flatMap(([label, called]) => [
+      ended(called, 0),
+      has(called.out, HOSTILE_JSON),
+      noRawControl(label, called.out),
+      is(label, HOSTILE, field(fromJson(called.out), "said")),
+    ]);
+  });
+}
+
+const sayingNote = defineCommand({
+  name: "noted",
+  summary: "says a note",
+  input: {},
+  exits: {},
+  run: () => Effect.void,
+  render: () => "",
+  notes: () => HOSTILE,
+});
+
+const failingWithText = defineCommand({
+  name: "lost",
+  summary: "fails with a text",
+  input: {},
+  exits: { NotFound: MAPPED },
+  run: () => Effect.fail(new NotFound({ id: HOSTILE })),
+  render: () => "",
+});
+
+const refusingWithText = defineCommand({
+  name: "picky",
+  summary: "refuses with a text",
+  input: {},
+  exits: {},
+  check: () =>
+    Effect.fail(new Refused({ source: "args", path: [HOSTILE], expected: HOSTILE, text: HOSTILE })),
+  run: () => Effect.void,
+  render: () => "",
+});
+
+const writingBeside = defineCommand({
+  name: "beside",
+  summary: "answers a document with a file beside it",
+  input: {},
+  output: strip(DocOut),
+  exits: {},
+  run: () => Effect.succeed({ $schema: DOC_FORMAT, k: 1 }),
+  document: () =>
+    document(DOC_BYTES, {
+      format: DOC_FORMAT,
+      written: [{ ...BESIDE, path: HOSTILE }],
+    }),
+});
+
+/** One message line of stderr under `--json`, and what its strings must read back as. */
+interface HostileLine {
+  readonly command: Command;
+  readonly code: ExitCode;
+  readonly read: (line: unknown) => unknown;
+  readonly expected: unknown;
+}
+
+const hostileLineKinds: readonly HostileLine[] = [
+  {
+    command: sayingNote,
+    code: 0,
+    read: (line) => field(line, "text"),
+    expected: HOSTILE,
+  },
+  {
+    command: failingWithText,
+    code: MAPPED,
+    read: (line) => field(field(line, "fields"), "id"),
+    expected: HOSTILE,
+  },
+  {
+    command: refusingWithText,
+    code: REFUSED,
+    read: (line) => [field(line, "path"), field(line, "expected"), field(line, "text")],
+    expected: [[HOSTILE], HOSTILE, HOSTILE],
+  },
+  {
+    command: writingBeside,
+    code: 0,
+    read: (line) => field(line, "path"),
+    expected: HOSTILE,
+  },
+];
+
+/** The `note`, `error`, `refused` and `written` lines. */
+function hostileLines(runner: Runner): Effect.Effect<readonly Check[]> {
+  return Effect.gen(function* () {
+    const checks: Check[] = [];
+    for (const { command, code, read, expected } of hostileLineKinds) {
+      const called = yield* call(runner, [command], [command.name, "--json"]);
+      const label = `err of ${command.name}`;
+      checks.push(
+        ended(called, code),
+        has(called.err, HOSTILE_JSON),
+        noRawControl(label, called.err),
+        is(label, expected, read(parsedLines(called.err)[0])),
+      );
+    }
+    return checks;
+  });
+}
+
+/** The record of `--out`, its path holding a C1 control. */
+function hostileRecord(runner: Runner): Effect.Effect<readonly Check[]> {
+  return Effect.gen(function* () {
+    const path = "a\u009B.json";
+    const called = yield* call(runner, [writing("emit")], ["emit", "--out", path]);
+    return [
+      ended(called, 0),
+      has(called.out, String.raw`a\u009b.json`),
+      noRawControl("the record of --out", called.out),
+      is("the record's path", path, field(fromJson(called.out), "path")),
+    ];
+  });
+}
+
+const DESCRIPTION = "b\u009Bc\u007Fd";
+
+const describedCommand = defineCommand({
+  name: "described",
+  summary: "sum\u009Bma\u007Fry",
+  input: {},
+  output: strip(Schema.Struct({ said: Str.annotate({ description: DESCRIPTION }) })),
+  exits: {},
+  run: () => Effect.succeed({ said: "x" }),
+});
+
+/** The contracts of a command whose schema's description holds a C1 control and DEL. */
+function hostileContracts(runner: Runner): Effect.Effect<readonly Check[]> {
+  return Effect.gen(function* () {
+    const called = yield* call(runner, [describedCommand], ["described", "--json-schema"]);
+    const properties = field(field(fromJson(called.out), "output"), "properties");
+    return [
+      ended(called, 0),
+      has(called.out, String.raw`b\u009bc\u007fd`),
+      noRawControl("the contracts", called.out),
+      is("the description", DESCRIPTION, field(field(properties, "said"), "description")),
+    ];
+  });
+}
+
+const controlCharacterCases: readonly Case[] = [
+  {
+    id: "json.control-characters",
+    check: (runner) =>
+      Effect.gen(function* () {
+        // Every control character of the runner's JSON is written in its escaped form.
+        return verdict(
+          ...(yield* hostileAnswers(runner)),
+          ...(yield* hostileLines(runner)),
+          ...(yield* hostileRecord(runner)),
+          ...(yield* hostileContracts(runner)),
+        );
+      }),
+  },
+];
+
 // ---------------------------------------------------------------- the table
 
 /** `stdin.flag-value-required`: decide with a stdin flag that requires its value. */
@@ -5136,5 +5353,6 @@ export const cases: readonly Case[] = [
   ...environmentGainCases,
   ...manualEntryCases,
   ...exitCodeCases,
+  ...controlCharacterCases,
   ...gainCases,
 ];

@@ -1,3 +1,4 @@
+import { escapedControls } from "./control-characters.ts";
 import type { Written } from "./written.ts";
 
 /** The dialect every schema of the catalogue is written in. */
@@ -7,7 +8,8 @@ export const DIALECT = "https://json-schema.org/draft/2020-12/schema";
 export type JsonSchema = Readonly<Record<string, unknown>>;
 
 /** The encoded form of an output as stdout carries it: two-space indented, a newline after, the
- *  top-level `$schema` key first when there is one. The one place that lays it out. */
+ *  top-level `$schema` key first when there is one, every control character of its strings
+ *  escaped. The one place that lays it out. */
 export function encodedText(encoded: unknown): string {
   const first =
     typeof encoded === "object" &&
@@ -16,15 +18,16 @@ export function encodedText(encoded: unknown): string {
     Object.hasOwn(encoded, "$schema")
       ? { $schema: Reflect.get(encoded, "$schema"), ...encoded }
       : encoded;
-  return `${JSON.stringify(first, null, 2) ?? ""}\n`;
+  return `${escapedControls(JSON.stringify(first, null, 2) ?? "")}\n`;
 }
 
 /** Where a refusal was found. `command` is a call that names no command, or a word the runner
  *  answers alone. */
 export type RefusalSource = "args" | "flags" | "env" | "stdin" | "command";
 
-/** One compact JSON object and its newline: a message line of stderr under `--json`. */
-const compact = (value: unknown): string => `${JSON.stringify(value)}\n`;
+/** One compact JSON object and its newline: a message line of stderr under `--json`. Every
+ *  control character of its strings is escaped. */
+const compact = (value: unknown): string => `${escapedControls(JSON.stringify(value))}\n`;
 
 /** The five message lines of `--json`, one compact JSON object each, the keys in this order. None
  *  carries a `$schema`: their shapes are published once, under `messages` in the catalogue. */
