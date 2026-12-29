@@ -97,10 +97,10 @@ Why: phax's writeDefect at commit 6f20509 and holdline's main both write the mes
 - phase-05 — A document is cleaned on a terminal only
   create: `src/internal/runner/document-control-characters.test.ts`
   edit: `src/internal/runner/streams.ts`, `src/internal/runner/run.ts`, `src/internal/conformance/cases.ts`, `src/internal/runner/control-character-faults.test.ts`
-- phase-06 — A crash line is cleaned ← current phase
+- phase-06 — A crash line is cleaned
   create: `src/internal/runner/write-defect.ts`, `src/internal/runner/write-defect.test.ts`
   edit: `src/commander.entry.ts`, `src/commander.entry.test.ts`
-- phase-07 — The documentation says it
+- phase-07 — The documentation says it ← current phase
   create: `docs/releases/next.md`
   edit: `README.md`, `examples/greet.ts`, `src/contracts/command.ts`, `docs/briefs/adopt-in-phax.md`, `docs/roadmap.md`, `docs/releases/README.md`
 
@@ -108,97 +108,107 @@ The full plan is at `.phax-context/plan.md`; read it only when this phase needs 
 
 ## Approved plan: current phase
 
-## phase-06 — A crash line is cleaned {#phase-06-a-crash-line-is-cleaned}
+## phase-07 — The documentation says it {#phase-07-the-documentation-says-it}
 
 **Recommended model:** claude-sonnet-5-6
 **Recommended effort:** medium
 
-Offer `writeDefect` from the runner's entry, so that a program can report an error that escaped the runner without letting its text act on the terminal.
+Tell a program's author what the runner does with text from elsewhere and how to write a colour, correct every sentence the change made false, and close the roadmap item.
 
 ### Detailed instructions
 
-- Create `src/internal/runner/write-defect.ts` with `writeDefect(host, error)`, which answers nothing. `host` is typed `Pick<HostProcess, "stderr">`, with `HostProcess` imported as a type from `src/adapters/process-io.ts`, so that a program hands it Node's `process`. Do not name the parameter `process`: `src/package.test.ts` allows that word in code in `process-io.ts` only.
-- It writes one text on `host.stderr`: `defect: `, then the error's message, then a newline, cleaned whole. Reuse `defectText` of `src/internal/runner/outcome.ts` for the line, and the removal of `src/internal/control-characters.ts` for the cleaning. It writes nothing on stdout, sets no exit code and never ends the process.
-- The error can be anything that was thrown. An `Error` gives its `message`, or its `name` when the message is empty. Anything else gives its `String(…)`. The function never throws: when `String(…)` throws, as it does for an object without a prototype, it writes a fixed phrase in its place.
-- The text is the open question `q-crash-text`, and this section is written on `message`. If the verdict is `defect-text`, use `defectText(Cause.pretty(Cause.die(error)))` instead, which is the text the runner writes for a defect inside a run, and keep the rest.
-- Export it from `src/commander.entry.ts`, beside `runner` and `processIo`. The entry holds no code. Add `writeDefect` to the pinned values in `src/commander.entry.test.ts`, which are compared sorted. The type `HostProcess` is exported already.
-- Document it above its declaration: what it writes, where, that it is for an error that the runner did not turn into an answer, and that the program sets its own exit code.
-- The new test file imports no `node:*` module. A fake `host` with a `write` that records is enough.
+- Read `.claude/skills/write-docs/SKILL.md` and the file of `types/` for each page before writing, and follow them. When a paragraph changes, rewrite the whole paragraph. The repository is public, so write nothing private in it.
+- In `README.md`, add the section `Text from elsewhere, and colours` after `A command's texts`. Section 11 of `docs/specs/2612291119-control-characters.md` gives its reader, its content and an example. It says that the runner removes from text the characters a terminal acts on, with nothing to turn on; that JSON escapes them, so a parser reads the original value; that a document is cleaned only when it is shown on a terminal; and that `render` and `notes` may write colours, around values that are already cleaned, which the runner keeps on a terminal while NO_COLOR is unset. It says that `run`, `verdicts` and `--json` keep the exact value, and that colours are always removed from every other text.
+- In the example of `A command` in `README.md`, and in `examples/greet.ts`, show the crash function: `runner.run` in a `try`, and `writeDefect(process, error)` then `process.exitCode = 70` in the `catch`. The two stay the same program. Add `writeDefect` to the row of the runner in the table of `Three entries`.
+- What `styleText` of `node:util` does was checked on Node 22.12.0, the lowest supported version, on 2026-12-29, in a pipe and on a terminal, so do not check it again. `styleText("red", "x")` gives `\u001b[31mx\u001b[39m` when stdout is a terminal, and `x` in a pipe or with NO_COLOR. With `{ stream: process.stderr }` it does the same from stderr. With `{ validateStream: false }` it gives the sequences everywhere, and `styleText(["bold", "red"], "x", { validateStream: false })` gives `\u001b[1m\u001b[31mx\u001b[39m\u001b[22m`.
+- On these facts, the README's section shows `styleText("red", "blocking")` in `render`, and `styleText` with `{ stream: process.stderr }` in `notes`. It may say that `styleText` looks at stdout unless it is told of another stream, which is why `notes`, written on stderr, names it.
+- In `src/contracts/command.ts`, rewrite the comments that are no longer true. `Document` says that its bytes go to stdout as they are in both modes: they do when stdout is no terminal, and in a file. `Terminal` says that it is read once and handed to every renderer: `color` now speaks of stdout for `render` and of stderr for `notes`. The comments of `render`, `notes` and `document` say what each receives and what becomes of the characters and colours it returns. Those of `say` and of the errors' sentences say that the text is cleaned whole. Then search `src/` for other comments the change made false, in `messages.ts`, `define.ts`, `process-io.ts` and `run.ts` among them.
+- In `docs/briefs/adopt-in-phax.md`, list the differences from phax's own copy: a redirected or piped document stays exact, where phax cleans it; all the JSON escapes these characters, where phax removes them or leaves them raw; and `render` and `notes` may write colours. Say that the package now holds the exception `control-characters`.
+- In `docs/roadmap.md`, tick `control-characters` in the form of the items above it, `- [x] **`control-characters`** (<date>) — …`, with the date of the commit.
+- Create `docs/releases/next.md`, the notes of the next minor version without its number, in the manner of `docs/releases/0.1.0.md`. It says what changes for a program and what to do: the new shape of `Io`, for one that builds its own; the cleaned answer that `render` and `notes` receive; `terminal.color`, which speaks of stderr in `notes`; the carriage returns removed from text; documents cleaned on a terminal; the new bytes of JSON, `encodedText` and `messages` included; and `writeDefect`. It names the five new conformance cases for whoever writes a runner. In `docs/releases/README.md`, say in one sentence that `next.md` holds the notes of the version to come and is renamed when it is released.
+- Change no version, no tag, and nothing about the publication.
 
 ### Planned files to create
 
-- `src/internal/runner/write-defect.ts`
-- `src/internal/runner/write-defect.test.ts`
+- `docs/releases/next.md`
 
 ### Planned files to edit
 
-- `src/commander.entry.ts`
-- `src/commander.entry.test.ts`
+- `README.md`
+- `examples/greet.ts`
+- `src/contracts/command.ts`
+- `docs/briefs/adopt-in-phax.md`
+- `docs/roadmap.md`
+- `docs/releases/README.md`
 
 ### Optional files that may be edited
 
-- (none)
-
-### Boundary contracts
-
-`writeDefect(process, error)` is public, from `@lbdremy/command-contract/commander`. It writes one text on stderr and has no other effect.
+- `src/internal/messages.ts`
+- `src/internal/define.ts`
+- `src/adapters/process-io.ts`
+- `src/internal/runner/run.ts`
+- `AGENTS.md`
 
 ### Test strategy
 
-- The line of a crash starts with defect: , ends with a newline, holds the message and no control character, and stdout stays empty — small · example · no[2K database for the message of the spec, on a fake process that records both streams · in-phase · ac-crash
-- Any thrown value is written, and the function never throws — small · table · the line written out for a string, undefined, an Error with no message, a tagged error and an object without a prototype · in-phase
-- The runner's entry exports writeDefect beside runner and processIo, and nothing else new — small · contract · the pinned list of the entry's values · in-phase
+- (none)
 
 ### Implementation order
 
-1. Write the function with its table test.
-2. Export it and update the pinned list.
+1. Rewrite the comments of the contract.
+2. Write the README's section, with `styleText` as it was checked on Node 22.12.0, its example and its table, then `examples/greet.ts`.
+3. Write the notes of the next version and the sentence that explains the file.
+4. Update the brief of phax and tick the roadmap.
 
 ### Excluded scope
 
-- Setting the exit code, or ending the process.
-- A conformance case: the function is the package's, and a runner in another language has no such entry.
-- The README and the example, which phase 07 writes.
+- The version in `package.json`, the tag and the publication, which are the maintainer's.
+- Any change of behaviour. A fault found while documenting is reported in the handoff.
+- Moving phax or holdline to the new version.
 
 ### Verification
 
-Run `mise exec -- pnpm check:full`, then `mise exec -- pnpm build` and `bash scripts/package/verify.sh`, which packs the package and imports each entry from an empty project.
+Run `mise exec -- pnpm check:full`, which type-checks `examples/greet.ts`. Compare the program of the README with `examples/greet.ts` by eye. Read each new page once against the rules of the `write-docs` skill. What the README says of `styleText` matches the facts checked on Node 22.12.0, and its example for `notes` names `process.stderr`. A search of `src/` finds no comment that says a document's bytes are written as they are in both modes.
 
 ### Expected handoff content
 
-Say which answer to `q-crash-text` was built, and quote the exact line written for the spec's example, since phase 07 shows it. Explain every deviation from the file plan.
+Quote what the README says of `styleText`. Tell the maintainer that `docs/releases/next.md` waits to be renamed at the release. Explain every deviation from the file plan.
 
 ### Commit subject
 
-`feat(commander): writeDefect reports a crash without its control characters`
+`docs: say what the runner does with text from elsewhere`
 
 ### Commit body
 
-A program hands it the error that reached its main, and it writes the
-defect line on stderr, cleaned as the runner cleans its own.
+The README shows how the runner cleans text, how to write a colour and how
+to report a crash. The contract's comments, the notes of the next version
+and phax's brief say what changes, and the roadmap item is ticked.
 
 ## Previous phase handoff
 
 ## What was delivered
 
-- The write kind document of streamOf in src/internal/runner/streams.ts removes every control character when its own output is a terminal, and writes the document as it is otherwise, whatever color and --json say.
-- compose in src/internal/runner/run.ts decodes a document given as bytes with ignoreBOM, so a leading byte order mark reaches stdout.
-- src/internal/conformance/cases.ts has the new case document.control-characters, and src/internal/runner/control-character-faults.test.ts has two more faulty runners, a redirected document cleaned and a document left on a terminal, each failing document.control-characters alone.
-- src/internal/runner/document-control-characters.test.ts is new and tests documents on stdout, in a file, on an Io whose out is its err, and as bytes that are not UTF-8.
+- src/internal/runner/write-defect.ts exports writeDefect(host, error), which writes the defect line of a crash on host.stderr, cleaned of control characters.
+- The runner's entry, src/commander.entry.ts, exports writeDefect beside runner and processIo, and src/commander.entry.test.ts pins the three values.
+- src/internal/runner/write-defect.test.ts is new and tests the spec's example and each kind of thrown value.
 
 ## Key decisions and why
 
-- The helpers that take document bytes, hostileDocument and documentByStream in cases.ts and answering in the new test, take a function that returns them. — A Uint8Array parameter is a finding of prefer-readonly-parameter-types past the Oxlint baseline.
+- q-crash-text is built as message: the line is 'defect: ', then the error's message alone, with no name and no stack. — The operator decided it, because phax and holdline already write the message alone.
+- A thrown value that cannot be turned into text is written as 'defect: a thrown value that has no text'. — writeDefect must not throw while it reads the value, and String throws on an object without a prototype.
 
 ## Exact locations (file paths and exported names)
 
-- src/internal/runner/streams.ts — Host, streamOf
+- src/internal/runner/write-defect.ts — writeDefect
+- src/commander.entry.ts — writeDefect, processIo, HostProcess
 
 ## What a reader needs to know
 
-- In the runner, a document is the only write that depends on the isTerminal of an output; processIo still derives color and columns from it.
-- The faults of control-character-faults.test.ts and the ids each fails: raw characters in JSON fails json.control-characters; raw characters in text and a mark for each character fail text.control-characters, colours.per-stream and colours.foreign-value; the exact value for render fails output.strip.reduced and colours.foreign-value; a cleaned value for a verdict fails colours.foreign-value; a cursor movement from a render and stderr's colours from stdout fail colours.per-stream; a redirected document cleaned and a document left on a terminal fail document.control-characters.
-- Both in-memory Ios, the conformance one and the runner tests' one, decode a written file with a decoder that drops a leading byte order mark; a test of a file's exact bytes replaces writeFile.
+- For the spec's example, an error with the message 'no' U+001B '[2K database', the exact line written is 'defect: no[2K database' followed by a newline.
+- An Error with an empty message is written with its name, and a message that ends with a newline gets no second one.
+- writeDefect writes nothing on stdout, sets no exit code and does not end the process; the program does that.
+- writeDefect has no conformance case on purpose: it is the package's own function.
+- Neither pnpm build nor scripts/package/verify.sh was run in phase-06, since the commands needed approval, so writeDefect has not been imported from a packed install.
 
 ## Deviations and their justifications
 
@@ -210,39 +220,47 @@ defect line on stderr, cleaned as the runner cleans its own.
 ## PHAX File Reconciliation
 
 ### Planned to create
-- [x] src/internal/runner/document-control-characters.test.ts
+- [x] src/internal/runner/write-defect.ts
+- [x] src/internal/runner/write-defect.test.ts
 
 ### Planned to edit
-- [x] src/internal/runner/streams.ts
-- [x] src/internal/runner/run.ts
-- [x] src/internal/conformance/cases.ts
-- [x] src/internal/runner/control-character-faults.test.ts
+- [x] src/commander.entry.ts
+- [x] src/commander.entry.test.ts
 
 **Summary:** No deviations from the planned file lists.
 
 ## Current phase
 
 {
-  "id": "phase-06",
+  "id": "phase-07",
   "model": "claude-sonnet-5-6",
   "effort": "medium",
-  "planMarkdownAnchor": "#phase-06-a-crash-line-is-cleaned",
+  "planMarkdownAnchor": "#phase-07-the-documentation-says-it",
   "plannedFilesToCreate": [
-    "src/internal/runner/write-defect.ts",
-    "src/internal/runner/write-defect.test.ts"
+    "docs/releases/next.md"
   ],
   "plannedFilesToEdit": [
-    "src/commander.entry.ts",
-    "src/commander.entry.test.ts"
+    "README.md",
+    "examples/greet.ts",
+    "src/contracts/command.ts",
+    "docs/briefs/adopt-in-phax.md",
+    "docs/roadmap.md",
+    "docs/releases/README.md"
   ],
-  "optionalFilesToEdit": [],
+  "optionalFilesToEdit": [
+    "src/internal/messages.ts",
+    "src/internal/define.ts",
+    "src/adapters/process-io.ts",
+    "src/internal/runner/run.ts",
+    "AGENTS.md"
+  ],
   "mode": "headless",
   "acceptance": null,
   "commit": {
-    "subject": "feat(commander): writeDefect reports a crash without its control characters",
-    "body": "A program hands it the error that reached its main, and it writes the\ndefect line on stderr, cleaned as the runner cleans its own."
+    "subject": "docs: say what the runner does with text from elsewhere",
+    "body": "The README shows how the runner cleans text, how to write a colour and how\nto report a crash. The contract's comments, the notes of the next version\nand phax's brief say what changes, and the roadmap item is ticked."
   },
-  "title": "A crash line is cleaned"
+  "title": "The documentation says it"
 }
 
 ## Protected paths

@@ -1,13 +1,16 @@
 {
   "$schema": "https://docs.phax.run/schemas/phase-file-reconciliation/0.47.0.json",
-  "phaseId": "phase-06",
+  "phaseId": "phase-07",
   "createdAsPlanned": [
-    "src/internal/runner/write-defect.ts",
-    "src/internal/runner/write-defect.test.ts"
+    "docs/releases/next.md"
   ],
   "editedAsPlanned": [
-    "src/commander.entry.ts",
-    "src/commander.entry.test.ts"
+    "README.md",
+    "examples/greet.ts",
+    "src/contracts/command.ts",
+    "docs/briefs/adopt-in-phax.md",
+    "docs/roadmap.md",
+    "docs/releases/README.md"
   ],
   "missingPlannedCreate": [],
   "missingPlannedEdit": [],
@@ -15,7 +18,9 @@
   "editedButPlannedCreate": [],
   "unplannedCreated": [],
   "unplannedEdited": [],
-  "optionalTouched": [],
+  "optionalTouched": [
+    "src/internal/messages.ts"
+  ],
   "deletions": [],
   "renames": [],
   "deviations": [],

@@ -1,9 +1,9 @@
 {
   "$schema": "https://docs.phax.run/schemas/phase-record-manifest/0.43.0.json",
   "runId": "control-characters-1798554584738",
-  "phaseId": "phase-06",
+  "phaseId": "phase-07",
   "shape": "skeleton",
-  "sourceSha": "b269d988f8b2e1664c48e4fe646f6ddc00e8e9f4",
+  "sourceSha": "0ffc6db0ba39c0163c41fdde2bfa14c003e4caae",
   "model": "claude-sonnet-5-6",
   "effort": "medium",
   "provider": "claude-code",
@@ -14,11 +14,11 @@
     "available": true,
     "usage": {
       "provider": "claude-code",
-      "inputTokens": 20,
-      "cacheCreationInputTokens": 32425,
-      "cacheReadInputTokens": 384009,
-      "outputTokens": 5350,
-      "totalCostUsd": 0.22164090000000003
+      "inputTokens": 26,
+      "cacheCreationInputTokens": 122872,
+      "cacheReadInputTokens": 1253559,
+      "outputTokens": 25160,
+      "totalCostUsd": 0.8684959
     }
   },
   "verifiedSurfaces": [
