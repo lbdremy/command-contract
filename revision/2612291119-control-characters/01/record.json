@@ -1,13 +1,22 @@
 {
-  "$schema": "https://docs.phax.run/schemas/authoring-record-manifest/0.52.0.json",
-  "kind": "authoring",
-  "authoringId": "2612291119-control-characters",
+  "$schema": "https://docs.phax.run/schemas/revision-record-manifest/0.52.0.json",
+  "kind": "revision",
+  "revisionId": "2612291119-control-characters/01",
   "artifact": "docs/specs/2612291119-control-characters.md",
   "artifactKind": "spec",
-  "shape": "skeleton",
+  "session": "resumed-authoring",
+  "requester": {
+    "kind": "operator",
+    "name": "Rémy Loubradou"
+  },
+  "newQuestions": [
+    "q-nested-styles"
+  ],
   "sourceSha": "6bfff54564f0305e22bca29c9034632b2b601608",
+  "shape": "skeleton",
   "provider": "claude-code",
   "model": "claude-opus-5-6",
+  "requestedModel": "claude-opus-5-6",
   "effort": "high",
   "routing": {
     "requested": {
@@ -31,17 +40,17 @@
       "sha256": "2f54e39f595520d2f660fd466ee2054774296fc2adc7281c8cd50699e8dcea3f"
     }
   ],
-  "outcome": "committed",
-  "retry": "none",
   "usage": {
     "available": true,
     "usage": {
       "provider": "claude-code",
       "inputTokens": 10,
-      "cacheCreationInputTokens": 128753,
-      "cacheReadInputTokens": 335091,
-      "outputTokens": 19473,
-      "totalCostUsd": 1.4865422
+      "cacheCreationInputTokens": 74623,
+      "cacheReadInputTokens": 470949,
+      "outputTokens": 41520,
+      "totalCostUsd": 5.4737106
     }
-  }
+  },
+  "outcome": "committed",
+  "commit": "54250dc6b64586f5c3d734f28a237e7cdacdb7eb"
 }

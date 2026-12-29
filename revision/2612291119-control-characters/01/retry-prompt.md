@@ -1,0 +1,3 @@
+Your revised document was refused: openQuestions[0].recommendation: the writer changed question q-colour — a revision never touches a question; decide it with phax artifact decide
+
+Return the whole revised document again as one JSON object, as your final message alone, under the same rules: carry the amendment, leave everything else as it is, never change, remove or reorder a question, append new questions only at the end of the open questions under new ids, leave `sourceSpec`, `completesSpec` and the frontmatter alone, and write no files.
