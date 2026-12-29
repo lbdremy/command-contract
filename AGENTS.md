@@ -50,9 +50,10 @@ language names its tests after the same ids.
 Code is done when `pnpm check:full` passes: the type check, the compiler options, the tests,
 Oxlint, the formatter and Knip, and, where steme is installed, `steme audit` adds nothing past its
 baseline. Oxlint, Knip and the compiler options are held by holdline against
-`oxlint-baseline.json`, `knip-baseline.json` and `tsconfig-baseline.json`: a finding not in a
-baseline fails, and a baseline only shrinks (`pnpm lint:prune`, `pnpm knip:prune`,
-`pnpm tsconfig:prune`). Never add an entry to make a check pass; never write a disable comment.
+`oxlint-baseline.json`, `knip-baseline.json` and one file per compiler configuration,
+`tsconfig-baseline.json` and `tsconfig.test-baseline.json`: a finding not in a baseline fails, and
+a baseline only shrinks (`pnpm lint:prune`, `pnpm knip:prune`, `pnpm tsconfig:prune`). Never add an
+entry to make a check pass; never write a disable comment.
 
 Tools are pinned by `mise.toml`; run them through `mise exec -- pnpm …`.
 

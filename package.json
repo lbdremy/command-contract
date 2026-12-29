@@ -55,7 +55,7 @@
     "knip": "mkdir -p reports && rm -f reports/knip-default.json && knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json && knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report - --base origin/main",
     "knip:prune": "mkdir -p reports && rm -f reports/knip-default.json && knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json && knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip prune --report reports/knip-default.json --report - --base HEAD && oxfmt knip-baseline.json",
     "tsconfig:check": "tsc --showConfig -p tsconfig.json | holdline tsconfig check --base origin/main && tsc --showConfig -p tsconfig.test.json | holdline tsconfig check --project tsconfig.test.json --base origin/main",
-    "tsconfig:prune": "tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base HEAD && tsc --showConfig -p tsconfig.test.json | holdline tsconfig prune --project tsconfig.test.json --base HEAD && oxfmt tsconfig-baseline.json",
+    "tsconfig:prune": "tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base HEAD && tsc --showConfig -p tsconfig.test.json | holdline tsconfig prune --project tsconfig.test.json --base HEAD && oxfmt tsconfig-baseline.json tsconfig.test-baseline.json",
     "audit:security": "bash scripts/security/run-audit.sh",
     "check:full": "pnpm typecheck && pnpm tsconfig:check && pnpm test && pnpm lint && pnpm format:check && pnpm knip"
   },
@@ -64,7 +64,7 @@
   },
   "devDependencies": {
     "@command-contract/standard": "link:standard",
-    "@lbdremy/holdline": "^0.1.0",
+    "@lbdremy/holdline": "^0.4.0",
     "@types/node": "^26.6.6",
     "effect": "^4.1.6",
     "fast-check": "^4.10.2",
