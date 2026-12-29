@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Completed
 source-spec: docs/specs/2612291119-control-characters.md
 completes-spec: true
 approved:
