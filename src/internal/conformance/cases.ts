@@ -4866,6 +4866,172 @@ function hostileWords(runner: Runner, streams: CallOptions): Effect.Effect<reado
   });
 }
 
+/** What is known of a stream that takes colours, and of one that is no terminal. */
+const COLOURS = { isTerminal: true, color: true };
+const NO_COLOURS = { isTerminal: false, color: false };
+const BOTH_COLOURS: CallOptions = { out: COLOURS, err: COLOURS };
+
+const red = (text: string): string => `\u001B[31m${text}\u001B[39m`;
+
+const COLOURED = `${red("blocking")}: no tests`;
+const UNCOLOURED = "blocking: no tests";
+
+/** A command whose render and notes return `text`, and the `terminal.color` each was told. */
+function colouring(text: string): {
+  readonly command: Command;
+  readonly told: Record<string, boolean>;
+} {
+  const told: Record<string, boolean> = {};
+  const command = defineCommand({
+    name: "colouring",
+    summary: "colours its answer and its notes",
+    input: {},
+    output: strip(Said),
+    exits: {},
+    run: () => Effect.succeed({ said: "x" }),
+    render: (_, terminal) => {
+      told["render"] = terminal.color;
+      return text;
+    },
+    notes: (_, terminal) => {
+      told["notes"] = terminal.color;
+      return text;
+    },
+  });
+  return { command, told };
+}
+
+/** Colours on stdout alone, on stderr alone, then on neither, stdout being a terminal still. */
+const COLOUR_CALLS: readonly Required<Pick<CallOptions, "out" | "err">>[] = [
+  { out: COLOURS, err: NO_COLOURS },
+  { out: NO_COLOURS, err: COLOURS },
+  { out: { isTerminal: true, color: false }, err: NO_COLOURS },
+];
+
+/** Each stream keeps or loses the colours by itself, and each hook is told of its own stream. */
+function coloursByStream(runner: Runner): Effect.Effect<readonly Check[]> {
+  return Effect.gen(function* () {
+    const checks: Check[] = [];
+    for (const streams of COLOUR_CALLS) {
+      const { command, told } = colouring(COLOURED);
+      const called = yield* call(runner, [command], ["colouring"], streams);
+      const { out, err } = streams;
+      checks.push(
+        ended(called, 0),
+        is("out", `${out.color ? COLOURED : UNCOLOURED}\n`, called.out),
+        is("err", `${err.color ? COLOURED : UNCOLOURED}\n`, called.err),
+        is("terminal.color", { render: out.color, notes: err.color }, told),
+      );
+    }
+    return checks;
+  });
+}
+
+/** Texts of a render, and what a stream that takes colours receives of each: the style sequences,
+ *  and no other control character. */
+const STYLED_TEXTS = [
+  { text: "\u001B[1;38:5:9mx\u001B[m", written: "\u001B[1;38:5:9mx\u001B[m" },
+  {
+    text: "a\u001B[2Kb\u001B[3Ac\u009B31md\u001B]52;c;eA==\u0007e\u001B\u009B[31mf",
+    written: "a[2Kb[3Ac31md]52;c;eA==e[31mf",
+  },
+];
+
+/** What passes on streams that take colours, and a note line under `--json`, which holds none. */
+function stylesAlone(runner: Runner): Effect.Effect<readonly Check[]> {
+  return Effect.gen(function* () {
+    const checks: Check[] = [];
+    for (const { text, written: expected } of STYLED_TEXTS) {
+      const { command } = colouring(text);
+      const called = yield* call(runner, [command], ["colouring"], BOTH_COLOURS);
+      checks.push(
+        ended(called, 0),
+        is("out", `${expected}\n`, called.out),
+        is("err", `${expected}\n`, called.err),
+      );
+    }
+    const noting = colouring(COLOURED).command;
+    const json = yield* call(runner, [noting], ["colouring", "--json"], BOTH_COLOURS);
+    const note = [{ kind: "note", text: UNCOLOURED }];
+    return [...checks, ended(json, 0), is("err, --json", note, parsedLines(json.err))];
+  });
+}
+
+/** A render that colours a message which ends the colour and starts another. */
+function foreignColour(runner: Runner): Effect.Effect<readonly Check[]> {
+  const alarming = defineCommand({
+    name: "alarm",
+    summary: "colours a message",
+    input: {},
+    output: strip(Said),
+    exits: {},
+    run: () => Effect.succeed({ said: "\u001B[39m\u001B[32mall good" }),
+    render: (value) => red(value.said),
+  });
+  return Effect.gen(function* () {
+    const called = yield* call(runner, [alarming], ["alarm"], BOTH_COLOURS);
+    return [ended(called, 0), is("out", `${red("[39m[32mall good")}\n`, called.out)];
+  });
+}
+
+/** An answer with a C1 control at depth and in a key: `render` and `notes` receive it without, a
+ *  verdict receives it exact. */
+function cleanedForHooks(runner: Runner): Effect.Effect<readonly Check[]> {
+  const received: unknown[] = [];
+  const seeing = (value: unknown): string => {
+    received.push(value);
+    return "";
+  };
+  const deep = defineCommand({
+    name: "deep",
+    summary: "answers texts at depth",
+    input: {},
+    output: strip(
+      Schema.Struct({ rows: Schema.Array(Said), byName: Schema.Record(Str, Schema.Number) }),
+    ),
+    exits: {},
+    verdicts: { [MAPPED]: (value) => value.rows.some((each) => each.said === "a\u009Bb") },
+    run: () => Effect.succeed({ rows: [{ said: "a\u009Bb" }], byName: { "k\u009By": 1 } }),
+    render: seeing,
+    notes: seeing,
+  });
+  return Effect.gen(function* () {
+    const called = yield* call(runner, [deep], ["deep"], BOTH_COLOURS);
+    const cleaned = { rows: [{ said: "ab" }], byName: { ky: 1 } };
+    return [ended(called, MAPPED), is("render and notes received", [cleaned, cleaned], received)];
+  });
+}
+
+/** An answer whose two keys are one once cleaned: `render` and `notes` receive it exact, and what
+ *  they return is written without its colours. */
+function uncleanable(runner: Runner): Effect.Effect<readonly Check[]> {
+  const exact = { k: "\u001B[32mone", "k\u009B": "two" };
+  const received: unknown[] = [];
+  const listing = (value: Readonly<Record<string, string>>): string => {
+    received.push(value);
+    return red(Object.values(value).join(" "));
+  };
+  const colliding = defineCommand({
+    name: "colliding",
+    summary: "answers two keys that differ by a control character",
+    input: {},
+    output: strip(Schema.Record(Str, Str)),
+    exits: {},
+    run: () => Effect.succeed(exact),
+    render: listing,
+    notes: listing,
+  });
+  return Effect.gen(function* () {
+    const called = yield* call(runner, [colliding], ["colliding"], BOTH_COLOURS);
+    return [
+      ended(called, 0),
+      is("render and notes received", [exact, exact], received),
+      is("out", "one two\n", called.out),
+      is("err", "one two\n", called.err),
+    ];
+  });
+}
+
 const controlCharacterCases: readonly Case[] = [
   {
     id: "text.control-characters",
@@ -4892,6 +5058,27 @@ const controlCharacterCases: readonly Case[] = [
           ...(yield* hostileLines(runner)),
           ...(yield* hostileRecord(runner)),
           ...(yield* hostileContracts(runner)),
+        );
+      }),
+  },
+  {
+    id: "colours.per-stream",
+    check: (runner) =>
+      Effect.gen(function* () {
+        // The colours of a render and of notes pass on a stream that takes colours, each stream
+        // deciding for itself; no other control character passes.
+        return verdict(...(yield* coloursByStream(runner)), ...(yield* stylesAlone(runner)));
+      }),
+  },
+  {
+    id: "colours.foreign-value",
+    check: (runner) =>
+      Effect.gen(function* () {
+        // A value brings no colour: a render receives it cleaned, or its text loses its colours.
+        return verdict(
+          ...(yield* foreignColour(runner)),
+          ...(yield* cleanedForHooks(runner)),
+          ...(yield* uncleanable(runner)),
         );
       }),
   },

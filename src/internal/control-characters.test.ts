@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { escapedControls, withoutControls } from "./control-characters.ts";
+import {
+  escapedControls,
+  withoutControls,
+  withoutStyles,
+  withoutStylesOrControls,
+  withStylesAlone,
+} from "./control-characters.ts";
 
 /** The spec's definition, written out: U+0000 to U+001F except U+0009 and U+000A, U+007F to
  *  U+009F, U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069. */
@@ -54,6 +60,89 @@ describe("withoutControls", () => {
     { text: "\u0007", left: "" },
   ])("leaves $left, everything else in order", ({ text, left }) => {
     expect(withoutControls(text)).toBe(left);
+  });
+});
+
+/** A character alone is no style sequence: the same characters go as from any text. */
+const missifted = (code: number): boolean => {
+  const char = String.fromCodePoint(code);
+  const left = inDefinition(code) ? "" : char;
+  return (
+    withStylesAlone(char) !== left ||
+    withoutStylesOrControls(char) !== left ||
+    withoutStyles(char) !== char
+  );
+};
+
+/** A text, and what each of the three passes leaves of it. */
+const SIFTED = [
+  {
+    what: "a colour, then its end",
+    text: "\u001B[31mred\u001B[39m",
+    styled: "\u001B[31mred\u001B[39m",
+    plain: "red",
+    forJson: "red",
+  },
+  {
+    what: "semicolons, colons and no parameter",
+    text: "\u001B[1;38:5:9mx\u001B[m",
+    styled: "\u001B[1;38:5:9mx\u001B[m",
+    plain: "x",
+    forJson: "x",
+  },
+  {
+    what: "a sequence that a removal would complete",
+    text: "\u001B\u001B[31m[32m",
+    styled: "\u001B[31m[32m",
+    plain: "[32m",
+    forJson: "\u001B[32m",
+  },
+  {
+    what: "a sequence cut by another control character",
+    text: "\u001B\u009B[31mf\u001B[3\u00071mg",
+    styled: "[31mf[31mg",
+    plain: "[31mf[31mg",
+    forJson: "\u001B\u009B[31mf\u001B[3\u00071mg",
+  },
+  {
+    what: "sequences that are no style",
+    text: "\u001B[2Ka\u001B[?25mb\u001B[ mc\u001B[>4;1md",
+    styled: "[2Ka[?25mb[ mc[>4;1md",
+    plain: "[2Ka[?25mb[ mc[>4;1md",
+    forJson: "\u001B[2Ka\u001B[?25mb\u001B[ mc\u001B[>4;1md",
+  },
+  {
+    what: "a style in its one-character form",
+    text: "\u009B31md",
+    styled: "31md",
+    plain: "31md",
+    forJson: "\u009B31md",
+  },
+  {
+    what: "a sequence the text ends before",
+    text: "a\u001B[31",
+    styled: "a[31",
+    plain: "a[31",
+    forJson: "a\u001B[31",
+  },
+  {
+    what: "characters beyond U+FFFF, lines and tabs",
+    text: "é 🎉\u001B[1m\r\n\t🎉",
+    styled: "é 🎉\u001B[1m\n\t🎉",
+    plain: "é 🎉\n\t🎉",
+    forJson: "é 🎉\r\n\t🎉",
+  },
+];
+
+describe("a text that may hold style sequences", () => {
+  test.each(SIFTED)("$what", ({ text, styled, plain, forJson }) => {
+    expect(withStylesAlone(text)).toBe(styled);
+    expect(withoutStylesOrControls(text)).toBe(plain);
+    expect(withoutStyles(text)).toBe(forJson);
+  });
+
+  test("a character alone is judged by the set, over U+0000 to U+FFFF", () => {
+    expect(CODE_UNITS.filter((code) => missifted(code))).toStrictEqual([]);
   });
 });
 

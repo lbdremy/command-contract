@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 import { firstRefusal } from "../refusal/adapter.ts";
 import { refusalMessage } from "../refusal/render.ts";
+import { withoutStyles } from "../control-characters.ts";
 import { messages } from "../messages.ts";
 import { Written } from "../written.ts";
 import type { ExitCode } from "../../contracts/command.ts";
@@ -213,12 +214,14 @@ export function outcomeLine(
   }
 }
 
-/** The lines `notes` says, one `note` line each; nothing for an empty text. */
+/** The lines a note says, one `note` line each, without the style sequences of the text. Nothing
+ *  for a text that is empty once they are gone. */
 export function noteLines(notes: string): string {
-  if (notes === "") {
+  const plain = withoutStyles(notes);
+  if (plain === "") {
     return "";
   }
-  return unterminated(notes)
+  return unterminated(plain)
     .split("\n")
     .map((text) => messages.note(text))
     .join("");

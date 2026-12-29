@@ -5,6 +5,7 @@ import { runner as commander } from "../../commander.entry.ts";
 import { conformance } from "../../conformance.entry.ts";
 import type { Runner } from "../../index.ts";
 import { withoutControls } from "../control-characters.ts";
+import { cleanedForm } from "./cleaned-answer.ts";
 
 /** The package's runner, every text it writes on either stream rewritten. */
 const rewriting =
@@ -80,13 +81,95 @@ const landing =
     );
   };
 
+/** Hands `render` the value `run` succeeded with, whatever the runner hands it. */
+const exactForRender: Runner["run"] = (program, io) => {
+  const commands = program.commands.map((command): typeof command => {
+    const { render } = command;
+    const answered: unknown[] = [];
+    return {
+      ...command,
+      run: (context) =>
+        command.run(context).pipe(
+          Effect.tap((value) =>
+            Effect.sync(() => {
+              answered.push(value);
+            }),
+          ),
+        ),
+      ...(render === undefined
+        ? {}
+        : { render: (_, terminal) => render(answered.at(-1), terminal) }),
+    };
+  });
+  return commander.run({ ...program, commands }, io);
+};
+
+/** Hands each verdict the value without its control characters. */
+const cleanedForVerdicts: Runner["run"] = (program, io) => {
+  const commands = program.commands.map((command): typeof command => {
+    const { verdicts } = command;
+    if (verdicts === undefined) {
+      return command;
+    }
+    const cleaned = Object.entries(verdicts).map(
+      ([code, holds]): readonly [string, (value: unknown) => boolean] => [
+        code,
+        (value): boolean => {
+          const form = cleanedForm(value);
+          return holds(form.tag === "Cleaned" ? form.form : value);
+        },
+      ],
+    );
+    return { ...command, verdicts: Object.fromEntries(cleaned) };
+  });
+  return commander.run({ ...program, commands }, io);
+};
+
+/** What follows U+001B in the sequences that move the cursor or erase. */
+const MOVEMENT = /^\[\d*[A-K]/u;
+
+/** The text with the U+001B of each cursor movement carried past the cleaning. */
+const movementsCarried = (text: string): string =>
+  text
+    .split("\u001B")
+    .map((part, index) =>
+      index === 0 ? part : `${MOVEMENT.test(part) ? carried("\u001B") : "\u001B"}${part}`,
+    )
+    .join("");
+
+/** Lets the cursor movements of a render through. */
+const movementsFromRender: Runner["run"] = (program, io) => {
+  const commands = program.commands.map((command): typeof command => {
+    const { render } = command;
+    return render === undefined
+      ? command
+      : { ...command, render: (value, terminal) => movementsCarried(render(value, terminal)) };
+  });
+  return rewriting((text) => landed(text, (control) => control))({ ...program, commands }, io);
+};
+
+/** Decides the colours of stderr from what is known of stdout. */
+const coloursOfStdout: Runner["run"] = (program, io) =>
+  commander.run(program, { ...io, err: { ...io.err, color: io.out.color } });
+
+const EVERY_TEXT = ["text.control-characters", "colours.per-stream", "colours.foreign-value"];
+
 const faulty: readonly (readonly [string, Runner, readonly string[]])[] = [
   ["raw characters in JSON", { run: rawInJson }, ["json.control-characters"]],
-  ["raw characters in text", { run: landing((control) => control) }, ["text.control-characters"]],
-  ["a mark for each character", { run: landing(() => "\uFFFD") }, ["text.control-characters"]],
+  ["raw characters in text", { run: landing((control) => control) }, EVERY_TEXT],
+  ["a mark for each character", { run: landing(() => "\uFFFD") }, EVERY_TEXT],
+  // What `run` succeeded with is not reduced by the output contract either.
+  [
+    "the exact value for render",
+    { run: exactForRender },
+    ["output.strip.reduced", "colours.foreign-value"],
+  ],
+  ["a cleaned value for a verdict", { run: cleanedForVerdicts }, ["colours.foreign-value"]],
+  ["a cursor movement from a render", { run: movementsFromRender }, ["colours.per-stream"]],
+  ["stderr's colours from stdout", { run: coloursOfStdout }, ["colours.per-stream"]],
 ];
 
-describe("the suite catches a runner that lets a control character through", () => {
+describe("the suite catches a runner that mishandles a control character or a colour", () => {
   const rows = faulty.map(([fault, runner, ids]) => ({
     fault,
     runner,

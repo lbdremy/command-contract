@@ -35,6 +35,7 @@ import type {
   RootOption,
   VariableSpec,
 } from "../../adapters/commander.ts";
+import { cleanedForm } from "./cleaned-answer.ts";
 import {
   defectLine,
   detailsOf,
@@ -824,8 +825,9 @@ function encode(output: Source<Schema.Top>, value: unknown): Effect.Effect<unkno
     : Effect.succeed(encoded.success);
 }
 
-/** Decodes an encoded output back: the reduced value `render`, `notes` and the verdicts
- *  receive. A failure is a defect. */
+/** Decodes an encoded output back: the reduced value. The verdicts and `handsOver` receive the one
+ *  of the encoded form, `render` and `notes` the one of the form once cleaned. A failure is a
+ *  defect. */
 function reduced(output: Source<Schema.Top>, encoded: unknown): Effect.Effect<unknown, Defect> {
   const decoded = Schema.decodeUnknownResult(synchronous(output.contract), {
     ...policyOf(output),
@@ -834,6 +836,33 @@ function reduced(output: Source<Schema.Top>, encoded: unknown): Effect.Effect<un
   return Result.isFailure(decoded)
     ? Effect.fail(new Defect({ text: defectText(failureText(decoded.failure)) }))
     : Effect.succeed(decoded.success);
+}
+
+/** What `render` and `notes` receive, and whether the text they return may keep its colours. */
+interface Shown {
+  readonly value: unknown;
+  readonly coloured: boolean;
+}
+
+/** What is shown of an answer: the exact value itself when the cleaning of its encoded form changed
+ *  nothing, else the cleaned form as `decoded` reads it. When the form cannot be cleaned, or
+ *  `decoded` fails or throws on the cleaned one, it is the exact value and no colour: a style
+ *  sequence of the text could then come from the value. */
+function shownAnswer(
+  exact: unknown,
+  encoded: unknown,
+  decoded: (form: unknown) => Effect.Effect<unknown, Defect>,
+): Effect.Effect<Shown> {
+  const uncleanable: Shown = { value: exact, coloured: false };
+  return Effect.suspend((): Effect.Effect<Shown, Defect> => {
+    const cleaned = cleanedForm(encoded);
+    if (cleaned.tag === "Uncleanable") {
+      return Effect.succeed(uncleanable);
+    }
+    return cleaned.changed
+      ? Effect.map(decoded(cleaned.form), (value) => ({ value, coloured: true }))
+      : Effect.succeed({ value: exact, coloured: true });
+  }).pipe(Effect.catchCause(() => Effect.succeed(uncleanable)));
 }
 
 /** The first code, ascending, whose predicate holds
@@ -888,13 +917,19 @@ function compose<R>(
       documentOf === undefined ? undefined : yield* Effect.sync(() => documentOf(value));
     const encoded =
       output === undefined || document !== undefined ? undefined : yield* encode(output, value);
-    const needsView =
+    const isShown = notes !== undefined || (!json && render !== undefined);
+    const needsReduced =
       document === undefined &&
-      (notes !== undefined ||
-        verdicts !== undefined ||
-        (!json && (render !== undefined || command.handsOver !== undefined)));
-    const view: unknown =
-      output === undefined || !needsView ? value : yield* reduced(output, encoded);
+      (isShown || verdicts !== undefined || (!json && command.handsOver !== undefined));
+    // The verdicts and `handsOver` receive the exact value, `render` and `notes` the shown one. A
+    // value that is not encoded cannot be cleaned, so it is shown exact and without colours, unless
+    // it is `undefined`, which holds no text.
+    const exact: unknown =
+      output === undefined || !needsReduced ? value : yield* reduced(output, encoded);
+    const shown: Shown =
+      output === undefined || document !== undefined || !isShown
+        ? { value: exact, coloured: value === undefined }
+        : yield* shownAnswer(exact, encoded, (form) => reduced(output, form));
     const toPath = command.writesDocument === true && out.tag === "Path" ? out.path : undefined;
     let stdout: Effect.Effect<void> = Effect.void;
     if (document !== undefined) {
@@ -930,28 +965,30 @@ function compose<R>(
     } else if (!json && render !== undefined) {
       // Gain (an empty render): the empty text writes nothing, not even a newline.
       const rendered = yield* Effect.sync(() =>
-        render(view, { columns: io.columns, color: io.out.color }),
+        render(shown.value, { columns: io.columns, color: io.out.color }),
       );
-      stdout = io.out.text(rendered === "" ? "" : `${rendered}\n`);
+      stdout = io.out.rendered(rendered === "" ? "" : `${rendered}\n`, shown.coloured);
     } else if (output !== undefined) {
       stdout = io.out.json(encodedText(encoded));
     }
     const said =
       notes === undefined
         ? ""
-        : yield* Effect.sync(() => notes(view, { columns: io.columns, color: io.err.color }));
+        : yield* Effect.sync(() =>
+            notes(shown.value, { columns: io.columns, color: io.err.color }),
+          );
     const err = json
       ? io.err.json((document?.written ?? []).map(messages.written).join("") + noteLines(said))
-      : io.err.text(said === "" ? "" : line(said));
+      : io.err.rendered(said === "" ? "" : line(said), shown.coloured);
     // Gain (a handed-over exit): without `--json`, the code of the process the command handed the
     // terminal to, whatever it is, in place of a verdict.
     const handsOver: ((value: unknown) => ExitCode) | undefined = command.handsOver;
     const code =
       !json && handsOver !== undefined
-        ? yield* Effect.sync(() => handsOver(view))
+        ? yield* Effect.sync(() => handsOver(exact))
         : verdicts === undefined
           ? 0
-          : yield* Effect.sync(() => verdictOf(verdicts, view));
+          : yield* Effect.sync(() => verdictOf(verdicts, exact));
     return { out: stdout, err, code };
   });
 }

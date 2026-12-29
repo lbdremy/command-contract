@@ -4,13 +4,21 @@
 // one that cleans whole.
 import { Effect } from "effect";
 import type { Io, Output } from "../../contracts/command.ts";
-import { withoutControls } from "../control-characters.ts";
+import {
+  withoutControls,
+  withoutStylesOrControls,
+  withStylesAlone,
+} from "../control-characters.ts";
 
 /** A stream as the runner writes on it: what is known of it, and one function for each kind of
  *  write. Whatever its kind, an empty text writes nothing. */
 interface Stream extends Pick<Output, "isTerminal" | "color"> {
   /** Text for a person, whoever wrote it: every control character is removed. */
   readonly text: (text: string) => Effect.Effect<void>;
+  /** What `render` or `notes` returned. Its style sequences are kept when `coloured` allows it and
+   *  this very stream takes colours, and are removed whole otherwise; every other control character
+   *  is removed. No other kind of text lets a style sequence through. */
+  readonly rendered: (text: string, coloured: boolean) => Effect.Effect<void>;
   /** What `encodedText` or `messages` wrote, as it is: its control characters are escaped. */
   readonly json: (text: string) => Effect.Effect<void>;
   /** A command's document, as it is. */
@@ -31,6 +39,8 @@ export function streamOf(output: Output): Stream {
     isTerminal: output.isTerminal,
     color: output.color,
     text: (text) => write(withoutControls(text)),
+    rendered: (text, coloured) =>
+      write(coloured && output.color ? withStylesAlone(text) : withoutStylesOrControls(text)),
     json: write,
     document: write,
   };
