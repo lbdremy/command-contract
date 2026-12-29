@@ -1,0 +1,60 @@
+{
+  "$schema": "https://docs.phax.run/schemas/code-review/0.40.0.json",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "concern",
+      "file": "src/internal/conformance/cases.ts",
+      "line": 4581,
+      "message": "The conformance suite passes a runner that lets most of the control-character set through. The new cases only ever feed U+001B, U+0007, U+000D, U+007F, U+009B and U+202E. A runner whose set omits U+2066 to U+2069, U+200E, U+200F, U+061C, U+202A to U+202D, or the other C0 and C1 controls passes text.control-characters, json.control-characters and document.control-characters. The bidirectional isolates are among the characters that can show a command in another order than the one it runs in, which is the harm the spec names. Tab is not checked either, so a runner that removes it passes too. Someone who relies on the suite for their own runner is told it is safe when it is not, which falls short of §5.19 (a runner that breaks a rule on text, JSON or documents must fail a case). The package's own runner is correct: its unit tests cover the whole set. Once released, a case can never be edited, so this is cheapest to fix before the release.",
+      "lens": "acceptance",
+      "escape": "unexplored-input",
+      "criterion": "ac-suite-catches",
+      "suggestion": "Before the release, have the text, JSON and document cases carry every code unit of the definition, each between two letters, with tab, newline and a few neighbours such as U+00A0, U+200D and U+2065 that must be kept. Add a faulty runner whose set lacks the isolates. Missing test-strategy line: `A runner whose set lacks any range of the definition, or removes tab, fails the suite — medium · contract · the exact failed ids of a runner that omits U+2066 to U+2069 · in-phase`."
+    },
+    {
+      "id": "F2",
+      "severity": "deviation",
+      "file": "src/internal/runner/text-control-characters.test.ts",
+      "line": 123,
+      "message": "The test of ac-all-writes does not run under the condition the criterion sets. The criterion asks for each call on streams that take colours, with a text that holds `\\u001b[31m`. `callPlace` passes no stream facts, so the in-memory Io says neither stream is a terminal, and HOSTILE holds no style sequence. If a refusal, a defect, the notice, a topic or an error's `out` were written with the kind `rendered` instead of `text`, a value's colour would reach the terminal and every row of this table would still pass. From reading run.ts, every one of these writes uses `text` today, so this is a gap in the guard against a later regression, not a leak.",
+      "lens": "tests",
+      "escape": "same-author",
+      "criterion": "ac-all-writes",
+      "suggestion": "Give `callPlace` `outStream` and `errStream` of `{ isTerminal: true, color: true }`, and use the criterion's own text `a\\u001b[2Kb\\u009bc\\u001b[31md\\u202e`. Assert that `[31m` stays as residue and no U+001B is written, treating the `rendered` and `noted` rows apart since `notes` may keep its own colour."
+    },
+    {
+      "id": "F3",
+      "severity": "concern",
+      "file": "README.md",
+      "line": 153,
+      "message": "The README says that in every other text, such as `progress` or the sentence of an error, \"colours are always removed\", and docs/releases/next.md line 17 says the same. Only the U+001B is removed there: `styleText(\"red\", \"x\")` in `progress`, `say` or `texts` is written as `[31mx[39m`, on a terminal and in a pipe. A program on 0.1.0 that colours its progress or its error sentences will show this litter to its users after the upgrade. Its author has read that the colours are removed, and the release notes give no action to take. The contract's comments (\"cleaned whole, its colours included\") suggest the same clean result. The behaviour is what the spec asks for in §5.1 and ac-residue; the pages describe it wrongly.",
+      "lens": "docs",
+      "escape": "untestable",
+      "criterion": "ac-residue",
+      "suggestion": "Say in the README and in next.md that a colour written in any other text loses only its escape character and leaves visible residue such as `[31m`. Tell authors to write no colours in `progress`, `say`, `texts`, help or refusals, and in next.md list removing them as an upgrade step."
+    },
+    {
+      "id": "F4",
+      "severity": "info",
+      "file": "README.md",
+      "line": 157,
+      "message": "The README's example of an output that cannot be cleaned is a `Uint8Array`, which reads as a rare case. A `Schema.Date` field is one too: in the installed Effect it is a declared schema whose encoded form stays a `Date`, and `cleanedForm` refuses a `Date`. A command with one such field silently loses all its colours in `render` and `notes`, while `terminal.color` still says true. Its author has nothing to tell them why. The same holds for a bigint field. This follows the spec's definition of an uncleanable answer.",
+      "lens": "docs",
+      "escape": "untestable",
+      "criterion": "ac-uncleanable",
+      "suggestion": "Name a `Date` in that sentence, and give the way out: declare the field with a schema that encodes to a string or a number, such as `Schema.DateFromString`, and the colours are kept."
+    },
+    {
+      "id": "F5",
+      "severity": "info",
+      "file": "src/internal/runner/document-control-characters.test.ts",
+      "line": 68,
+      "message": "Two criteria are exercised on only part of the calls they list. ac-document-file asks for `--out doc.txt` with and without `--json`, on a terminal and off one, with the record's digest checked. This test makes one call, on a terminal without `--json`; the conformance case adds the call off a terminal, but checks no digest and never adds `--json`. In json-control-characters.test.ts, ac-json-others asks for `<program> --json-schema` as well as the command's, and only the command's is called. Both paths go through the same code today, so nothing is wrong now, but a change to either would go unnoticed.",
+      "lens": "tests",
+      "escape": "omission",
+      "criterion": "ac-document-file",
+      "suggestion": "Turn the file test into a table over `--json` and the two kinds of stdout, and add a call of `--json-schema` alone to the contracts test. Missing test-strategy line: `A document in a file is exact with and without --json, on a terminal and off one — small · table · the bytes given and their digest · in-phase`."
+    }
+  ]
+}
