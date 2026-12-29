@@ -61,11 +61,23 @@ describe("a document on stdout", () => {
   });
 });
 
+const fileRows = [AS_STRING, AS_BYTES].flatMap(({ given, bytes }) =>
+  [
+    { where: "on a terminal", outStream: TERMINAL },
+    { where: "off a terminal", outStream: PIPE },
+  ].flatMap(({ where, outStream }) =>
+    [
+      ["emit", "--out", "doc.txt"],
+      ["emit", "--out", "doc.txt", "--json"],
+    ].map((argv) => ({ given, bytes, where, outStream, argv, called: argv.join(" ") })),
+  ),
+);
+
 describe("a document in a file", () => {
-  test.each([AS_STRING, AS_BYTES])(
-    "given as $given, is exact and digested as it is",
-    async ({ bytes }) => {
-      const memory = memoryIo({ argv: ["emit", "--out", "doc.txt"], outStream: TERMINAL });
+  test.each(fileRows)(
+    "$called $where, given as $given, is exact and digested as it is",
+    async ({ bytes, argv, outStream }) => {
+      const memory = memoryIo({ argv, outStream });
       const files: Uint8Array[] = [];
       const io: Io = {
         ...memory.io,
