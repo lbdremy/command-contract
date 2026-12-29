@@ -17,7 +17,6 @@ import type {
   GuardedCall,
   Grouping,
   Inputs,
-  Io,
   PreflightCall,
   Program,
   ProgramUsage,
@@ -55,6 +54,8 @@ import { declaredOf, defectText, outcomeOf } from "./outcome.ts";
 import { argShapes, flagShapes } from "./shape.ts";
 import { readDocument, takeFlag } from "./stdin.ts";
 import type { Document } from "./stdin.ts";
+import { streamOf } from "./streams.ts";
+import type { Host } from "./streams.ts";
 import { suggestSimilar } from "./suggest.ts";
 import {
   END_OF_OPTIONS,
@@ -639,7 +640,7 @@ function precheck<R>(
 function backedOptions(
   flags: NonNullable<Inputs["flags"]>,
   given: Readonly<Record<string, string | boolean | readonly string[]>>,
-  env: Io["env"],
+  env: Host["env"],
 ): Readonly<Record<string, string | boolean | readonly string[]>> {
   const backing = new Map<string, string>();
   for (const flag of flagShapes(flags.contract)) {
@@ -664,7 +665,7 @@ function backedOptions(
 
 function prepare<R>(
   program: Program<R>,
-  io: Io,
+  io: Host,
   located: Located<R>,
   given: ProgramWords,
   programEnv: Readonly<Record<string, unknown>>,
@@ -853,11 +854,11 @@ function verdictOf(
   return 0;
 }
 
-/** What the call writes: stdout, and stderr as it is written (text, or message lines), and the
- *  code it ends with: 0, or a verdict code (gain). */
+/** What the call writes: for each stream, the write to do, its kind already chosen, and the code
+ *  the call ends with: 0, or a verdict code (gain). Neither write has started. */
 interface Presented {
-  readonly out: string;
-  readonly err: string;
+  readonly out: Effect.Effect<void>;
+  readonly err: Effect.Effect<void>;
   readonly code: ExitCode;
 }
 
@@ -867,7 +868,7 @@ interface Presented {
  *  line for each file beside a document and one `note` line for each line of notes. A command that
  *  writes a document and is given `--out <path>` writes it there and answers the record. */
 function compose<R>(
-  io: Io,
+  io: Host,
   command: Command<R>,
   value: unknown,
   json: boolean,
@@ -895,17 +896,18 @@ function compose<R>(
     const view: unknown =
       output === undefined || !needsView ? value : yield* reduced(output, encoded);
     const toPath = command.writesDocument === true && out.tag === "Path" ? out.path : undefined;
-    let stdout = "";
+    let stdout: Effect.Effect<void> = Effect.void;
     if (document !== undefined) {
       const bytes =
         typeof document.bytes === "string"
           ? new TextEncoder().encode(document.bytes)
           : document.bytes;
       if (toPath === undefined) {
-        stdout =
+        stdout = io.out.document(
           typeof document.bytes === "string"
             ? document.bytes
-            : yield* Effect.sync(() => new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+            : yield* Effect.sync(() => new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
+        );
       } else {
         const path = toPath;
         yield* io.writeFile(path, bytes).pipe(
@@ -917,7 +919,7 @@ function compose<R>(
             }),
           ),
         );
-        stdout = encodedText(yield* written(path, bytes));
+        stdout = io.out.json(encodedText(yield* written(path, bytes)));
       }
     } else if (toPath !== undefined) {
       return yield* new Defect({
@@ -930,19 +932,17 @@ function compose<R>(
       const rendered = yield* Effect.sync(() =>
         render(view, { columns: io.columns, color: io.out.color }),
       );
-      stdout = rendered === "" ? "" : `${rendered}\n`;
+      stdout = io.out.text(rendered === "" ? "" : `${rendered}\n`);
     } else if (output !== undefined) {
-      stdout = encodedText(encoded);
+      stdout = io.out.json(encodedText(encoded));
     }
     const said =
       notes === undefined
         ? ""
         : yield* Effect.sync(() => notes(view, { columns: io.columns, color: io.err.color }));
     const err = json
-      ? (document?.written ?? []).map(messages.written).join("") + noteLines(said)
-      : said === ""
-        ? ""
-        : line(said);
+      ? io.err.json((document?.written ?? []).map(messages.written).join("") + noteLines(said))
+      : io.err.text(said === "" ? "" : line(said));
     // Gain (a handed-over exit): without `--json`, the code of the process the command handed the
     // terminal to, whatever it is, in place of a verdict.
     const handsOver: ((value: unknown) => ExitCode) | undefined = command.handsOver;
@@ -957,59 +957,52 @@ function compose<R>(
 }
 
 const defectOut = (
-  io: Io,
+  io: Host,
   program: Program<unknown>,
   json: boolean,
   text: string,
 ): Effect.Effect<ExitCode> =>
-  io.err
-    .write(json ? defectLine(text, program.exits.defect) : text)
-    .pipe(Effect.as(program.exits.defect));
+  (json ? io.err.json(defectLine(text, program.exits.defect)) : io.err.text(text)).pipe(
+    Effect.as(program.exits.defect),
+  );
 
 const refusedOut = (
-  io: Io,
+  io: Host,
   program: Program<unknown>,
   json: boolean,
   refused: Refusal,
 ): Effect.Effect<ExitCode> =>
-  io.err
-    .write(
-      json
-        ? refusedLine(
-            {
-              source: refused.source,
-              path: refused.path,
-              expected: refused.expected,
-            },
-            refused.text,
-            program.exits.refused,
-          )
-        : program.refusalHint === undefined
+  (json
+    ? io.err.json(
+        refusedLine(
+          {
+            source: refused.source,
+            path: refused.path,
+            expected: refused.expected,
+          },
+          refused.text,
+          program.exits.refused,
+        ),
+      )
+    : io.err.text(
+        program.refusalHint === undefined
           ? refused.text
           : `${refused.text}${line(program.refusalHint)}`,
-    )
-    .pipe(Effect.as(program.exits.refused));
+      )
+  ).pipe(Effect.as(program.exits.refused));
 
 /** The value `run` succeeded with, composed and written, ending with its verdict code (gain), or
  *  0. `out` is written before the notes. */
 function present<R>(
   program: Program<R>,
-  io: Io,
+  io: Host,
   ready: Ready<R>,
   value: unknown,
   json: boolean,
 ): Effect.Effect<ExitCode> {
   return compose(io, ready.command, value, json, ready.out).pipe(
     Effect.flatMap((presented) =>
-      Effect.gen(function* () {
-        if (presented.out !== "") {
-          yield* io.out.write(presented.out);
-        }
-        if (presented.err !== "") {
-          yield* io.err.write(presented.err);
-        }
-        return presented.code;
-      }),
+      presented.out.pipe(Effect.andThen(presented.err), Effect.as(presented.code)),
     ),
     Effect.catchCause((cause) => {
       const failure = Cause.squash(cause);
@@ -1051,7 +1044,7 @@ function withValueName(word: string, shapes: readonly FlagShape[]): string {
 
 function execute<R>(
   program: Program<R>,
-  io: Io,
+  io: Host,
   ready: Ready<R>,
   json: boolean,
 ): Effect.Effect<ExitCode, never, R> {
@@ -1059,16 +1052,10 @@ function execute<R>(
   // A person's line on stdout, a note under `--json`.
   const context: RunContext<Inputs> = {
     input: ready.input,
-    progress: (text) => {
-      const note = json ? noteLines(text) : text === "" ? "" : line(text);
-      return note === "" ? Effect.void : io.err.write(note);
-    },
-    say: (text) => {
-      if (text === "") {
-        return Effect.void;
-      }
-      return json ? io.err.write(noteLines(text)) : io.out.write(line(text));
-    },
+    progress: (text) =>
+      json ? io.err.json(noteLines(text)) : io.err.text(text === "" ? "" : line(text)),
+    say: (text) =>
+      json ? io.err.json(noteLines(text)) : io.out.text(text === "" ? "" : line(text)),
     document: ready.document,
     program: ready.program,
     programEnv: ready.programEnv,
@@ -1083,22 +1070,22 @@ function execute<R>(
         if (!json) {
           const sentence = sentenceOf(ready.command, cause);
           if (sentence === undefined) {
-            return io.err.write(outcome.text).pipe(Effect.as(outcome.code));
+            return io.err.text(outcome.text).pipe(Effect.as(outcome.code));
           }
           return Effect.sync(sentence).pipe(
             Effect.flatMap((text) =>
               typeof text === "string"
-                ? io.err.write(line(text))
+                ? io.err.text(line(text))
                 : Effect.andThen(
-                    text.out === "" ? Effect.void : io.out.write(`${text.out}\n`),
-                    io.err.write(line(text.err)),
+                    io.out.text(text.out === "" ? "" : `${text.out}\n`),
+                    io.err.text(line(text.err)),
                   ),
             ),
             Effect.as(outcome.code),
           );
         }
         const answer = outcomeLine(outcome, program.exits.defect);
-        return io.err.write(answer.line).pipe(Effect.as(answer.code));
+        return io.err.json(answer.line).pipe(Effect.as(answer.code));
       },
       onSuccess: (value: unknown) => present(program, io, ready, value, json),
     }),
@@ -1410,14 +1397,14 @@ function versionAliasMisdeclared<R>(program: Program<R>): string | undefined {
 /** The contracts, printed, and nothing else run or read. */
 function printContracts<R>(
   program: Program<R>,
-  io: Io,
+  io: Host,
   json: boolean,
   name: readonly string[] | undefined,
 ): Effect.Effect<ExitCode> {
   return Effect.try(() =>
     encodedText(name === undefined ? catalogue(program) : commandContract(program, name)),
   ).pipe(
-    Effect.flatMap((text) => io.out.write(text)),
+    Effect.flatMap((text) => io.out.json(text)),
     Effect.as(0),
     Effect.catchCause((cause) => defectOut(io, program, json, describe(cause))),
   );
@@ -1505,7 +1492,7 @@ function promptRefusal<R>(ready: Ready<R>): Refusal | undefined {
  *  line's; any other failure or a death is a defect. Nothing runs after a refusal. */
 function checkThenExecute<R>(
   program: Program<R>,
-  io: Io,
+  io: Host,
   ready: Ready<R>,
   json: boolean,
 ): Effect.Effect<ExitCode, never, R> {
@@ -1567,7 +1554,7 @@ type Variables = Readonly<Record<string, unknown>>;
 
 /** Gain (the program's variables): the program's variables, decoded once from the `Io`'s defined
  *  values with the source's policy; `{}` when the program declares none. Never the process's. */
-function programVariables<R>(program: Program<R>, io: Io): Effect.Effect<Variables, Refusal> {
+function programVariables<R>(program: Program<R>, io: Host): Effect.Effect<Variables, Refusal> {
   const env = program.env;
   if (env === undefined) {
     return Effect.succeed({});
@@ -1586,7 +1573,7 @@ function programVariables<R>(program: Program<R>, io: Io): Effect.Effect<Variabl
  *  `refused` code. A refusal that throws is a defect. */
 function envRefusedOut<R>(
   program: Program<R>,
-  io: Io,
+  io: Host,
   json: boolean,
   refused: Refusal,
 ): Effect.Effect<ExitCode> {
@@ -1601,17 +1588,16 @@ function envRefusedOut<R>(
       onSuccess: (mapped) =>
         mapped === undefined
           ? refusedOut(io, program, json, refused)
-          : io.err
-              .write(
-                json
-                  ? refusedLine(
-                      { source: "env", path: [variable], expected: mapped.expected },
-                      mapped.text,
-                      mapped.exit,
-                    )
-                  : line(mapped.text),
-              )
-              .pipe(Effect.as(mapped.exit)),
+          : (json
+              ? io.err.json(
+                  refusedLine(
+                    { source: "env", path: [variable], expected: mapped.expected },
+                    mapped.text,
+                    mapped.exit,
+                  ),
+                )
+              : io.err.text(line(mapped.text))
+            ).pipe(Effect.as(mapped.exit)),
     }),
   );
 }
@@ -1631,7 +1617,7 @@ interface Hooked {
  *  defect. */
 function guarded<R>(
   program: Program<R>,
-  io: Io,
+  io: Host,
   located: Located<R>,
   given: ProgramWords,
   json: boolean,
@@ -1670,7 +1656,7 @@ function guarded<R>(
  *  and exited with its code. */
 function guardThen<R>(
   program: Program<R>,
-  io: Io,
+  io: Host,
   path: readonly string[],
   json: boolean,
   asked: GuardedCall,
@@ -1687,18 +1673,20 @@ function guardThen<R>(
         if (refused === undefined) {
           return next();
         }
-        const text = json
-          ? refusedLine(
-              {
-                source: "command",
-                path,
-                expected: refused.expected ?? "a command the program's guard allows",
-              },
-              refused.text,
-              refused.exit,
+        const said = json
+          ? io.err.json(
+              refusedLine(
+                {
+                  source: "command",
+                  path,
+                  expected: refused.expected ?? "a command the program's guard allows",
+                },
+                refused.text,
+                refused.exit,
+              ),
             )
-          : line(refused.text);
-        return io.err.write(text).pipe(Effect.as(refused.exit));
+          : io.err.text(line(refused.text));
+        return said.pipe(Effect.as(refused.exit));
       },
     }),
   );
@@ -1784,7 +1772,7 @@ function optionWords(
       }));
 }
 
-function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, never, R> {
+function runProgram<R>(program: Program<R>, io: Host): Effect.Effect<ExitCode, never, R> {
   // Gain (options for every command): the program's options are taken out of the words first,
   // wherever they stand, so that what is left reads as a call without them.
   const read = takeProgramOptions(io.argv, optionWords(program.options));
@@ -1804,7 +1792,7 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
   }
   if (program.usage === undefined) {
     if (called === USAGE_SPEC_OPTION && after.length === 0) {
-      return io.out.write(usageSpec(program)).pipe(Effect.as(0));
+      return io.out.text(usageSpec(program)).pipe(Effect.as(0));
     }
   } else {
     const usage = usageCall(program.usage, argv);
@@ -1812,7 +1800,7 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
       return refusedOut(io, program, json, usage);
     }
     if (usage === true) {
-      return io.out.write(usageSpec(program)).pipe(Effect.as(0));
+      return io.out.text(usageSpec(program)).pipe(Effect.as(0));
     }
   }
   const located = locate(program, called === undefined ? [] : [called, ...taken.kept]);
@@ -1825,7 +1813,7 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
     return refusedOut(io, program, json, topic);
   }
   if (topic !== undefined) {
-    return io.out.write(topic).pipe(Effect.as(0));
+    return io.out.text(topic).pipe(Effect.as(0));
   }
   // Gain (the program's variables and guard): on the located command, the program's variables
   // decoded, then the guard asked, before any of the command's sources is decoded.
@@ -1839,7 +1827,7 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
  *  the guard is never asked about, which no hook is asked about either. */
 function prepareThenRun<R>(
   program: Program<R>,
-  io: Io,
+  io: Host,
   located: Located<R>,
   given: ProgramWords,
   json: boolean,
@@ -1850,7 +1838,7 @@ function prepareThenRun<R>(
       onFailure: (refused) => refusedOut(io, program, json, refused),
       onSuccess: (ready) => {
         if (ready.tag === "Displayed") {
-          return io.out.write(ready.text).pipe(Effect.as(0));
+          return io.out.text(ready.text).pipe(Effect.as(0));
         }
         if (hooked === undefined) {
           return promptThenCheck(program, io, ready, json);
@@ -1869,7 +1857,7 @@ function prepareThenRun<R>(
 /** The `prompts` refusal under `--json`, then the check, then run. */
 function promptThenCheck<R>(
   program: Program<R>,
-  io: Io,
+  io: Host,
   ready: Ready<R>,
   json: boolean,
 ): Effect.Effect<ExitCode, never, R> {
@@ -1896,7 +1884,7 @@ function promptThenCheck<R>(
  *  runs. */
 function preflightThen<R>(
   program: Program<R>,
-  io: Io,
+  io: Host,
   ready: Ready<R>,
   json: boolean,
   hooked: Hooked,
@@ -1921,14 +1909,16 @@ function preflightThen<R>(
         if (!(failure instanceof PreflightRefused)) {
           return defectOut(io, program, json, describe(cause));
         }
-        const text = json
-          ? refusedLine(
-              { source: failure.source, path: failure.path, expected: failure.expected },
-              failure.text,
-              failure.exit,
+        const said = json
+          ? io.err.json(
+              refusedLine(
+                { source: failure.source, path: failure.path, expected: failure.expected },
+                failure.text,
+                failure.exit,
+              ),
             )
-          : line(failure.text);
-        return io.err.write(text).pipe(Effect.as(failure.exit));
+          : io.err.text(line(failure.text));
+        return said.pipe(Effect.as(failure.exit));
       },
     }),
   );
@@ -1939,7 +1929,7 @@ function preflightThen<R>(
  *  defect. */
 function noticeThen<R>(
   program: Program<R>,
-  io: Io,
+  io: Host,
   json: boolean,
   asked: GuardedCall,
   next: () => Effect.Effect<ExitCode, never, R>,
@@ -1954,10 +1944,27 @@ function noticeThen<R>(
       onSuccess: (text) =>
         text === undefined || text === ""
           ? next()
-          : io.err.write(json ? noteLines(text) : line(text)).pipe(Effect.flatMap(next)),
+          : (json ? io.err.json(noteLines(text)) : io.err.text(line(text))).pipe(
+              Effect.flatMap(next),
+            ),
     }),
   );
 }
 
-/** Commander's runner: reads a call, refuses it, or runs it. */
-export const runner: Runner = { run: runProgram };
+/** Commander's runner: reads a call, refuses it, or runs it. The `Io` is wrapped here, once: past
+ *  this point a stream is written through a kind of write. Each field is read by its name, and each
+ *  function called on the `Io`, so that an `Io` may be the instance of a class. */
+export const runner: Runner = {
+  run: (program, io) =>
+    runProgram(program, {
+      argv: io.argv,
+      stdin: Effect.suspend(() => io.stdin),
+      stdinIsTerminal: io.stdinIsTerminal,
+      readFile: (path) => io.readFile(path),
+      writeFile: (path, bytes) => io.writeFile(path, bytes),
+      env: io.env,
+      columns: io.columns,
+      out: streamOf(io.out),
+      err: streamOf(io.err),
+    }),
+};
