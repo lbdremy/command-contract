@@ -23,6 +23,7 @@ interface FakeOptions {
   readonly argv?: readonly string[];
   readonly env?: Record<string, string | undefined>;
   readonly isTTY?: boolean;
+  readonly stderrIsTTY?: boolean;
   readonly columns?: number;
   readonly stdinIsTTY?: boolean;
 }
@@ -32,7 +33,7 @@ interface FakeProcess {
   readonly argv: string[];
   readonly env: Record<string, string | undefined>;
   readonly stdout: { readonly isTTY: boolean; readonly columns: number | undefined };
-  readonly stderr: object;
+  readonly stderr: { readonly isTTY: boolean };
   readonly stdin: Readable;
 }
 
@@ -49,7 +50,10 @@ function fakeProcess(options: FakeOptions = {}) {
     columns: options.columns,
     write: vi.fn<(text: string) => boolean>(),
   };
-  const stderr = { write: vi.fn<(text: string) => boolean>() };
+  const stderr = {
+    isTTY: options.stderrIsTTY ?? false,
+    write: vi.fn<(text: string) => boolean>(),
+  };
   const stdin = Object.assign(
     Readable.from(
       (function* () {
@@ -98,33 +102,48 @@ describe("processIo", () => {
     expect(fake.reads.count).toBe(1);
   });
 
-  test("writes out to stdout and err to stderr", async () => {
+  test("writes on the stream it was asked to write on", async () => {
     const fake = fakeProcess();
     const io = processIo(fake.process);
-    await Effect.runPromise(io.out("a"));
-    await Effect.runPromise(io.err("b"));
+    await Effect.runPromise(io.out.write("a"));
+    await Effect.runPromise(io.err.write("b"));
     expect(fake.stdout.write).toHaveBeenCalledExactlyOnceWith("a");
     expect(fake.stderr.write).toHaveBeenCalledExactlyOnceWith("b");
   });
 
-  test("reports 80 columns and no colour without a terminal", () => {
-    const io = processIo(fakeProcess({ columns: 120 }).process);
-    expect(io.terminal).toStrictEqual({ columns: 80, color: false });
+  test.each([
+    {
+      name: "stdout alone a terminal",
+      options: { isTTY: true },
+      out: { isTerminal: true, color: true },
+      err: { isTerminal: false, color: false },
+    },
+    {
+      name: "stderr alone a terminal",
+      options: { stderrIsTTY: true },
+      out: { isTerminal: false, color: false },
+      err: { isTerminal: true, color: true },
+    },
+    {
+      name: "both terminals with NO_COLOR empty",
+      options: { isTTY: true, stderrIsTTY: true, env: { NO_COLOR: "" } },
+      out: { isTerminal: true, color: false },
+      err: { isTerminal: true, color: false },
+    },
+  ])("says of each stream what it is: $name", ({ options, out, err }) => {
+    const io = processIo(fakeProcess(options).process);
+    expect(io.out).toMatchObject(out);
+    expect(io.err).toMatchObject(err);
   });
 
-  test("takes the width and the colour from a terminal", () => {
-    const io = processIo(fakeProcess({ isTTY: true, columns: 120 }).process);
-    expect(io.terminal).toStrictEqual({ columns: 120, color: true });
+  test("reads the columns of stdout, and 80 when it is not a terminal", () => {
+    expect(processIo(fakeProcess({ columns: 120 }).process).columns).toBe(80);
+    expect(processIo(fakeProcess({ stderrIsTTY: true, columns: 120 }).process).columns).toBe(80);
+    expect(processIo(fakeProcess({ isTTY: true, columns: 120 }).process).columns).toBe(120);
   });
 
   test("falls back to 80 columns on a terminal that reports no width", () => {
-    const io = processIo(fakeProcess({ isTTY: true }).process);
-    expect(io.terminal).toStrictEqual({ columns: 80, color: true });
-  });
-
-  test("turns colour off when NO_COLOR is set", () => {
-    const io = processIo(fakeProcess({ isTTY: true, env: { NO_COLOR: "" } }).process);
-    expect(io.terminal.color).toBe(false);
+    expect(processIo(fakeProcess({ isTTY: true }).process).columns).toBe(80);
   });
 
   test("reports whether stdin is a terminal, and reads none to say so", () => {

@@ -532,12 +532,21 @@ export interface Program<R, P = any> {
   readonly envFree?: readonly (readonly string[])[];
 }
 
-/** The process, as data: what the edge hands a runner, so that a runner is proved without one. */
 /** A declared error's text form: its sentence, written on stderr, or, for a command that had
  *  reached some text, the lines a person read on stdout before the command failed, joined by
  *  newlines and written there with one more, then its sentence on stderr. */
 export type ErrorText = string | { readonly out: string; readonly err: string };
 
+/** One stream the runner writes on, with what is known of it. */
+export interface Output {
+  readonly write: (text: string) => Effect.Effect<void>;
+  /** The stream is a terminal. */
+  readonly isTerminal: boolean;
+  /** The stream takes colours: it is a terminal while NO_COLOR is unset. */
+  readonly color: boolean;
+}
+
+/** The process, as data: what the edge hands a runner, so that a runner is proved without one. */
 export interface Io {
   /** The arguments after the executable and the script. */
   readonly argv: readonly string[];
@@ -550,9 +559,12 @@ export interface Io {
   /** Writes a file, or says why it could not. */
   readonly writeFile: (path: string, bytes: Uint8Array) => Effect.Effect<void, string>;
   readonly env: Readonly<Record<string, string | undefined>>;
-  readonly terminal: Terminal;
-  readonly out: (text: string) => Effect.Effect<void>;
-  readonly err: (text: string) => Effect.Effect<void>;
+  /** The width, in columns, that help and renders are written for. */
+  readonly columns: number;
+  /** The standard output. */
+  readonly out: Output;
+  /** The standard error. */
+  readonly err: Output;
 }
 
 /** What a runner library offers: a program run against the process, to its exit code. The

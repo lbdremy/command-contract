@@ -2,6 +2,7 @@ import { Data, Effect } from "effect";
 import * as Schema from "effect/Schema";
 import { describe, expect, test, vi } from "vitest";
 import { defineCommand, defineProgram, reject, strip } from "../../index.ts";
+import type { Terminal } from "../../index.ts";
 import { TodoArchived, TodoNotFound, TodoView } from "../testing/rename-todo.ts";
 import { call } from "./testing/memory-io.ts";
 import { makeTodos, programOf } from "./testing/todos.ts";
@@ -23,6 +24,37 @@ function failingPastTypes(error: unknown): RenameRun;
 function failingPastTypes(error: unknown): unknown {
   return () => Effect.fail(error);
 }
+
+describe("the terminal each hook is told of", () => {
+  test.each([
+    { stdout: true, stderr: false },
+    { stdout: false, stderr: true },
+  ])(
+    "render is told of stdout and notes of stderr: stdout $stdout, stderr $stderr",
+    async ({ stdout, stderr }) => {
+      const render = vi.fn<(value: string, told: Terminal) => string>((value) => value);
+      const notes = vi.fn<(value: string, told: Terminal) => string>(() => "noted");
+      const command = defineCommand({
+        name: "show",
+        summary: "show one",
+        input: {},
+        exits: {},
+        output: reject(Schema.String),
+        run: () => Effect.succeed("one"),
+        render,
+        notes,
+      });
+      await call(programOf([command]), {
+        argv: ["show"],
+        columns: 40,
+        outStream: { isTerminal: stdout, color: stdout },
+        errStream: { isTerminal: stderr, color: stderr },
+      });
+      expect(render.mock.calls[0]?.[1]).toStrictEqual({ columns: 40, color: stdout });
+      expect(notes.mock.calls[0]?.[1]).toStrictEqual({ columns: 40, color: stderr });
+    },
+  );
+});
 
 describe("the output, reduced before render", () => {
   test("strip drops the excess and render receives the terminal", async () => {

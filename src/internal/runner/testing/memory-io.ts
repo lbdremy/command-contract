@@ -2,7 +2,7 @@
 // each write to `out` and `err` kept apart, in order, and the reads of stdin and of files counted.
 import { Effect } from "effect";
 import { runner } from "../../../commander.entry.ts";
-import type { ExitCode, Io, Program } from "../../../index.ts";
+import type { ExitCode, Io, Output, Program } from "../../../index.ts";
 
 export interface MemoryIoOptions {
   readonly argv: readonly string[];
@@ -13,8 +13,16 @@ export interface MemoryIoOptions {
   /** The files that exist, by path, as text. */
   readonly files?: Readonly<Record<string, string>>;
   readonly columns?: number;
+  /** Both streams take colours, and each is then a terminal too. */
   readonly color?: boolean;
+  /** What is known of stdout, instead of what `color` says of both streams. */
+  readonly outStream?: StreamFacts;
+  /** What is known of stderr, instead of what `color` says of both streams. */
+  readonly errStream?: StreamFacts;
 }
+
+/** What an `Io` says of one of its streams, beside how to write on it. */
+type StreamFacts = Pick<Output, "isTerminal" | "color">;
 
 export interface MemoryIo {
   readonly io: Io;
@@ -38,6 +46,15 @@ export function memoryIo(options: MemoryIoOptions): MemoryIo {
   const files: Record<string, string> = { ...options.files };
   const writes: Record<string, string> = {};
   let reads = 0;
+  const color = options.color ?? false;
+  const output = (record: (text: string) => void, facts: StreamFacts | undefined): Output => ({
+    write: (text) =>
+      Effect.sync(() => {
+        record(text);
+      }),
+    isTerminal: facts?.isTerminal ?? color,
+    color: facts?.color ?? color,
+  });
   const io: Io = {
     argv: options.argv,
     stdin: Effect.suspend(() => {
@@ -62,18 +79,13 @@ export function memoryIo(options: MemoryIoOptions): MemoryIo {
         writes[path] = text;
       }),
     env: options.env ?? {},
-    terminal: {
-      columns: options.columns ?? 80,
-      color: options.color ?? false,
-    },
-    out: (text) =>
-      Effect.sync(() => {
-        out.push(text);
-      }),
-    err: (text) =>
-      Effect.sync(() => {
-        err.push(text);
-      }),
+    columns: options.columns ?? 80,
+    out: output((text) => {
+      out.push(text);
+    }, options.outStream),
+    err: output((text) => {
+      err.push(text);
+    }, options.errStream),
   };
   return {
     io,
