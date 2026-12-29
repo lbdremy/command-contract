@@ -5032,6 +5032,56 @@ function uncleanable(runner: Runner): Effect.Effect<readonly Check[]> {
   });
 }
 
+/** A document holding a C1 control and a carriage return, and what a terminal receives of it. */
+const HOSTILE_DOCUMENT = "a\u009Bb\r\n";
+const CLEANED_DOCUMENT = "ab\n";
+
+/** A command that writes that document, given as a string or as its UTF-8 bytes. */
+const hostileDocument = (bytes: () => string | Uint8Array): Command =>
+  defineCommand({
+    name: "hostile",
+    summary: "answers a document that holds control characters",
+    input: {},
+    output: strip(DocOut),
+    exits: {},
+    run: () => Effect.succeed({ $schema: DOC_FORMAT, k: 1 }),
+    document: () => document(bytes()),
+    writesDocument: true,
+  });
+
+/** The calls that write the document on stdout. */
+const STDOUT_DOCUMENT_CALLS: readonly (readonly string[])[] = [
+  ["hostile"],
+  ["hostile", "--json"],
+  ["hostile", "--out", "-"],
+  ["hostile", "--out", "-", "--json"],
+];
+
+/** The document on stdout, a terminal or not, and in the file of `--out`. */
+function documentByStream(
+  runner: Runner,
+  bytes: () => string | Uint8Array,
+): Effect.Effect<readonly Check[]> {
+  const streams = [
+    { out: { isTerminal: true, color: false }, expected: CLEANED_DOCUMENT },
+    { out: NO_COLOURS, expected: HOSTILE_DOCUMENT },
+  ];
+  return Effect.gen(function* () {
+    const checks: Check[] = [];
+    const command = hostileDocument(bytes);
+    for (const { out, expected } of streams) {
+      for (const argv of STDOUT_DOCUMENT_CALLS) {
+        const called = yield* call(runner, [command], argv, { out });
+        const label = `out of ${argv.join(" ")}, a terminal: ${out.isTerminal}`;
+        checks.push(ended(called, 0), is(label, expected, called.out));
+      }
+      const filed = yield* call(runner, [command], ["hostile", "--out", "doc.txt"], { out });
+      checks.push(ended(filed, 0), is("file", { "doc.txt": HOSTILE_DOCUMENT }, filed.writes));
+    }
+    return checks;
+  });
+}
+
 const controlCharacterCases: readonly Case[] = [
   {
     id: "text.control-characters",
@@ -5058,6 +5108,17 @@ const controlCharacterCases: readonly Case[] = [
           ...(yield* hostileLines(runner)),
           ...(yield* hostileRecord(runner)),
           ...(yield* hostileContracts(runner)),
+        );
+      }),
+  },
+  {
+    id: "document.control-characters",
+    check: (runner) =>
+      Effect.gen(function* () {
+        // A document is cleaned on a terminal, and written exact everywhere else.
+        return verdict(
+          ...(yield* documentByStream(runner, () => HOSTILE_DOCUMENT)),
+          ...(yield* documentByStream(runner, () => utf8Bytes(HOSTILE_DOCUMENT))),
         );
       }),
   },

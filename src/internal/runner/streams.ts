@@ -21,7 +21,8 @@ interface Stream extends Pick<Output, "isTerminal" | "color"> {
   readonly rendered: (text: string, coloured: boolean) => Effect.Effect<void>;
   /** What `encodedText` or `messages` wrote, as it is: its control characters are escaped. */
   readonly json: (text: string) => Effect.Effect<void>;
-  /** A command's document, as it is. */
+  /** A command's document: on a terminal every control character is removed, as in a text, and
+   *  elsewhere it is written as it is. Whether the stream takes colours plays no part. */
   readonly document: (text: string) => Effect.Effect<void>;
 }
 
@@ -42,6 +43,6 @@ export function streamOf(output: Output): Stream {
     rendered: (text, coloured) =>
       write(coloured && output.color ? withStylesAlone(text) : withoutStylesOrControls(text)),
     json: write,
-    document: write,
+    document: (text) => write(output.isTerminal ? withoutControls(text) : text),
   };
 }

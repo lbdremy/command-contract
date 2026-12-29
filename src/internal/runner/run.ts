@@ -941,7 +941,9 @@ function compose<R>(
         stdout = io.out.document(
           typeof document.bytes === "string"
             ? document.bytes
-            : yield* Effect.sync(() => new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
+            : yield* Effect.sync(() =>
+                new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes),
+              ),
         );
       } else {
         const path = toPath;
