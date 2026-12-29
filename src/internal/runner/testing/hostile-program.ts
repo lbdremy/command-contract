@@ -26,15 +26,6 @@ const speaking = (text: string): readonly Command[] => [
     render: ({ said }) => said,
   }),
   defineCommand({
-    name: "noted",
-    summary: "notes the text",
-    input: {},
-    exits: {},
-    run: () => Effect.void,
-    render: () => "",
-    notes: () => text,
-  }),
-  defineCommand({
     name: "progressing",
     summary: "says the text on stderr",
     input: {},
