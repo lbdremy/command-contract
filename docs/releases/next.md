@@ -14,7 +14,10 @@ as text. You have nothing to turn on, but some of what your program receives and
   cannot clean an answer, such as the value beside a document, the two functions receive the exact value and their
   colours are removed.
 - **You can write colours in `render` and `notes`.** The runner keeps them when the stream is a terminal and NO_COLOR
-  is unset, and removes them elsewhere. In every other text they are always removed.
+  is unset, and removes them whole elsewhere.
+- **Take the colours out of your other texts.** In `progress`, `say`, the sentences of `texts` and the help, the
+  runner removes only the control character that starts a colour, so a red `x` now shows as `[31mx[39m`. If your
+  program colours one of these texts, write it plain.
 - **`terminal.color` speaks of stderr in `notes`.** It still speaks of stdout in `render`. If your `notes` used it to
   learn about stdout, change that.
 - **Carriage returns are removed from text.** They are control characters, so a line that ended with `\r\n` now ends

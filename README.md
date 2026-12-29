@@ -149,8 +149,11 @@ of stderr in `notes`.
 The values that these two functions receive are already cleaned, so a message cannot bring a
 colour of its own. `run`, `verdicts`, `handsOver`, the sentences in `texts` and `--json` keep the
 exact value. The runner keeps your colours when the stream is a terminal and NO_COLOR is unset,
-and an empty NO_COLOR counts as set. It removes them everywhere else. In every other text, such as
-`progress` or the sentence of an error, colours are always removed.
+and an empty NO_COLOR counts as set. It removes them whole everywhere else.
+
+Do not write colours in any other text, such as `progress`, `say` or the sentence of an error. The
+runner cannot tell there which part you wrote, so it removes only the control character that starts
+the colour, and the rest stays in the text. A red `x` would show as `[31mx[39m`, on a terminal too.
 
 The runner also removes your colours when it cannot clean the value. That happens to the notes
 beside a document, and to a command that answers a value without an output contract. It happens

@@ -153,8 +153,9 @@ export interface RunContext<I extends Inputs, P = unknown> {
   readonly input: Parsed<I>;
   /** A line for the person reading, written on
    *  stderr at once — a `note` line under `--json` — while `run` runs, never the output itself.
-   *  The text is cleaned whole, its colours included; a `note` line drops its style sequences and
-   *  holds its other control characters escaped. */
+   *  Every control character of the text is removed, so write no colour in it: the rest of its
+   *  sequence, such as `[31m`, would stay. A `note` line drops its style sequences whole and holds
+   *  its other control characters escaped. */
   readonly progress: (text: string) => Effect.Effect<void>;
   /** A line for the person reading, written on
    *  stdout at once while `run` runs — before a prompt, before a session — and a `note` line on
@@ -237,8 +238,8 @@ export interface CommandDef<
    *  error, by its tag, written on stderr without `--json` in place of the runner's own. Under
    *  `--json` the `error` line alone is written. The errors are inferred from `run`, in the
    *  order a definition's keys are written: write `texts` after a `run` that reads its context.
-   *  The sentence receives the error with its exact values, and what it returns is cleaned
-   *  whole, its colours included. */
+   *  The sentence receives the error with its exact values. Every control character of what it
+   *  returns is removed, so write no colour in it: the rest of its sequence would stay. */
   readonly texts?: {
     readonly [K in E["_tag"]]?: (error: Extract<E, { readonly _tag: K }>) => ErrorText;
   };
@@ -553,8 +554,8 @@ export interface Program<R, P = any> {
 
 /** A declared error's text form: its sentence, written on stderr, or, for a command that had
  *  reached some text, the lines a person read on stdout before the command failed, joined by
- *  newlines and written there with one more, then its sentence on stderr. Both are cleaned
- *  whole, their colours included. */
+ *  newlines and written there with one more, then its sentence on stderr. Every control
+ *  character of both is removed, so neither holds a colour. */
 export type ErrorText = string | { readonly out: string; readonly err: string };
 
 /** One stream the runner writes on, with what is known of it. */
