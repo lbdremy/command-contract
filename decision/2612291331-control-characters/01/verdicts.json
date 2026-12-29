@@ -1,1 +1,0 @@
-{"$schema":"https://docs.phax.run/schemas/decide-verdicts/0.28.0.json","artifact":"docs/plans/2612291331-control-characters-plan.md","verdicts":[{"question":"q-crash-text","chosen":"message","note":"phax's writeDefect at commit 6f20509 and holdline's main both write the message alone, checked on 2026-12-29, so nothing changes for the people who use them."}]}
