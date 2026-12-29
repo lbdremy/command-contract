@@ -2,16 +2,17 @@
   "$schema": "https://docs.phax.run/schemas/finding-fate-record-manifest/0.40.0.json",
   "kind": "finding-fate",
   "runId": "control-characters-1798554584738",
-  "finding": "F3",
+  "finding": "F4",
   "fate": "fixed",
-  "commit": "c13b270dc396fb1251e8c87d8176f67d1ad34fd8",
+  "commit": "15a20ec5be2fde55cf4044596f8c0f4d6dbbba78",
   "pathClasses": [
     "code",
-    "docs"
+    "docs",
+    "tests"
   ],
   "by": {
     "kind": "operator",
     "name": "Rémy Loubradou"
   },
-  "at": "2026-12-29T15:14:26.641Z"
+  "at": "2026-12-29T15:14:31.663Z"
 }
