@@ -60,8 +60,8 @@ protected, and phax would lose its protection if it moved to the package as it i
 
 ## Order
 
-Before `adopt-in-phax`, which would otherwise lose the protection. Before `adopt-in-holdline` too if it can be, since
-holdline would then get it with its first version of the package.
+Before `adopt-in-phax`, which would otherwise lose the protection. holdline has run on 0.1.0 since 2026-12-29, so it is
+not protected until it takes the version that holds this change.
 
 ## Out of scope
 
