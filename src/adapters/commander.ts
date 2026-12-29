@@ -129,9 +129,9 @@ function environmentBlock(variables: readonly VariableSpec[]): string {
   return `\nEnvironment:\n${lines.join("\n")}`;
 }
 
+/** What the adapter reads of the terminal: the width help is wrapped to. */
 export interface TerminalSpec {
   readonly columns: number;
-  readonly color: boolean;
 }
 
 /** Commander's help or version, to write to `out`. */

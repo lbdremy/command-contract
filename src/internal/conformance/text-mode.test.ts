@@ -56,12 +56,18 @@ function recordingRunner(text: boolean, calls: Call[]): Runner {
       const outWritten = (each: string) =>
         Effect.sync(() => {
           out += each;
-        }).pipe(Effect.andThen(io.out(each)));
+        }).pipe(Effect.andThen(io.out.write(each)));
       const errWritten = (each: string) =>
         Effect.sync(() => {
           err += each;
-        }).pipe(Effect.andThen(io.err(each)));
-      return runner.run(program, { ...io, argv, out: outWritten, err: errWritten }).pipe(
+        }).pipe(Effect.andThen(io.err.write(each)));
+      const recorded = {
+        ...io,
+        argv,
+        out: { ...io.out, write: outWritten },
+        err: { ...io.err, write: errWritten },
+      };
+      return runner.run(program, recorded).pipe(
         Effect.tap((code) =>
           Effect.sync(() => {
             calls.push({ json, code, out, err, rendersText: renders });

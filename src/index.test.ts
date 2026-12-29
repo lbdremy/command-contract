@@ -78,6 +78,7 @@ const gainTypes = [
   "ErrorText",
   "GuardedCall",
   "GuardRefusal",
+  "Output",
   "PreflightCall",
   "ProgramUsage",
   "RunContext",

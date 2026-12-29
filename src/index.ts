@@ -14,6 +14,7 @@ export type {
   GuardRefusal,
   Inputs,
   Io,
+  Output,
   Parsed,
   PreflightCall,
   Program,

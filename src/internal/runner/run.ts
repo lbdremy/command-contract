@@ -25,6 +25,7 @@ import type {
   Runner,
   Source,
   StdinDocument,
+  Terminal,
 } from "../../contracts/command.ts";
 import type { FlagShape } from "../shapes.ts";
 import { parseCall } from "../../adapters/commander.ts";
@@ -705,7 +706,7 @@ function prepare<R>(
         expected: "a path, or - for the standard output",
       });
     }
-    const parsed = parseCall(programSpecOf(program), checked.words, io.terminal);
+    const parsed = parseCall(programSpecOf(program), checked.words, { columns: io.columns });
     if (parsed.tag === "Shown") {
       return { tag: "Displayed", text: parsed.text } as const;
     }
@@ -874,9 +875,8 @@ function compose<R>(
 ): Effect.Effect<Presented, Defect | Refusal> {
   return Effect.gen(function* () {
     const output: Source<Schema.Top> | undefined = command.output;
-    const render: ((value: unknown, terminal: Io["terminal"]) => string) | undefined =
-      command.render;
-    const notes: ((value: unknown, terminal: Io["terminal"]) => string) | undefined = command.notes;
+    const render: ((value: unknown, terminal: Terminal) => string) | undefined = command.render;
+    const notes: ((value: unknown, terminal: Terminal) => string) | undefined = command.notes;
     const verdicts: Readonly<Record<number, (value: unknown) => boolean>> | undefined =
       command.verdicts;
     const documentOf = command.document;
@@ -927,12 +927,17 @@ function compose<R>(
       });
     } else if (!json && render !== undefined) {
       // Gain (an empty render): the empty text writes nothing, not even a newline.
-      const rendered = yield* Effect.sync(() => render(view, io.terminal));
+      const rendered = yield* Effect.sync(() =>
+        render(view, { columns: io.columns, color: io.out.color }),
+      );
       stdout = rendered === "" ? "" : `${rendered}\n`;
     } else if (output !== undefined) {
       stdout = encodedText(encoded);
     }
-    const said = notes === undefined ? "" : yield* Effect.sync(() => notes(view, io.terminal));
+    const said =
+      notes === undefined
+        ? ""
+        : yield* Effect.sync(() => notes(view, { columns: io.columns, color: io.err.color }));
     const err = json
       ? (document?.written ?? []).map(messages.written).join("") + noteLines(said)
       : said === ""
@@ -957,8 +962,8 @@ const defectOut = (
   json: boolean,
   text: string,
 ): Effect.Effect<ExitCode> =>
-  io
-    .err(json ? defectLine(text, program.exits.defect) : text)
+  io.err
+    .write(json ? defectLine(text, program.exits.defect) : text)
     .pipe(Effect.as(program.exits.defect));
 
 const refusedOut = (
@@ -967,8 +972,8 @@ const refusedOut = (
   json: boolean,
   refused: Refusal,
 ): Effect.Effect<ExitCode> =>
-  io
-    .err(
+  io.err
+    .write(
       json
         ? refusedLine(
             {
@@ -998,10 +1003,10 @@ function present<R>(
     Effect.flatMap((presented) =>
       Effect.gen(function* () {
         if (presented.out !== "") {
-          yield* io.out(presented.out);
+          yield* io.out.write(presented.out);
         }
         if (presented.err !== "") {
-          yield* io.err(presented.err);
+          yield* io.err.write(presented.err);
         }
         return presented.code;
       }),
@@ -1056,13 +1061,13 @@ function execute<R>(
     input: ready.input,
     progress: (text) => {
       const note = json ? noteLines(text) : text === "" ? "" : line(text);
-      return note === "" ? Effect.void : io.err(note);
+      return note === "" ? Effect.void : io.err.write(note);
     },
     say: (text) => {
       if (text === "") {
         return Effect.void;
       }
-      return json ? io.err(noteLines(text)) : io.out(line(text));
+      return json ? io.err.write(noteLines(text)) : io.out.write(line(text));
     },
     document: ready.document,
     program: ready.program,
@@ -1078,22 +1083,22 @@ function execute<R>(
         if (!json) {
           const sentence = sentenceOf(ready.command, cause);
           if (sentence === undefined) {
-            return io.err(outcome.text).pipe(Effect.as(outcome.code));
+            return io.err.write(outcome.text).pipe(Effect.as(outcome.code));
           }
           return Effect.sync(sentence).pipe(
             Effect.flatMap((text) =>
               typeof text === "string"
-                ? io.err(line(text))
+                ? io.err.write(line(text))
                 : Effect.andThen(
-                    text.out === "" ? Effect.void : io.out(`${text.out}\n`),
-                    io.err(line(text.err)),
+                    text.out === "" ? Effect.void : io.out.write(`${text.out}\n`),
+                    io.err.write(line(text.err)),
                   ),
             ),
             Effect.as(outcome.code),
           );
         }
         const answer = outcomeLine(outcome, program.exits.defect);
-        return io.err(answer.line).pipe(Effect.as(answer.code));
+        return io.err.write(answer.line).pipe(Effect.as(answer.code));
       },
       onSuccess: (value: unknown) => present(program, io, ready, value, json),
     }),
@@ -1412,7 +1417,7 @@ function printContracts<R>(
   return Effect.try(() =>
     encodedText(name === undefined ? catalogue(program) : commandContract(program, name)),
   ).pipe(
-    Effect.flatMap((text) => io.out(text)),
+    Effect.flatMap((text) => io.out.write(text)),
     Effect.as(0),
     Effect.catchCause((cause) => defectOut(io, program, json, describe(cause))),
   );
@@ -1596,8 +1601,8 @@ function envRefusedOut<R>(
       onSuccess: (mapped) =>
         mapped === undefined
           ? refusedOut(io, program, json, refused)
-          : io
-              .err(
+          : io.err
+              .write(
                 json
                   ? refusedLine(
                       { source: "env", path: [variable], expected: mapped.expected },
@@ -1693,7 +1698,7 @@ function guardThen<R>(
               refused.exit,
             )
           : line(refused.text);
-        return io.err(text).pipe(Effect.as(refused.exit));
+        return io.err.write(text).pipe(Effect.as(refused.exit));
       },
     }),
   );
@@ -1799,7 +1804,7 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
   }
   if (program.usage === undefined) {
     if (called === USAGE_SPEC_OPTION && after.length === 0) {
-      return io.out(usageSpec(program)).pipe(Effect.as(0));
+      return io.out.write(usageSpec(program)).pipe(Effect.as(0));
     }
   } else {
     const usage = usageCall(program.usage, argv);
@@ -1807,7 +1812,7 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
       return refusedOut(io, program, json, usage);
     }
     if (usage === true) {
-      return io.out(usageSpec(program)).pipe(Effect.as(0));
+      return io.out.write(usageSpec(program)).pipe(Effect.as(0));
     }
   }
   const located = locate(program, called === undefined ? [] : [called, ...taken.kept]);
@@ -1820,7 +1825,7 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
     return refusedOut(io, program, json, topic);
   }
   if (topic !== undefined) {
-    return io.out(topic).pipe(Effect.as(0));
+    return io.out.write(topic).pipe(Effect.as(0));
   }
   // Gain (the program's variables and guard): on the located command, the program's variables
   // decoded, then the guard asked, before any of the command's sources is decoded.
@@ -1845,7 +1850,7 @@ function prepareThenRun<R>(
       onFailure: (refused) => refusedOut(io, program, json, refused),
       onSuccess: (ready) => {
         if (ready.tag === "Displayed") {
-          return io.out(ready.text).pipe(Effect.as(0));
+          return io.out.write(ready.text).pipe(Effect.as(0));
         }
         if (hooked === undefined) {
           return promptThenCheck(program, io, ready, json);
@@ -1923,7 +1928,7 @@ function preflightThen<R>(
               failure.exit,
             )
           : line(failure.text);
-        return io.err(text).pipe(Effect.as(failure.exit));
+        return io.err.write(text).pipe(Effect.as(failure.exit));
       },
     }),
   );
@@ -1949,7 +1954,7 @@ function noticeThen<R>(
       onSuccess: (text) =>
         text === undefined || text === ""
           ? next()
-          : io.err(json ? noteLines(text) : line(text)).pipe(Effect.flatMap(next)),
+          : io.err.write(json ? noteLines(text) : line(text)).pipe(Effect.flatMap(next)),
     }),
   );
 }

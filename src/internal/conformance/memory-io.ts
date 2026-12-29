@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import type { Io, Terminal } from "../../contracts/command.ts";
+import type { Io, Output, Terminal } from "../../contracts/command.ts";
 import { utf8Bytes, utf8Text } from "./utf8.ts";
 
 export interface MemoryIoOptions {
@@ -12,8 +12,16 @@ export interface MemoryIoOptions {
   readonly stdinIsTerminal?: boolean;
   /** The files that exist, by path, as text. */
   readonly files?: Readonly<Record<string, string>>;
+  /** The width, and whether both streams take colours: each is then a terminal too. */
   readonly terminal?: Terminal;
+  /** What is known of stdout, instead of what `terminal` says of both streams. */
+  readonly out?: StreamFacts;
+  /** What is known of stderr, instead of what `terminal` says of both streams. */
+  readonly err?: StreamFacts;
 }
+
+/** What an `Io` says of one of its streams, beside how to write on it. */
+type StreamFacts = Pick<Output, "isTerminal" | "color">;
 
 /** One write to `out` or `err`, as the runner made it. */
 interface StreamWrite {
@@ -50,6 +58,15 @@ export function memoryIo(options: MemoryIoOptions): MemoryIo {
       .filter((each) => each.stream === stream)
       .map((each) => each.text)
       .join("");
+  const color = options.terminal?.color ?? false;
+  const output = (stream: StreamWrite["stream"], facts: StreamFacts | undefined): Output => ({
+    write: (text) =>
+      Effect.sync(() => {
+        streams.push({ stream, text });
+      }),
+    isTerminal: facts?.isTerminal ?? color,
+    color: facts?.color ?? color,
+  });
   const io: Io = {
     argv: options.argv,
     stdin: Effect.suspend(() => {
@@ -74,15 +91,9 @@ export function memoryIo(options: MemoryIoOptions): MemoryIo {
         writes[path] = text;
       }),
     env: options.env ?? {},
-    terminal: options.terminal ?? { columns: 80, color: false },
-    out: (text) =>
-      Effect.sync(() => {
-        streams.push({ stream: "out", text });
-      }),
-    err: (text) =>
-      Effect.sync(() => {
-        streams.push({ stream: "err", text });
-      }),
+    columns: options.terminal?.columns ?? 80,
+    out: output("out", options.out),
+    err: output("err", options.err),
   };
   return {
     io,
