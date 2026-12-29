@@ -1,17 +1,12 @@
 {
   "$schema": "https://docs.phax.run/schemas/phase-file-reconciliation/0.47.0.json",
-  "phaseId": "phase-04",
+  "phaseId": "phase-05",
   "createdAsPlanned": [
-    "src/internal/runner/cleaned-answer.ts",
-    "src/internal/runner/cleaned-answer.test.ts",
-    "src/internal/runner/colours.test.ts"
+    "src/internal/runner/document-control-characters.test.ts"
   ],
   "editedAsPlanned": [
-    "src/internal/control-characters.ts",
-    "src/internal/control-characters.test.ts",
     "src/internal/runner/streams.ts",
     "src/internal/runner/run.ts",
-    "src/internal/runner/json.ts",
     "src/internal/conformance/cases.ts",
     "src/internal/runner/control-character-faults.test.ts"
   ],
@@ -21,9 +16,7 @@
   "editedButPlannedCreate": [],
   "unplannedCreated": [],
   "unplannedEdited": [],
-  "optionalTouched": [
-    "src/internal/runner/outcomes.test.ts"
-  ],
+  "optionalTouched": [],
   "deletions": [],
   "renames": [],
   "deviations": [],

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://docs.phax.run/schemas/agent-binding/0.47.0.json",
+  "shortName": "control-characters",
+  "runId": "control-characters-1798554584738",
+  "phaseId": "phase-05",
+  "phaseIndex": 4,
+  "phaseName": "A document is cleaned on a terminal only",
+  "provider": "claude-code",
+  "adapter": "claude",
+  "model": "claude-sonnet-5-6",
+  "effort": "medium",
+  "sessionId": "f6e1a157-a521-4355-9ffc-26c3a1d781e2",
+  "sessionHandle": null,
+  "worktreePath": "/Volumes/Work/.phax/worktrees/command-contract.control-characters/phase-05",
+  "cwd": "/Volumes/Work/.phax/worktrees/command-contract.control-characters/phase-05",
+  "launchedAt": "2026-12-29T14:53:30.794Z",
+  "status": "running"
+}

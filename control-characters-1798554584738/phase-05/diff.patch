@@ -1,0 +1,287 @@
+diff --git a/src/internal/conformance/cases.ts b/src/internal/conformance/cases.ts
+index db742db..4e3a1ff 100644
+--- a/src/internal/conformance/cases.ts
++++ b/src/internal/conformance/cases.ts
+@@ -5032,6 +5032,56 @@ function uncleanable(runner: Runner): Effect.Effect<readonly Check[]> {
+   });
+ }
+ 
++/** A document holding a C1 control and a carriage return, and what a terminal receives of it. */
++const HOSTILE_DOCUMENT = "a\u009Bb\r\n";
++const CLEANED_DOCUMENT = "ab\n";
++
++/** A command that writes that document, given as a string or as its UTF-8 bytes. */
++const hostileDocument = (bytes: () => string | Uint8Array): Command =>
++  defineCommand({
++    name: "hostile",
++    summary: "answers a document that holds control characters",
++    input: {},
++    output: strip(DocOut),
++    exits: {},
++    run: () => Effect.succeed({ $schema: DOC_FORMAT, k: 1 }),
++    document: () => document(bytes()),
++    writesDocument: true,
++  });
++
++/** The calls that write the document on stdout. */
++const STDOUT_DOCUMENT_CALLS: readonly (readonly string[])[] = [
++  ["hostile"],
++  ["hostile", "--json"],
++  ["hostile", "--out", "-"],
++  ["hostile", "--out", "-", "--json"],
++];
++
++/** The document on stdout, a terminal or not, and in the file of `--out`. */
++function documentByStream(
++  runner: Runner,
++  bytes: () => string | Uint8Array,
++): Effect.Effect<readonly Check[]> {
++  const streams = [
++    { out: { isTerminal: true, color: false }, expected: CLEANED_DOCUMENT },
++    { out: NO_COLOURS, expected: HOSTILE_DOCUMENT },
++  ];
++  return Effect.gen(function* () {
++    const checks: Check[] = [];
++    const command = hostileDocument(bytes);
++    for (const { out, expected } of streams) {
++      for (const argv of STDOUT_DOCUMENT_CALLS) {
++        const called = yield* call(runner, [command], argv, { out });
++        const label = `out of ${argv.join(" ")}, a terminal: ${out.isTerminal}`;
++        checks.push(ended(called, 0), is(label, expected, called.out));
++      }
++      const filed = yield* call(runner, [command], ["hostile", "--out", "doc.txt"], { out });
++      checks.push(ended(filed, 0), is("file", { "doc.txt": HOSTILE_DOCUMENT }, filed.writes));
++    }
++    return checks;
++  });
++}
++
+ const controlCharacterCases: readonly Case[] = [
+   {
+     id: "text.control-characters",
+@@ -5061,6 +5111,17 @@ const controlCharacterCases: readonly Case[] = [
+         );
+       }),
+   },
++  {
++    id: "document.control-characters",
++    check: (runner) =>
++      Effect.gen(function* () {
++        // A document is cleaned on a terminal, and written exact everywhere else.
++        return verdict(
++          ...(yield* documentByStream(runner, () => HOSTILE_DOCUMENT)),
++          ...(yield* documentByStream(runner, () => utf8Bytes(HOSTILE_DOCUMENT))),
++        );
++      }),
++  },
+   {
+     id: "colours.per-stream",
+     check: (runner) =>
+diff --git a/src/internal/runner/control-character-faults.test.ts b/src/internal/runner/control-character-faults.test.ts
+index 8a92493..f6f7b4b 100644
+--- a/src/internal/runner/control-character-faults.test.ts
++++ b/src/internal/runner/control-character-faults.test.ts
+@@ -152,6 +152,12 @@ const movementsFromRender: Runner["run"] = (program, io) => {
+ const coloursOfStdout: Runner["run"] = (program, io) =>
+   commander.run(program, { ...io, err: { ...io.err, color: io.out.color } });
+ 
++/** Says of stdout that it is a terminal, or that it is none, whatever it is. */
++const terminalSaid =
++  (isTerminal: boolean): Runner["run"] =>
++  (program, io) =>
++    commander.run(program, { ...io, out: { ...io.out, isTerminal } });
++
+ const EVERY_TEXT = ["text.control-characters", "colours.per-stream", "colours.foreign-value"];
+ 
+ const faulty: readonly (readonly [string, Runner, readonly string[]])[] = [
+@@ -167,6 +173,8 @@ const faulty: readonly (readonly [string, Runner, readonly string[]])[] = [
+   ["a cleaned value for a verdict", { run: cleanedForVerdicts }, ["colours.foreign-value"]],
+   ["a cursor movement from a render", { run: movementsFromRender }, ["colours.per-stream"]],
+   ["stderr's colours from stdout", { run: coloursOfStdout }, ["colours.per-stream"]],
++  ["a redirected document cleaned", { run: terminalSaid(true) }, ["document.control-characters"]],
++  ["a document left on a terminal", { run: terminalSaid(false) }, ["document.control-characters"]],
+ ];
+ 
+ describe("the suite catches a runner that mishandles a control character or a colour", () => {
+diff --git a/src/internal/runner/document-control-characters.test.ts b/src/internal/runner/document-control-characters.test.ts
+new file mode 100644
+index 0000000..7df2805
+--- /dev/null
++++ b/src/internal/runner/document-control-characters.test.ts
+@@ -0,0 +1,139 @@
++// A document has no control character on a terminal, and its exact bytes everywhere else.
++import { Effect } from "effect";
++import * as Schema from "effect/Schema";
++import { describe, expect, test } from "vitest";
++import { runner } from "../../commander.entry.ts";
++import { conformance } from "../../conformance.entry.ts";
++import { document, DocumentOutput, strip } from "../../index.ts";
++import type { Command, Io } from "../../index.ts";
++import { written } from "../written.ts";
++import { call, memoryIo, withoutServices } from "./testing/memory-io.ts";
++import type { MemoryIoOptions } from "./testing/memory-io.ts";
++import { programOf } from "./testing/todos.ts";
++
++/** A byte order mark, a C1 control, a colour sequence and a carriage return, and no newline. */
++const EXACT = "\uFEFFa\u009Bb\u001B[31m\r\nc";
++const CLEANED = "\uFEFFab[31m\nc";
++
++const TERMINAL = { isTerminal: true, color: false };
++const COLOUR_TERMINAL = { isTerminal: true, color: true };
++const PIPE = { isTerminal: false, color: false };
++
++const AS_STRING = { given: "a string", bytes: EXACT };
++const AS_BYTES = { given: "bytes", bytes: new TextEncoder().encode(EXACT) };
++
++/** A command that writes `bytes` as its document. */
++const answering = (bytes: () => string | Uint8Array): Command => ({
++  name: "emit",
++  summary: "answers a document",
++  input: {},
++  output: strip(DocumentOutput),
++  exits: {},
++  run: () => Effect.succeed({ $schema: "https://example.test/doc.json" }),
++  document: () => document(bytes()),
++  writesDocument: true,
++});
++
++const CALLS = [
++  ["emit"],
++  ["emit", "--json"],
++  ["emit", "--out", "-"],
++  ["emit", "--out", "-", "--json"],
++];
++
++const rows = [AS_STRING, AS_BYTES].flatMap(({ given, bytes }) =>
++  CALLS.map((argv) => ({ given, bytes, argv, called: argv.join(" ") })),
++);
++
++describe("a document on stdout", () => {
++  test.each(rows)("$called, given as $given, is cleaned on a terminal", async (row) => {
++    const options: MemoryIoOptions = { argv: row.argv, outStream: TERMINAL };
++    const result = await call(programOf([answering(() => row.bytes)]), options);
++    expect(result.out.join("")).toBe(CLEANED);
++    expect(result.code).toBe(0);
++  });
++
++  test.each(rows)("$called, given as $given, is exact off a terminal", async (row) => {
++    const options: MemoryIoOptions = { argv: row.argv, outStream: PIPE };
++    const result = await call(programOf([answering(() => row.bytes)]), options);
++    expect(result.out.join("")).toBe(EXACT);
++    expect(result.code).toBe(0);
++  });
++});
++
++describe("a document in a file", () => {
++  test.each([AS_STRING, AS_BYTES])(
++    "given as $given, is exact and digested as it is",
++    async ({ bytes }) => {
++      const memory = memoryIo({ argv: ["emit", "--out", "doc.txt"], outStream: TERMINAL });
++      const files: Uint8Array[] = [];
++      const io: Io = {
++        ...memory.io,
++        writeFile: (_, content) =>
++          Effect.sync(() => {
++            files.push(content);
++          }),
++      };
++      const run = runner.run(programOf([answering(() => bytes)]), io);
++      const code = await Effect.runPromise(withoutServices(run));
++      expect(code).toBe(0);
++      expect(files).toStrictEqual([AS_BYTES.bytes]);
++      const record = await Effect.runPromise(written("doc.txt", AS_BYTES.bytes));
++      expect(JSON.parse(memory.out.join(""))).toStrictEqual(record);
++    },
++  );
++});
++
++describe("an Io whose out is its err", () => {
++  const Said = Schema.Struct({ said: Schema.String });
++  const red = "\u001B[31mred\u001B[39m";
++  const show: Command = {
++    name: "show",
++    summary: "shows an answer",
++    input: {},
++    output: strip(Said),
++    exits: {},
++    run: () => Effect.succeed({ said: "x" }),
++    render: () => red,
++  };
++  const program = programOf([show, answering(() => "a\u009Bb")]);
++
++  test.each([
++    { called: "--help", argv: ["--help"], expected: "Commands:" },
++    { called: "a coloured render", argv: ["show"], expected: `${red}\n` },
++    { called: "a document", argv: ["emit"], expected: "ab" },
++  ])("writes $called as stderr takes it", async ({ argv, expected }) => {
++    const memory = memoryIo({ argv, outStream: PIPE, errStream: COLOUR_TERMINAL });
++    const run = runner.run(program, { ...memory.io, out: memory.io.err });
++    const code = await Effect.runPromise(withoutServices(run));
++    expect(code).toBe(0);
++    expect(memory.err.join("")).toContain(expected);
++    expect(memory.out).toStrictEqual([]);
++  });
++});
++
++describe("a document that is not UTF-8", () => {
++  test.each([
++    { where: "on a terminal", outStream: TERMINAL },
++    { where: "off a terminal", outStream: PIPE },
++  ])("is a defect $where", async ({ outStream }) => {
++    const program = programOf([answering(() => new Uint8Array([0xff]))]);
++    const result = await call(program, { argv: ["emit"], outStream });
++    expect(result.code).toBe(program.exits.defect);
++    expect(result.out).toStrictEqual([]);
++  });
++});
++
++test("the package's runner passes the cases on control characters and colours", async () => {
++  const report = await Effect.runPromise(conformance(runner));
++  expect(report.cases.filter((entry) => !entry.held)).toStrictEqual([]);
++  expect(report.cases.map((entry) => entry.id)).toStrictEqual(
++    expect.arrayContaining([
++      "text.control-characters",
++      "json.control-characters",
++      "document.control-characters",
++      "colours.per-stream",
++      "colours.foreign-value",
++    ]),
++  );
++});
+diff --git a/src/internal/runner/run.ts b/src/internal/runner/run.ts
+index 13836ae..d4f2bf0 100644
+--- a/src/internal/runner/run.ts
++++ b/src/internal/runner/run.ts
+@@ -941,7 +941,9 @@ function compose<R>(
+         stdout = io.out.document(
+           typeof document.bytes === "string"
+             ? document.bytes
+-            : yield* Effect.sync(() => new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
++            : yield* Effect.sync(() =>
++                new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes),
++              ),
+         );
+       } else {
+         const path = toPath;
+diff --git a/src/internal/runner/streams.ts b/src/internal/runner/streams.ts
+index 627a05b..c428b97 100644
+--- a/src/internal/runner/streams.ts
++++ b/src/internal/runner/streams.ts
+@@ -21,7 +21,8 @@ interface Stream extends Pick<Output, "isTerminal" | "color"> {
+   readonly rendered: (text: string, coloured: boolean) => Effect.Effect<void>;
+   /** What `encodedText` or `messages` wrote, as it is: its control characters are escaped. */
+   readonly json: (text: string) => Effect.Effect<void>;
+-  /** A command's document, as it is. */
++  /** A command's document: on a terminal every control character is removed, as in a text, and
++   *  elsewhere it is written as it is. Whether the stream takes colours plays no part. */
+   readonly document: (text: string) => Effect.Effect<void>;
+ }
+ 
+@@ -42,6 +43,6 @@ export function streamOf(output: Output): Stream {
+     rendered: (text, coloured) =>
+       write(coloured && output.color ? withStylesAlone(text) : withoutStylesOrControls(text)),
+     json: write,
+-    document: write,
++    document: (text) => write(output.isTerminal ? withoutControls(text) : text),
+   };
+ }
