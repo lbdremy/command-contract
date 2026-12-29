@@ -1,10 +1,10 @@
 {
   "$schema": "https://docs.phax.run/schemas/gate-attribution/0.46.0.json",
-  "phase": "phase-02",
+  "phase": "phase-03",
   "time": {
     "kind": "measured",
-    "startedAt": "2026-12-29T14:35:41.599Z",
-    "durationMs": 11740
+    "startedAt": "2026-12-29T14:43:40.794Z",
+    "durationMs": 16730
   },
   "beforeGate": [
     {
@@ -14,8 +14,8 @@
       "changed": [],
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-29T14:35:43.140Z",
-        "durationMs": 87
+        "startedAt": "2026-12-29T14:43:42.225Z",
+        "durationMs": 93
       },
       "outcome": "pass"
     },
@@ -42,11 +42,11 @@
       "changed": [],
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-29T14:35:43.963Z",
-        "durationMs": 752
+        "startedAt": "2026-12-29T14:43:42.826Z",
+        "durationMs": 681
       },
       "outcome": "accepted",
-      "treeBefore": "91a87c33d4201f92fac56cca5c67a8135e177ccb",
+      "treeBefore": "ce112d36540d65391ae4abde949b86d2058c162e",
       "written": []
     },
     {
@@ -62,15 +62,22 @@
         "pnpm exec oxfmt oxlint-baseline.json"
       ],
       "exitCode": 0,
-      "changed": [],
+      "changed": [
+        "oxlint-baseline.json"
+      ],
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-29T14:35:45.651Z",
-        "durationMs": 1170
+        "startedAt": "2026-12-29T14:43:44.107Z",
+        "durationMs": 637
       },
       "outcome": "accepted",
-      "treeBefore": "91a87c33d4201f92fac56cca5c67a8135e177ccb",
-      "written": []
+      "treeBefore": "ce112d36540d65391ae4abde949b86d2058c162e",
+      "written": [
+        {
+          "path": "oxlint-baseline.json",
+          "blob": "87a3817b86bb48e58c9caa96f4c3e15bc3df4759"
+        }
+      ]
     },
     {
       "id": "prune-dead-code",
@@ -90,11 +97,11 @@
       "changed": [],
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-29T14:35:47.620Z",
-        "durationMs": 1595
+        "startedAt": "2026-12-29T14:43:45.333Z",
+        "durationMs": 1807
       },
       "outcome": "accepted",
-      "treeBefore": "91a87c33d4201f92fac56cca5c67a8135e177ccb",
+      "treeBefore": "ed5842186dbad71e11a263380f27af7577aa2a42",
       "written": []
     }
   ],
@@ -105,8 +112,8 @@
       "result": "pass",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-29T14:35:49.894Z",
-        "durationMs": 278
+        "startedAt": "2026-12-29T14:43:49.236Z",
+        "durationMs": 346
       }
     },
     {
@@ -121,8 +128,8 @@
       "result": "pass",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-29T14:35:50.601Z",
-        "durationMs": 444
+        "startedAt": "2026-12-29T14:43:49.841Z",
+        "durationMs": 280
       }
     },
     {
@@ -137,8 +144,8 @@
       "result": "pass",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-29T14:35:51.352Z",
-        "durationMs": 401
+        "startedAt": "2026-12-29T14:43:50.266Z",
+        "durationMs": 282
       }
     },
     {
@@ -150,11 +157,57 @@
         "exit": "last"
       },
       "surface": "local",
-      "result": "fail",
+      "result": "pass",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-29T14:35:52.177Z",
-        "durationMs": 745
+        "startedAt": "2026-12-29T14:43:50.785Z",
+        "durationMs": 585
+      }
+    },
+    {
+      "command": "pnpm format:check",
+      "surface": "local",
+      "result": "pass",
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-29T14:43:51.652Z",
+        "durationMs": 98
+      }
+    },
+    {
+      "command": "pnpm test",
+      "surface": "local",
+      "result": "pass",
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-29T14:43:51.940Z",
+        "durationMs": 3140
+      }
+    },
+    {
+      "command": {
+        "pipe": [
+          "pnpm exec knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter",
+          "pnpm holdline knip check --report reports/knip-default.json --report - --base origin/main"
+        ],
+        "exit": "first-failure"
+      },
+      "surface": "structural",
+      "result": "pass",
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-29T14:43:55.413Z",
+        "durationMs": 530
+      }
+    },
+    {
+      "command": "steme audit --format phax",
+      "surface": "structural",
+      "result": "pass",
+      "time": {
+        "kind": "measured",
+        "startedAt": "2026-12-29T14:43:56.252Z",
+        "durationMs": 942
       }
     }
   ],
@@ -166,8 +219,8 @@
     "changes": [],
     "time": {
       "kind": "measured",
-      "startedAt": "2026-12-29T14:35:41.599Z",
-      "durationMs": 1255
+      "startedAt": "2026-12-29T14:43:40.794Z",
+      "durationMs": 1174
     }
   }
 }

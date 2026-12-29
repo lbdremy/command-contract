@@ -1,0 +1,1283 @@
+diff --git a/src/adapters/commander.ts b/src/adapters/commander.ts
+index 2168572..f5f0050 100644
+--- a/src/adapters/commander.ts
++++ b/src/adapters/commander.ts
+@@ -366,6 +366,11 @@ export function parseCall(
+       },
+       getOutHelpWidth: () => terminal.columns,
+       getErrHelpWidth: () => terminal.columns,
++      // Commander strips colour sequences from help for a stream it believes has none, and decides
++      // so from the real process and its environment. Told that both have them, it hands the help
++      // back as declared, and the runner alone removes what must not be written.
++      getOutHasColors: () => true,
++      getErrHasColors: () => true,
+     });
+   if (program.summary !== undefined) {
+     root.description(program.summary);
+diff --git a/src/internal/conformance/cases.ts b/src/internal/conformance/cases.ts
+index 8d01514..059610d 100644
+--- a/src/internal/conformance/cases.ts
++++ b/src/internal/conformance/cases.ts
+@@ -32,6 +32,7 @@ import { AliasAnnotationId, CompleterAnnotationId, OptionalValueAnnotationId } f
+ import { usageSpec } from "../usage.ts";
+ import { Written, written } from "../written.ts";
+ import { memoryIo } from "./memory-io.ts";
++import type { MemoryIoOptions } from "./memory-io.ts";
+ import { utf8Bytes } from "./utf8.ts";
+ 
+ type Verdict = { readonly held: true } | { readonly held: false; readonly why: string };
+@@ -226,7 +227,8 @@ const programWith = (
+     ...extra,
+   });
+ 
+-interface CallOptions {
++/** What a call's `Io` holds; `out` and `err` are what is known of each stream. */
++interface CallOptions extends Pick<MemoryIoOptions, "out" | "err"> {
+   readonly env?: Readonly<Record<string, string | undefined>>;
+   readonly stdin?: string;
+   /** Stdin is a terminal whose read never ends: a runner that evaluates it is caught by the
+@@ -4773,7 +4775,113 @@ function hostileContracts(runner: Runner): Effect.Effect<readonly Check[]> {
+   });
+ }
+ 
++/** `HOSTILE` as text holds it: the control characters removed, nothing in their place. */
++const HOSTILE_TEXT = "a[2Kbcde";
++
++/** Streams that take colours, and streams that are not terminals: text is the same on both. */
++const TEXT_STREAMS: readonly Required<Pick<CallOptions, "out" | "err">>[] = [
++  { out: { isTerminal: true, color: true }, err: { isTerminal: true, color: true } },
++  { out: { isTerminal: false, color: false }, err: { isTerminal: false, color: false } },
++];
++
++const talking = defineCommand({
++  name: "talk",
++  summary: "says a text on each stream",
++  input: {},
++  output: strip(Said),
++  exits: {},
++  run: ({ progress, say }) =>
++    progress(HOSTILE).pipe(Effect.andThen(say(HOSTILE)), Effect.as({ said: "" })),
++  render: () => "",
++});
++
++/** Says two lines, a carriage return between them and a colour sequence before the second. */
++const sayingLines = defineCommand({
++  name: "lines",
++  summary: "says two lines",
++  input: {},
++  output: strip(Said),
++  exits: {},
++  run: ({ say }) => Effect.as(say("one\r\n\u001B[31mtwo"), { said: "" }),
++  render: () => "",
++});
++
++const failingWithSentence = defineCommand({
++  name: "sorry",
++  summary: "fails with a sentence",
++  input: {},
++  exits: { NotFound: MAPPED },
++  run: () => Effect.fail(new NotFound({ id: "x" })),
++  texts: { NotFound: () => HOSTILE },
++  render: () => "",
++});
++
++const helpful = defineCommand({
++  name: "helpful",
++  summary: "has a help",
++  help: `${HOSTILE} x\u001B[31my`,
++  input: {},
++  exits: {},
++  run: () => Effect.void,
++  render: () => "",
++});
++
++/** The calls whose whole answer is the text: a render, `progress`, `say` and an error's sentence. */
++function hostileTexts(runner: Runner, streams: CallOptions): Effect.Effect<readonly Check[]> {
++  const text = `${HOSTILE_TEXT}\n`;
++  const calls = [
++    { command: sayingRendered, code: 0, out: text, err: "" },
++    { command: talking, code: 0, out: text, err: text },
++    { command: sayingLines, code: 0, out: "one\n[31mtwo\n", err: "" },
++    { command: failingWithSentence, code: MAPPED, out: "", err: text },
++  ];
++  return Effect.gen(function* () {
++    const checks: Check[] = [];
++    for (const { command, code, out, err } of calls) {
++      const called = yield* call(runner, [command], [command.name], streams);
++      checks.push(
++        ended(called, code),
++        is(`out of ${command.name}`, out, called.out),
++        is(`err of ${command.name}`, err, called.err),
++      );
++    }
++    return checks;
++  });
++}
++
++/** The refusal of an unknown word, and a help, which hold the text among the runner's words. */
++function hostileWords(runner: Runner, streams: CallOptions): Effect.Effect<readonly Check[]> {
++  return Effect.gen(function* () {
++    const refused = yield* call(runner, [helpful], [HOSTILE], streams);
++    const help = yield* call(runner, [helpful], ["helpful", "--help"], streams);
++    return [
++      ...refusal(refused),
++      has(refused.err, HOSTILE_TEXT),
++      noRawControl("the refusal", refused.err),
++      ended(help, 0),
++      has(help.out, HOSTILE_TEXT),
++      has(help.out, "x[31my"),
++      noRawControl("the help", help.out),
++    ];
++  });
++}
++
+ const controlCharacterCases: readonly Case[] = [
++  {
++    id: "text.control-characters",
++    check: (runner) =>
++      Effect.gen(function* () {
++        // Every control character of a text is removed, and nothing is put in its place.
++        const checks: Check[] = [];
++        for (const streams of TEXT_STREAMS) {
++          checks.push(
++            ...(yield* hostileTexts(runner, streams)),
++            ...(yield* hostileWords(runner, streams)),
++          );
++        }
++        return verdict(...checks);
++      }),
++  },
+   {
+     id: "json.control-characters",
+     check: (runner) =>
+diff --git a/src/internal/control-characters.test.ts b/src/internal/control-characters.test.ts
+index f57ec0f..44953e3 100644
+--- a/src/internal/control-characters.test.ts
++++ b/src/internal/control-characters.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, test } from "vitest";
+-import { escapedControls } from "./control-characters.ts";
++import { escapedControls, withoutControls } from "./control-characters.ts";
+ 
+ /** The spec's definition, written out: U+0000 to U+001F except U+0009 and U+000A, U+007F to
+  *  U+009F, U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069. */
+@@ -35,6 +35,28 @@ const misjudged = (code: number): boolean => {
+   return (escapedControls(char) === char) === inDefinition(code);
+ };
+ 
++/** The character is kept though it is in the set, or not kept as it is though it is not. */
++const mishandled = (code: number): boolean => {
++  const char = String.fromCodePoint(code);
++  return withoutControls(char) !== (inDefinition(code) ? "" : char);
++};
++
++describe("withoutControls", () => {
++  test("removes exactly the set, over U+0000 to U+FFFF", () => {
++    expect(CODE_UNITS.filter((code) => mishandled(code))).toStrictEqual([]);
++  });
++
++  test.each([
++    { text: "a\u001B[2Kb\u009Bc\u202Ed\u007Fe", left: "a[2Kbcde" },
++    { text: "one\r\n\ttwo", left: "one\n\ttwo" },
++    { text: "\u001B\u001B[31m[32m", left: "[31m[32m" },
++    { text: "é 🎉\u0000 e\u0301", left: "é 🎉 e\u0301" },
++    { text: "\u0007", left: "" },
++  ])("leaves $left, everything else in order", ({ text, left }) => {
++    expect(withoutControls(text)).toBe(left);
++  });
++});
++
+ describe("escapedControls", () => {
+   test("escapes exactly the set, each in its own form, over U+0000 to U+FFFF", () => {
+     expect(CODE_UNITS.filter((code) => miswritten(code))).toStrictEqual([]);
+diff --git a/src/internal/control-characters.ts b/src/internal/control-characters.ts
+index 96d9e7a..aa33c60 100644
+--- a/src/internal/control-characters.ts
++++ b/src/internal/control-characters.ts
+@@ -16,6 +16,16 @@ const RANGES: readonly (readonly [number, number])[] = [
+ const isControl = (code: number): boolean =>
+   RANGES.some(([first, last]) => code >= first && code <= last);
+ 
++/** The text without its control characters, nothing in their place: of a sequence that starts with
++ *  one, the rest stays. */
++export function withoutControls(text: string): string {
++  let out = "";
++  for (const char of text) {
++    out += isControl(char.codePointAt(0) ?? 0) ? "" : char;
++  }
++  return out;
++}
++
+ /** `\u` and four lower-case hexadecimal digits. */
+ const escaped = (code: number): string => `\\u${code.toString(16).padStart(4, "0")}`;
+ 
+diff --git a/src/internal/runner/control-character-faults.test.ts b/src/internal/runner/control-character-faults.test.ts
+index 05525ac..aeca57a 100644
+--- a/src/internal/runner/control-character-faults.test.ts
++++ b/src/internal/runner/control-character-faults.test.ts
+@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest";
+ import { runner as commander } from "../../commander.entry.ts";
+ import { conformance } from "../../conformance.entry.ts";
+ import type { Runner } from "../../index.ts";
++import { withoutControls } from "../control-characters.ts";
+ 
+ /** The package's runner, every text it writes on either stream rewritten. */
+ const rewriting =
+@@ -26,8 +27,63 @@ const unescaped = (text: string): string =>
+ /** Leaves the characters raw in JSON, as `JSON.stringify` writes them. */
+ const rawInJson = rewriting(unescaped);
+ 
++/** Where the private-use characters that carry the control characters start. */
++const CARRIED = 0xf_00_00;
++
++/** The text with each control character carried by a private-use one, which no cleaning removes. */
++const carried = (text: string): string =>
++  Array.from(text, (char) =>
++    withoutControls(char) === ""
++      ? String.fromCodePoint(CARRIED + (char.codePointAt(0) ?? 0))
++      : char,
++  ).join("");
++
++/** The text with `land` of each carried character in its place. */
++const landed = (text: string, land: (control: string) => string): string =>
++  Array.from(text, (char) => {
++    const code = char.codePointAt(0) ?? 0;
++    return code >= CARRIED ? land(String.fromCodePoint(code - CARRIED)) : char;
++  }).join("");
++
++const unchanged = (text: string): string => text;
++
++/** The options whose answer is JSON, and not a text. */
++const JSON_OPTIONS = new Set(["--json", "--out"]);
++
++/** Writes, in place of each control character of a text, what `land` answers for it: the words of
++ *  the call, what a command says while it runs, its render and its help. Nothing is carried in a
++ *  call whose answer is JSON, which runs through the same functions all the same: a defect's text
++ *  holds its stack, which `defect.line` compares between the two modes. */
++const landing =
++  (land: (control: string) => string): Runner["run"] =>
++  (program, io) => {
++    const carry = io.argv.some((word) => JSON_OPTIONS.has(word)) ? unchanged : carried;
++    const commands = program.commands.map((command): typeof command => {
++      const { help, render } = command;
++      return {
++        ...command,
++        run: (context) =>
++          command.run({
++            ...context,
++            progress: (text) => context.progress(carry(text)),
++            say: (text) => context.say(carry(text)),
++          }),
++        ...(help === undefined ? {} : { help: carry(help) }),
++        ...(render === undefined
++          ? {}
++          : { render: (value, terminal) => carry(render(value, terminal)) }),
++      };
++    });
++    return rewriting((text) => landed(text, land))(
++      { ...program, commands },
++      { ...io, argv: io.argv.map((word) => carry(word)) },
++    );
++  };
++
+ const faulty: readonly (readonly [string, Runner, readonly string[]])[] = [
+   ["raw characters in JSON", { run: rawInJson }, ["json.control-characters"]],
++  ["raw characters in text", { run: landing((control) => control) }, ["text.control-characters"]],
++  ["a mark for each character", { run: landing(() => "\uFFFD") }, ["text.control-characters"]],
+ ];
+ 
+ describe("the suite catches a runner that lets a control character through", () => {
+diff --git a/src/internal/runner/run.ts b/src/internal/runner/run.ts
+index 693001b..ddfbdad 100644
+--- a/src/internal/runner/run.ts
++++ b/src/internal/runner/run.ts
+@@ -17,7 +17,6 @@ import type {
+   GuardedCall,
+   Grouping,
+   Inputs,
+-  Io,
+   PreflightCall,
+   Program,
+   ProgramUsage,
+@@ -55,6 +54,8 @@ import { declaredOf, defectText, outcomeOf } from "./outcome.ts";
+ import { argShapes, flagShapes } from "./shape.ts";
+ import { readDocument, takeFlag } from "./stdin.ts";
+ import type { Document } from "./stdin.ts";
++import { streamOf } from "./streams.ts";
++import type { Host } from "./streams.ts";
+ import { suggestSimilar } from "./suggest.ts";
+ import {
+   END_OF_OPTIONS,
+@@ -639,7 +640,7 @@ function precheck<R>(
+ function backedOptions(
+   flags: NonNullable<Inputs["flags"]>,
+   given: Readonly<Record<string, string | boolean | readonly string[]>>,
+-  env: Io["env"],
++  env: Host["env"],
+ ): Readonly<Record<string, string | boolean | readonly string[]>> {
+   const backing = new Map<string, string>();
+   for (const flag of flagShapes(flags.contract)) {
+@@ -664,7 +665,7 @@ function backedOptions(
+ 
+ function prepare<R>(
+   program: Program<R>,
+-  io: Io,
++  io: Host,
+   located: Located<R>,
+   given: ProgramWords,
+   programEnv: Readonly<Record<string, unknown>>,
+@@ -853,11 +854,11 @@ function verdictOf(
+   return 0;
+ }
+ 
+-/** What the call writes: stdout, and stderr as it is written (text, or message lines), and the
+- *  code it ends with: 0, or a verdict code (gain). */
++/** What the call writes: for each stream, the write to do, its kind already chosen, and the code
++ *  the call ends with: 0, or a verdict code (gain). Neither write has started. */
+ interface Presented {
+-  readonly out: string;
+-  readonly err: string;
++  readonly out: Effect.Effect<void>;
++  readonly err: Effect.Effect<void>;
+   readonly code: ExitCode;
+ }
+ 
+@@ -867,7 +868,7 @@ interface Presented {
+  *  line for each file beside a document and one `note` line for each line of notes. A command that
+  *  writes a document and is given `--out <path>` writes it there and answers the record. */
+ function compose<R>(
+-  io: Io,
++  io: Host,
+   command: Command<R>,
+   value: unknown,
+   json: boolean,
+@@ -895,17 +896,18 @@ function compose<R>(
+     const view: unknown =
+       output === undefined || !needsView ? value : yield* reduced(output, encoded);
+     const toPath = command.writesDocument === true && out.tag === "Path" ? out.path : undefined;
+-    let stdout = "";
++    let stdout: Effect.Effect<void> = Effect.void;
+     if (document !== undefined) {
+       const bytes =
+         typeof document.bytes === "string"
+           ? new TextEncoder().encode(document.bytes)
+           : document.bytes;
+       if (toPath === undefined) {
+-        stdout =
++        stdout = io.out.document(
+           typeof document.bytes === "string"
+             ? document.bytes
+-            : yield* Effect.sync(() => new TextDecoder("utf-8", { fatal: true }).decode(bytes));
++            : yield* Effect.sync(() => new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
++        );
+       } else {
+         const path = toPath;
+         yield* io.writeFile(path, bytes).pipe(
+@@ -917,7 +919,7 @@ function compose<R>(
+             }),
+           ),
+         );
+-        stdout = encodedText(yield* written(path, bytes));
++        stdout = io.out.json(encodedText(yield* written(path, bytes)));
+       }
+     } else if (toPath !== undefined) {
+       return yield* new Defect({
+@@ -930,19 +932,17 @@ function compose<R>(
+       const rendered = yield* Effect.sync(() =>
+         render(view, { columns: io.columns, color: io.out.color }),
+       );
+-      stdout = rendered === "" ? "" : `${rendered}\n`;
++      stdout = io.out.text(rendered === "" ? "" : `${rendered}\n`);
+     } else if (output !== undefined) {
+-      stdout = encodedText(encoded);
++      stdout = io.out.json(encodedText(encoded));
+     }
+     const said =
+       notes === undefined
+         ? ""
+         : yield* Effect.sync(() => notes(view, { columns: io.columns, color: io.err.color }));
+     const err = json
+-      ? (document?.written ?? []).map(messages.written).join("") + noteLines(said)
+-      : said === ""
+-        ? ""
+-        : line(said);
++      ? io.err.json((document?.written ?? []).map(messages.written).join("") + noteLines(said))
++      : io.err.text(said === "" ? "" : line(said));
+     // Gain (a handed-over exit): without `--json`, the code of the process the command handed the
+     // terminal to, whatever it is, in place of a verdict.
+     const handsOver: ((value: unknown) => ExitCode) | undefined = command.handsOver;
+@@ -957,59 +957,52 @@ function compose<R>(
+ }
+ 
+ const defectOut = (
+-  io: Io,
++  io: Host,
+   program: Program<unknown>,
+   json: boolean,
+   text: string,
+ ): Effect.Effect<ExitCode> =>
+-  io.err
+-    .write(json ? defectLine(text, program.exits.defect) : text)
+-    .pipe(Effect.as(program.exits.defect));
++  (json ? io.err.json(defectLine(text, program.exits.defect)) : io.err.text(text)).pipe(
++    Effect.as(program.exits.defect),
++  );
+ 
+ const refusedOut = (
+-  io: Io,
++  io: Host,
+   program: Program<unknown>,
+   json: boolean,
+   refused: Refusal,
+ ): Effect.Effect<ExitCode> =>
+-  io.err
+-    .write(
+-      json
+-        ? refusedLine(
+-            {
+-              source: refused.source,
+-              path: refused.path,
+-              expected: refused.expected,
+-            },
+-            refused.text,
+-            program.exits.refused,
+-          )
+-        : program.refusalHint === undefined
++  (json
++    ? io.err.json(
++        refusedLine(
++          {
++            source: refused.source,
++            path: refused.path,
++            expected: refused.expected,
++          },
++          refused.text,
++          program.exits.refused,
++        ),
++      )
++    : io.err.text(
++        program.refusalHint === undefined
+           ? refused.text
+           : `${refused.text}${line(program.refusalHint)}`,
+-    )
+-    .pipe(Effect.as(program.exits.refused));
++      )
++  ).pipe(Effect.as(program.exits.refused));
+ 
+ /** The value `run` succeeded with, composed and written, ending with its verdict code (gain), or
+  *  0. `out` is written before the notes. */
+ function present<R>(
+   program: Program<R>,
+-  io: Io,
++  io: Host,
+   ready: Ready<R>,
+   value: unknown,
+   json: boolean,
+ ): Effect.Effect<ExitCode> {
+   return compose(io, ready.command, value, json, ready.out).pipe(
+     Effect.flatMap((presented) =>
+-      Effect.gen(function* () {
+-        if (presented.out !== "") {
+-          yield* io.out.write(presented.out);
+-        }
+-        if (presented.err !== "") {
+-          yield* io.err.write(presented.err);
+-        }
+-        return presented.code;
+-      }),
++      presented.out.pipe(Effect.andThen(presented.err), Effect.as(presented.code)),
+     ),
+     Effect.catchCause((cause) => {
+       const failure = Cause.squash(cause);
+@@ -1051,7 +1044,7 @@ function withValueName(word: string, shapes: readonly FlagShape[]): string {
+ 
+ function execute<R>(
+   program: Program<R>,
+-  io: Io,
++  io: Host,
+   ready: Ready<R>,
+   json: boolean,
+ ): Effect.Effect<ExitCode, never, R> {
+@@ -1059,16 +1052,10 @@ function execute<R>(
+   // A person's line on stdout, a note under `--json`.
+   const context: RunContext<Inputs> = {
+     input: ready.input,
+-    progress: (text) => {
+-      const note = json ? noteLines(text) : text === "" ? "" : line(text);
+-      return note === "" ? Effect.void : io.err.write(note);
+-    },
+-    say: (text) => {
+-      if (text === "") {
+-        return Effect.void;
+-      }
+-      return json ? io.err.write(noteLines(text)) : io.out.write(line(text));
+-    },
++    progress: (text) =>
++      json ? io.err.json(noteLines(text)) : io.err.text(text === "" ? "" : line(text)),
++    say: (text) =>
++      json ? io.err.json(noteLines(text)) : io.out.text(text === "" ? "" : line(text)),
+     document: ready.document,
+     program: ready.program,
+     programEnv: ready.programEnv,
+@@ -1083,22 +1070,22 @@ function execute<R>(
+         if (!json) {
+           const sentence = sentenceOf(ready.command, cause);
+           if (sentence === undefined) {
+-            return io.err.write(outcome.text).pipe(Effect.as(outcome.code));
++            return io.err.text(outcome.text).pipe(Effect.as(outcome.code));
+           }
+           return Effect.sync(sentence).pipe(
+             Effect.flatMap((text) =>
+               typeof text === "string"
+-                ? io.err.write(line(text))
++                ? io.err.text(line(text))
+                 : Effect.andThen(
+-                    text.out === "" ? Effect.void : io.out.write(`${text.out}\n`),
+-                    io.err.write(line(text.err)),
++                    io.out.text(text.out === "" ? "" : `${text.out}\n`),
++                    io.err.text(line(text.err)),
+                   ),
+             ),
+             Effect.as(outcome.code),
+           );
+         }
+         const answer = outcomeLine(outcome, program.exits.defect);
+-        return io.err.write(answer.line).pipe(Effect.as(answer.code));
++        return io.err.json(answer.line).pipe(Effect.as(answer.code));
+       },
+       onSuccess: (value: unknown) => present(program, io, ready, value, json),
+     }),
+@@ -1410,14 +1397,14 @@ function versionAliasMisdeclared<R>(program: Program<R>): string | undefined {
+ /** The contracts, printed, and nothing else run or read. */
+ function printContracts<R>(
+   program: Program<R>,
+-  io: Io,
++  io: Host,
+   json: boolean,
+   name: readonly string[] | undefined,
+ ): Effect.Effect<ExitCode> {
+   return Effect.try(() =>
+     encodedText(name === undefined ? catalogue(program) : commandContract(program, name)),
+   ).pipe(
+-    Effect.flatMap((text) => io.out.write(text)),
++    Effect.flatMap((text) => io.out.json(text)),
+     Effect.as(0),
+     Effect.catchCause((cause) => defectOut(io, program, json, describe(cause))),
+   );
+@@ -1505,7 +1492,7 @@ function promptRefusal<R>(ready: Ready<R>): Refusal | undefined {
+  *  line's; any other failure or a death is a defect. Nothing runs after a refusal. */
+ function checkThenExecute<R>(
+   program: Program<R>,
+-  io: Io,
++  io: Host,
+   ready: Ready<R>,
+   json: boolean,
+ ): Effect.Effect<ExitCode, never, R> {
+@@ -1567,7 +1554,7 @@ type Variables = Readonly<Record<string, unknown>>;
+ 
+ /** Gain (the program's variables): the program's variables, decoded once from the `Io`'s defined
+  *  values with the source's policy; `{}` when the program declares none. Never the process's. */
+-function programVariables<R>(program: Program<R>, io: Io): Effect.Effect<Variables, Refusal> {
++function programVariables<R>(program: Program<R>, io: Host): Effect.Effect<Variables, Refusal> {
+   const env = program.env;
+   if (env === undefined) {
+     return Effect.succeed({});
+@@ -1586,7 +1573,7 @@ function programVariables<R>(program: Program<R>, io: Io): Effect.Effect<Variabl
+  *  `refused` code. A refusal that throws is a defect. */
+ function envRefusedOut<R>(
+   program: Program<R>,
+-  io: Io,
++  io: Host,
+   json: boolean,
+   refused: Refusal,
+ ): Effect.Effect<ExitCode> {
+@@ -1601,17 +1588,16 @@ function envRefusedOut<R>(
+       onSuccess: (mapped) =>
+         mapped === undefined
+           ? refusedOut(io, program, json, refused)
+-          : io.err
+-              .write(
+-                json
+-                  ? refusedLine(
+-                      { source: "env", path: [variable], expected: mapped.expected },
+-                      mapped.text,
+-                      mapped.exit,
+-                    )
+-                  : line(mapped.text),
+-              )
+-              .pipe(Effect.as(mapped.exit)),
++          : (json
++              ? io.err.json(
++                  refusedLine(
++                    { source: "env", path: [variable], expected: mapped.expected },
++                    mapped.text,
++                    mapped.exit,
++                  ),
++                )
++              : io.err.text(line(mapped.text))
++            ).pipe(Effect.as(mapped.exit)),
+     }),
+   );
+ }
+@@ -1631,7 +1617,7 @@ interface Hooked {
+  *  defect. */
+ function guarded<R>(
+   program: Program<R>,
+-  io: Io,
++  io: Host,
+   located: Located<R>,
+   given: ProgramWords,
+   json: boolean,
+@@ -1670,7 +1656,7 @@ function guarded<R>(
+  *  and exited with its code. */
+ function guardThen<R>(
+   program: Program<R>,
+-  io: Io,
++  io: Host,
+   path: readonly string[],
+   json: boolean,
+   asked: GuardedCall,
+@@ -1687,18 +1673,20 @@ function guardThen<R>(
+         if (refused === undefined) {
+           return next();
+         }
+-        const text = json
+-          ? refusedLine(
+-              {
+-                source: "command",
+-                path,
+-                expected: refused.expected ?? "a command the program's guard allows",
+-              },
+-              refused.text,
+-              refused.exit,
++        const said = json
++          ? io.err.json(
++              refusedLine(
++                {
++                  source: "command",
++                  path,
++                  expected: refused.expected ?? "a command the program's guard allows",
++                },
++                refused.text,
++                refused.exit,
++              ),
+             )
+-          : line(refused.text);
+-        return io.err.write(text).pipe(Effect.as(refused.exit));
++          : io.err.text(line(refused.text));
++        return said.pipe(Effect.as(refused.exit));
+       },
+     }),
+   );
+@@ -1784,7 +1772,7 @@ function optionWords(
+       }));
+ }
+ 
+-function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, never, R> {
++function runProgram<R>(program: Program<R>, io: Host): Effect.Effect<ExitCode, never, R> {
+   // Gain (options for every command): the program's options are taken out of the words first,
+   // wherever they stand, so that what is left reads as a call without them.
+   const read = takeProgramOptions(io.argv, optionWords(program.options));
+@@ -1804,7 +1792,7 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
+   }
+   if (program.usage === undefined) {
+     if (called === USAGE_SPEC_OPTION && after.length === 0) {
+-      return io.out.write(usageSpec(program)).pipe(Effect.as(0));
++      return io.out.text(usageSpec(program)).pipe(Effect.as(0));
+     }
+   } else {
+     const usage = usageCall(program.usage, argv);
+@@ -1812,7 +1800,7 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
+       return refusedOut(io, program, json, usage);
+     }
+     if (usage === true) {
+-      return io.out.write(usageSpec(program)).pipe(Effect.as(0));
++      return io.out.text(usageSpec(program)).pipe(Effect.as(0));
+     }
+   }
+   const located = locate(program, called === undefined ? [] : [called, ...taken.kept]);
+@@ -1825,7 +1813,7 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
+     return refusedOut(io, program, json, topic);
+   }
+   if (topic !== undefined) {
+-    return io.out.write(topic).pipe(Effect.as(0));
++    return io.out.text(topic).pipe(Effect.as(0));
+   }
+   // Gain (the program's variables and guard): on the located command, the program's variables
+   // decoded, then the guard asked, before any of the command's sources is decoded.
+@@ -1839,7 +1827,7 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
+  *  the guard is never asked about, which no hook is asked about either. */
+ function prepareThenRun<R>(
+   program: Program<R>,
+-  io: Io,
++  io: Host,
+   located: Located<R>,
+   given: ProgramWords,
+   json: boolean,
+@@ -1850,7 +1838,7 @@ function prepareThenRun<R>(
+       onFailure: (refused) => refusedOut(io, program, json, refused),
+       onSuccess: (ready) => {
+         if (ready.tag === "Displayed") {
+-          return io.out.write(ready.text).pipe(Effect.as(0));
++          return io.out.text(ready.text).pipe(Effect.as(0));
+         }
+         if (hooked === undefined) {
+           return promptThenCheck(program, io, ready, json);
+@@ -1869,7 +1857,7 @@ function prepareThenRun<R>(
+ /** The `prompts` refusal under `--json`, then the check, then run. */
+ function promptThenCheck<R>(
+   program: Program<R>,
+-  io: Io,
++  io: Host,
+   ready: Ready<R>,
+   json: boolean,
+ ): Effect.Effect<ExitCode, never, R> {
+@@ -1896,7 +1884,7 @@ function promptThenCheck<R>(
+  *  runs. */
+ function preflightThen<R>(
+   program: Program<R>,
+-  io: Io,
++  io: Host,
+   ready: Ready<R>,
+   json: boolean,
+   hooked: Hooked,
+@@ -1921,14 +1909,16 @@ function preflightThen<R>(
+         if (!(failure instanceof PreflightRefused)) {
+           return defectOut(io, program, json, describe(cause));
+         }
+-        const text = json
+-          ? refusedLine(
+-              { source: failure.source, path: failure.path, expected: failure.expected },
+-              failure.text,
+-              failure.exit,
++        const said = json
++          ? io.err.json(
++              refusedLine(
++                { source: failure.source, path: failure.path, expected: failure.expected },
++                failure.text,
++                failure.exit,
++              ),
+             )
+-          : line(failure.text);
+-        return io.err.write(text).pipe(Effect.as(failure.exit));
++          : io.err.text(line(failure.text));
++        return said.pipe(Effect.as(failure.exit));
+       },
+     }),
+   );
+@@ -1939,7 +1929,7 @@ function preflightThen<R>(
+  *  defect. */
+ function noticeThen<R>(
+   program: Program<R>,
+-  io: Io,
++  io: Host,
+   json: boolean,
+   asked: GuardedCall,
+   next: () => Effect.Effect<ExitCode, never, R>,
+@@ -1954,10 +1944,27 @@ function noticeThen<R>(
+       onSuccess: (text) =>
+         text === undefined || text === ""
+           ? next()
+-          : io.err.write(json ? noteLines(text) : line(text)).pipe(Effect.flatMap(next)),
++          : (json ? io.err.json(noteLines(text)) : io.err.text(line(text))).pipe(
++              Effect.flatMap(next),
++            ),
+     }),
+   );
+ }
+ 
+-/** Commander's runner: reads a call, refuses it, or runs it. */
+-export const runner: Runner = { run: runProgram };
++/** Commander's runner: reads a call, refuses it, or runs it. The `Io` is wrapped here, once: past
++ *  this point a stream is written through a kind of write. Each field is read by its name, and each
++ *  function called on the `Io`, so that an `Io` may be the instance of a class. */
++export const runner: Runner = {
++  run: (program, io) =>
++    runProgram(program, {
++      argv: io.argv,
++      stdin: Effect.suspend(() => io.stdin),
++      stdinIsTerminal: io.stdinIsTerminal,
++      readFile: (path) => io.readFile(path),
++      writeFile: (path, bytes) => io.writeFile(path, bytes),
++      env: io.env,
++      columns: io.columns,
++      out: streamOf(io.out),
++      err: streamOf(io.err),
++    }),
++};
+diff --git a/src/internal/runner/stdin.ts b/src/internal/runner/stdin.ts
+index 53e326f..2b33be1 100644
+--- a/src/internal/runner/stdin.ts
++++ b/src/internal/runner/stdin.ts
+@@ -124,7 +124,7 @@ const failure = (text: string, path: readonly string[], expected: string): ReadF
+  *  receives. Answers `undefined` when the read is bound to a flag, not required, and the flag is
+  *  absent. A terminal is refused without being read, a file never opens stdin. */
+ export function readDocument(
+-  io: Io,
++  io: Pick<Io, "stdin" | "stdinIsTerminal" | "readFile">,
+   command: string,
+   source: Source<Schema.Top>,
+   reading: Reading,
+diff --git a/src/internal/runner/streams.ts b/src/internal/runner/streams.ts
+new file mode 100644
+index 0000000..0fb515e
+--- /dev/null
++++ b/src/internal/runner/streams.ts
+@@ -0,0 +1,37 @@
++// The only way from the runner to a stream. `run` wraps the `Io` it is given once, and the runner's
++// functions receive the wrapped host, whose streams have no raw `write`: a write says what it
++// writes, by its kind. A write added later must choose a kind too; when in doubt it is `text`, the
++// one that cleans whole.
++import { Effect } from "effect";
++import type { Io, Output } from "../../contracts/command.ts";
++import { withoutControls } from "../control-characters.ts";
++
++/** A stream as the runner writes on it: what is known of it, and one function for each kind of
++ *  write. Whatever its kind, an empty text writes nothing. */
++interface Stream extends Pick<Output, "isTerminal" | "color"> {
++  /** Text for a person, whoever wrote it: every control character is removed. */
++  readonly text: (text: string) => Effect.Effect<void>;
++  /** What `encodedText` or `messages` wrote, as it is: its control characters are escaped. */
++  readonly json: (text: string) => Effect.Effect<void>;
++  /** A command's document, as it is. */
++  readonly document: (text: string) => Effect.Effect<void>;
++}
++
++/** The `Io` as the runner's functions receive it: `runner`, in `run.ts`, makes it. */
++export interface Host extends Omit<Io, "out" | "err"> {
++  readonly out: Stream;
++  readonly err: Stream;
++}
++
++/** An output of the `Io`, wrapped: the one place its `write` is called. */
++export function streamOf(output: Output): Stream {
++  const write = (text: string): Effect.Effect<void> =>
++    text === "" ? Effect.void : Effect.suspend(() => output.write(text));
++  return {
++    isTerminal: output.isTerminal,
++    color: output.color,
++    text: (text) => write(withoutControls(text)),
++    json: write,
++    document: write,
++  };
++}
+diff --git a/src/internal/runner/testing/hostile-program.ts b/src/internal/runner/testing/hostile-program.ts
+new file mode 100644
+index 0000000..2d70f73
+--- /dev/null
++++ b/src/internal/runner/testing/hostile-program.ts
+@@ -0,0 +1,174 @@
++// A program that writes one text from every place a text of a program comes from: what its commands
++// answer and say, how they fail, and what its declarations hold.
++import { Data, Effect } from "effect";
++import * as Schema from "effect/Schema";
++import {
++  defineCommand,
++  defineGroup,
++  defineProgram,
++  Refused,
++  reject,
++  strip,
++} from "../../../index.ts";
++import type { Command, Program } from "../../../index.ts";
++
++class Missing extends Data.TaggedError("Missing")<{ readonly id: string }> {}
++
++/** The commands that write `text` while they run, or once they have run. */
++const speaking = (text: string): readonly Command[] => [
++  defineCommand({
++    name: "rendered",
++    summary: "renders the text",
++    input: {},
++    output: strip(Schema.Struct({ said: Schema.String })),
++    exits: {},
++    run: () => Effect.succeed({ said: text }),
++    render: ({ said }) => said,
++  }),
++  defineCommand({
++    name: "noted",
++    summary: "notes the text",
++    input: {},
++    exits: {},
++    run: () => Effect.void,
++    render: () => "",
++    notes: () => text,
++  }),
++  defineCommand({
++    name: "progressing",
++    summary: "says the text on stderr",
++    input: {},
++    output: strip(Schema.String),
++    exits: {},
++    run: ({ progress }) => Effect.as(progress(text), ""),
++    render: () => "",
++  }),
++  defineCommand({
++    name: "saying",
++    summary: "says the text on stdout",
++    input: {},
++    output: strip(Schema.String),
++    exits: {},
++    run: ({ say }) => Effect.as(say(text), ""),
++    render: () => "",
++  }),
++];
++
++/** The commands that fail with `text`. */
++const failing = (text: string): readonly Command[] => [
++  defineCommand({
++    name: "sentence",
++    summary: "fails with a sentence",
++    input: {},
++    exits: { Missing: 3 },
++    run: () => Effect.fail(new Missing({ id: "x" })),
++    texts: { Missing: () => text },
++    render: () => "",
++  }),
++  defineCommand({
++    name: "sentences",
++    summary: "fails with a sentence on each stream",
++    input: {},
++    exits: { Missing: 3 },
++    run: () => Effect.fail(new Missing({ id: "x" })),
++    texts: { Missing: () => ({ out: text, err: text }) },
++    render: () => "",
++  }),
++  defineCommand({
++    name: "untold",
++    summary: "fails without a sentence",
++    input: {},
++    exits: { Missing: 3 },
++    run: () => Effect.fail(new Missing({ id: text })),
++    render: () => "",
++  }),
++  defineCommand({
++    name: "dying",
++    summary: "dies",
++    input: {},
++    exits: {},
++    run: () => Effect.die(new Error(text)),
++    render: () => "",
++  }),
++  defineCommand({
++    name: "throwing",
++    summary: "throws in its render",
++    input: {},
++    exits: {},
++    run: () => Effect.void,
++    render: () => {
++      throw new Error(text);
++    },
++  }),
++];
++
++/** The commands whose declaration, or whose refusal, holds `text`. */
++const declaring = (text: string): readonly Command[] => [
++  defineCommand({
++    name: "refusing",
++    summary: "refuses",
++    input: {},
++    exits: {},
++    check: () => Effect.fail(new Refused({ source: "args", path: [], expected: "", text })),
++    run: () => Effect.void,
++    render: () => "",
++  }),
++  defineCommand({
++    name: "described",
++    summary: text,
++    help: text,
++    examples: [text],
++    topics: [{ name: "doors", text }],
++    retiredOptions: { old: text },
++    input: {
++      args: strip(Schema.Tuple([Schema.String.annotate({ description: text })])),
++      flags: reject(
++        Schema.Struct({ to: Schema.optional(Schema.String.annotate({ description: text })) }),
++      ),
++    },
++    exits: {},
++    run: () => Effect.void,
++    render: () => "",
++  }),
++  defineCommand({
++    name: "reading",
++    summary: "reads a file",
++    input: { stdin: reject(Schema.Struct({}), { flag: "from" }) },
++    exits: {},
++    run: () => Effect.void,
++    render: () => "",
++  }),
++];
++
++/** The program, `text` in every place. Each command is named after what it does with the text. */
++export const hostileProgram = (text: string): Program<never> =>
++  defineProgram({
++    name: "tool",
++    version: `1.0.0${text}`,
++    summary: text,
++    exits: { refused: 2, defect: 70 },
++    exitLabels: { 0: text, 3: text },
++    helpCommand: true,
++    refusalHint: text,
++    commands: [
++      ...speaking(text),
++      ...failing(text),
++      ...declaring(text),
++      defineGroup({
++        name: "group",
++        summary: text,
++        help: text,
++        retired: { gone: text },
++        commands: [
++          defineCommand({
++            name: "inner",
++            summary: text,
++            input: {},
++            exits: {},
++            run: () => Effect.void,
++            render: () => "",
++          }),
++        ],
++      }),
++    ],
++  });
+diff --git a/src/internal/runner/text-control-characters.test.ts b/src/internal/runner/text-control-characters.test.ts
+new file mode 100644
+index 0000000..4e3a27b
+--- /dev/null
++++ b/src/internal/runner/text-control-characters.test.ts
+@@ -0,0 +1,234 @@
++// The control characters are removed from every text the runner writes, whichever place of the
++// program the text comes from.
++import { Data, Effect } from "effect";
++import * as Schema from "effect/Schema";
++import { afterEach, describe, expect, test, vi } from "vitest";
++import { defineCommand, defineProgram, PreflightRefused, reject, strip } from "../../index.ts";
++import type { Program } from "../../index.ts";
++import { hostileProgram } from "./testing/hostile-program.ts";
++import { call } from "./testing/memory-io.ts";
++import type { Call, MemoryIoOptions } from "./testing/memory-io.ts";
++
++const HOSTILE = "a\u001B[2Kb\u009Bc\u202Ed\u007Fe";
++const CLEAN = "a[2Kbcde";
++
++/** The spec's definition, written out, both ends included. */
++const DEFINITION = [
++  [0x00, 0x08],
++  [0x0b, 0x1f],
++  [0x7f, 0x9f],
++  [0x06_1c, 0x06_1c],
++  [0x20_0e, 0x20_0f],
++  [0x20_2a, 0x20_2e],
++  [0x20_66, 0x20_69],
++] as const;
++
++const DEFINED = DEFINITION.flatMap(([first, last]) =>
++  Array.from({ length: last - first + 1 }, (_, index) => first + index),
++);
++
++/** U+0000 to U+FFFF without the surrogates. */
++const CODE_UNITS = Array.from({ length: 0x1_00_00 }, (_, code) => code).filter(
++  (code) => code < 0xd8_00 || code > 0xdf_ff,
++);
++
++const controlsIn = (text: string): readonly number[] =>
++  DEFINED.filter((code) => text.includes(String.fromCodePoint(code)));
++
++/** A place a text of the program comes from, and the call that writes it. */
++interface Place {
++  readonly place: string;
++  readonly argv: (text: string) => readonly string[];
++  /** What the program declares beside the hostile one's own. */
++  readonly extra?: (text: string) => Partial<Program<never>>;
++  readonly env?: (text: string) => MemoryIoOptions["env"];
++  readonly code: number;
++}
++
++const named = (place: string, code: number, ...argv: readonly string[]): Place => ({
++  place,
++  argv: () => argv,
++  code,
++});
++
++const Port = Schema.Struct({ TOOL_PORT: Schema.Literal("80") });
++
++const places: readonly Place[] = [
++  named("a render", 0, "rendered"),
++  named("notes", 0, "noted"),
++  named("progress", 0, "progressing"),
++  named("say", 0, "saying"),
++  named("an error's sentence", 3, "sentence"),
++  named("an error's sentences, one on each stream", 3, "sentences"),
++  named("an error without a sentence", 3, "untold"),
++  named("a death", 70, "dying"),
++  named("a render that throws", 70, "throwing"),
++  named("a check's refusal", 2, "refusing"),
++  named("a retired option", 2, "described", "--old"),
++  named("a retired word", 2, "group", "gone"),
++  named("a command's help", 0, "described", "--help"),
++  named("a command's help under --json", 0, "described", "--help", "--json"),
++  named("a group's help", 0, "group", "--help"),
++  named("a group called alone", 2, "group"),
++  named("the root's help", 0, "--help"),
++  named("a topic", 0, "help", "described", "doors"),
++  named("the version", 0, "--version"),
++  named("the usage spec", 0, "--usage-spec"),
++  { place: "an unknown word", argv: (text) => [text], code: 2 },
++  { place: "an unknown option", argv: (text) => ["rendered", `--${text}`], code: 2 },
++  { place: "a word too many", argv: (text) => ["rendered", text], code: 2 },
++  { place: "a file that is not there", argv: (text) => ["reading", `--from=${text}`], code: 2 },
++  {
++    place: "the guard",
++    argv: () => ["rendered"],
++    extra: (text) => ({ guard: () => ({ text, exit: 5 }) }),
++    code: 5,
++  },
++  {
++    place: "the preflight",
++    argv: () => ["rendered"],
++    extra: (text) => ({
++      preflight: () =>
++        Effect.fail(new PreflightRefused({ source: "env", path: [], expected: "", text, exit: 6 })),
++    }),
++    code: 6,
++  },
++  {
++    place: "the notice",
++    argv: () => ["noted"],
++    extra: (text) => ({ notice: () => text }),
++    code: 0,
++  },
++  {
++    place: "the refusal of a variable",
++    argv: () => ["rendered"],
++    extra: (text) => ({
++      env: {
++        source: strip(Port),
++        variables: {},
++        refusal: () => ({ text, exit: 7, expected: "" }),
++      },
++    }),
++    env: (text) => ({ TOOL_PORT: text }),
++    code: 7,
++  },
++  {
++    place: "a program the runner stops",
++    argv: () => ["rendered"],
++    extra: (text) => ({ versionAlias: text }),
++    code: 70,
++  },
++];
++
++const callPlace = async (place: Place, text: string): Promise<Call> => {
++  const program = { ...hostileProgram(text), ...place.extra?.(text) };
++  const result = await call(program, { argv: place.argv(text), env: place.env?.(text) ?? {} });
++  return result;
++};
++
++const STREAMS = [
++  { on: "a stdout that takes colours", facts: { isTerminal: true, color: true } },
++  { on: "a stdout that is no terminal", facts: { isTerminal: false, color: false } },
++];
++
++describe("a text of the program", () => {
++  test.each(STREAMS)("an answer is written without the characters on $on", async ({ facts }) => {
++    const result = await call(hostileProgram(HOSTILE), { argv: ["rendered"], outStream: facts });
++    expect(result.out.join("")).toBe(`${CLEAN}\n`);
++    expect(result.err.join("")).toBe("");
++    expect(result.code).toBe(0);
++  });
++
++  test("say writes every code unit but the set", async () => {
++    const text = CODE_UNITS.map((code) => String.fromCodePoint(code)).join("");
++    const result = await call(hostileProgram(text), { argv: ["saying"] });
++    const written = new Set(result.out.join(""));
++    const missing = CODE_UNITS.filter((code) => !written.has(String.fromCodePoint(code)));
++    expect(missing).toStrictEqual(DEFINED);
++  });
++
++  test.each(places)("$place writes no control character", async (place) => {
++    const result = await callPlace(place, HOSTILE);
++    const clean = await callPlace(place, CLEAN);
++    const written = result.out.join("") + result.err.join("");
++    expect(written).toContain("[2K");
++    expect(controlsIn(written)).toStrictEqual([]);
++    expect(result.code).toBe(place.code);
++    expect(clean.code).toBe(place.code);
++  });
++
++  test("only the control character of a sequence is removed, a carriage return among them", async () => {
++    const result = await call(hostileProgram("one\r\n\u001B[31mtwo"), { argv: ["saying"] });
++    expect(result.out.join("")).toBe("one\n[31mtwo\n");
++  });
++});
++
++describe("a help that holds a colour sequence", () => {
++  afterEach(() => {
++    vi.unstubAllEnvs();
++  });
++
++  test.each(["NO_COLOR", "FORCE_COLOR"])("keeps the rest of it with %s set", async (variable) => {
++    vi.stubEnv(variable, "1");
++    const result = await call(hostileProgram("x\u001B[31my"), { argv: ["described", "--help"] });
++    expect(result.out.join("")).toContain("x[31my");
++  });
++});
++
++/** The command of 0.1.0's README, as it was written there. */
++const Name = Schema.String.annotate({ identifier: "name", description: "Who to greet" });
++
++class Unknown extends Data.TaggedError("Unknown")<{ readonly name: string }> {}
++
++const greet = defineCommand({
++  name: "greet",
++  summary: "greet someone by name",
++  input: {
++    args: reject(Schema.Tuple([Name])),
++    flags: reject(Schema.Struct({ loud: Schema.optional(Schema.Boolean) })),
++  },
++  output: strip(Schema.Struct({ greeting: Schema.String })),
++  exits: { Unknown: 3 },
++  run: ({ input }) => {
++    const [name] = input.args;
++    if (name === "nobody") {
++      return Effect.fail(new Unknown({ name }));
++    }
++    const greeting = `Hello, ${name}`;
++    return Effect.succeed({
++      greeting: input.flags.loud === true ? greeting.toUpperCase() : greeting,
++    });
++  },
++  texts: { Unknown: ({ name }) => `no one called ${name} here` },
++  render: ({ greeting }) => greeting,
++});
++
++const coloured = defineCommand({
++  name: "coloured",
++  summary: "colours its answer where the stream takes colours",
++  input: {},
++  output: strip(Schema.Struct({ said: Schema.String })),
++  exits: {},
++  run: () => Effect.succeed({ said: "done" }),
++  render: ({ said }, terminal) => (terminal.color ? `\u001B[32m${said}\u001B[0m` : said),
++});
++
++describe("a command written for 0.1.0", () => {
++  const program = defineProgram({
++    name: "hello",
++    version: "1.0.0",
++    exits: { refused: 2, defect: 70 },
++    exitLabels: { 0: "greeted", 3: "no one by that name" },
++    commands: [greet, coloured],
++  });
++
++  test("greet is protected with nothing changed", async () => {
++    const result = await call(program, { argv: ["greet", "\u001B[2KAda"] });
++    expect(result.out.join("")).toBe("Hello, [2KAda\n");
++  });
++
++  test("a render that reads terminal.color answers as before off a terminal", async () => {
++    const result = await call(program, { argv: ["coloured"] });
++    expect(result.out.join("")).toBe("done\n");
++  });
++});

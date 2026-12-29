@@ -1,0 +1,36 @@
+{
+  "$schema": "https://docs.phax.run/schemas/phase-file-reconciliation/0.47.0.json",
+  "phaseId": "phase-03",
+  "createdAsPlanned": [
+    "src/internal/runner/streams.ts",
+    "src/internal/runner/text-control-characters.test.ts"
+  ],
+  "editedAsPlanned": [
+    "src/internal/control-characters.ts",
+    "src/internal/control-characters.test.ts",
+    "src/internal/runner/run.ts",
+    "src/internal/runner/stdin.ts",
+    "src/adapters/commander.ts",
+    "src/internal/conformance/cases.ts",
+    "src/internal/runner/control-character-faults.test.ts"
+  ],
+  "missingPlannedCreate": [],
+  "missingPlannedEdit": [],
+  "createdButPlannedEdit": [],
+  "editedButPlannedCreate": [],
+  "unplannedCreated": [
+    "src/internal/runner/testing/hostile-program.ts"
+  ],
+  "unplannedEdited": [],
+  "optionalTouched": [],
+  "deletions": [],
+  "renames": [],
+  "deviations": [
+    {
+      "kind": "unplanned-created",
+      "path": "src/internal/runner/testing/hostile-program.ts"
+    }
+  ],
+  "reviewCorrections": [],
+  "hasDeviations": true
+}

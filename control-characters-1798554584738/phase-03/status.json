@@ -1,0 +1,17 @@
+{
+  "$schema": "https://docs.phax.run/schemas/phase-status/0.33.0.json",
+  "phaseId": "phase-03",
+  "phaseIndex": 2,
+  "state": "committed",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "createdAt": "2026-12-29T14:37:33.378Z",
+  "updatedAt": "2026-12-29T14:44:18.474Z",
+  "branchName": "phax/control-characters--phase-03",
+  "base": "ab3ff5649f5b62ff6468a9a0a8acd173b671c7ee",
+  "worktreePath": "/Volumes/Work/.phax/worktrees/command-contract.control-characters/phase-03",
+  "claudeSessionId": "c11efc44-4a69-4938-8427-48ee60146f26",
+  "commitHash": "b783322b11656b90fd802cf99fe86968879b1314",
+  "mode": "headless",
+  "stop": null
+}
