@@ -1,7 +1,10 @@
 ---
-status: Draft
+status: Approved
 source-spec: docs/specs/2612291119-control-characters.md
 completes-spec: true
+approved:
+  date: 2026-12-29
+  baseline: f954693
 ---
 # Control characters
 
