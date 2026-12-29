@@ -1,2 +1,6 @@
 allowBuilds:
   esbuild: true
+
+# pnpm makes a new version wait a day before it installs. Our own packages do not wait: we publish them.
+minimumReleaseAgeExclude:
+  - "@lbdremy/*"

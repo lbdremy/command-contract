@@ -10,6 +10,7 @@
     "docs/**",
     "examples/**",
     ".github/**",
-    "tsconfig-baseline.json"
+    "tsconfig-baseline.json",
+    "tsconfig.test-baseline.json"
   ]
 }

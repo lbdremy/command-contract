@@ -69,9 +69,9 @@
               ],
               "exit": "last"
             },
-            "pnpm exec oxfmt tsconfig-baseline.json"
+            "pnpm exec oxfmt tsconfig-baseline.json tsconfig.test-baseline.json"
           ],
-          "protectedWrites": ["tsconfig-baseline.json"],
+          "protectedWrites": ["tsconfig-baseline.json", "tsconfig.test-baseline.json"],
           "runsFrom": ["tsconfig.json", "tsconfig.test.json"]
         },
         {
