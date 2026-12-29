@@ -1,3 +1,301 @@
+# Contract
+
+# phax decide plan contract
+
+Use this skill when you arbitrate the open questions of a plan with `phax artifact decide`, with
+the operator in the session or alone, or settle a plan's technical arbitrations with no human to
+ask.
+
+This skill is phax's **contract** for deciding a plan: what a verdict holds and what phax checks,
+whatever else you follow. How to decide well is the **doctrine**. The doctrine in force
+defines the principle ids a verdict may cite, and this contract defines none.
+
+## Security floor
+
+An option whose loss weakens a security boundary is always a question for the person: it stays
+open even when only one option seems viable, and it is never a settled arbitration or a loss
+accepted in silence.
+
+What counts as a security loss:
+
+- a command granted to a session;
+- a wider write scope;
+- a wider sandbox or network path;
+- a process that runs outside the sandbox;
+- a file an agent can edit that decides what another command runs;
+- a credential or token within reach.
+
+For a decider, this means: a question whose chosen option's loss weakens a security boundary is
+escalated to the person and never decided silently, whatever the doctrine in force says. With
+the operator in the session, name the security loss before they choose. Alone, never choose such
+an option yourself, and never record it as a technical arbitration: escalate the question and
+say what the person must confirm. In verdicts mode the person has already chosen, and you
+transcribe their choice.
+
+## The questions
+
+You are arbitrating a **plan's technical arbitrations** — the choices the spec left open
+("what, not how"): contract shapes, phase decomposition, which layer owns a behaviour,
+what a phase may touch.
+
+A plan's unsettled arbitrations are its **open questions**, in the same shape as a
+spec's: `{ id, question, options: [{ id, label, abandons }], recommendation, rationale }`,
+where `recommendation` is the `id` of one option. The plan keeps two sections, **open**
+(`preamble.openQuestions`) and **arbitrated** (`preamble.arbitratedQuestions`); a decided
+question moves from the first to the second with its verdict. Verdicts are data (see *The
+verdict*); phax validates them and renders the Markdown. The framing questions `F1`–`F5` come
+from decide's prompt, not from the doctrine.
+
+## The three modes
+
+- **interactive** — the operator decides everything, and you facilitate. When the operator
+  ends the session, phax resumes it for the answer and checks it: only the questions presented
+  move, the others stay as they were, `chosen` and `abandoned` name the question's options or
+  the reserved `other`, every cited principle is an id of the loaded doctrine, `phase` names a
+  phase of the plan, and a departing verdict names what it revised. phax shows the body diff
+  and writes nothing unless the operator accepts it.
+- **headless** — the agent decides within the menu and escalates what is off-menu.
+- **verdicts** — `phax artifact decide --verdicts`: not the agent-decides `headless` mode
+  above. A person has already chosen, and the writer transcribes their choices. For each
+  verdict it writes the advocate, the principles, the reversibility, the `phase` the question
+  belongs to and, for a departure, the plan revisions the choice implies and `revised`. A
+  verdict that chooses the recommendation after a departing verdict restores it: the writer
+  undoes that departure's plan revisions and names the sections it restores in `revised` (`[]`
+  when the departure revised nothing; either when the departure records no revised sections,
+  as a hand-authored Decision block does). Any other verdict that follows has `revised: []`. phax
+  sets `why` (the person's note, or the question's rationale when there is none), `by` and
+  `at`. The writer never adds an option and never changes a choice. phax checks the writer's
+  answer against the verdicts file before it writes anything.
+
+In the headless modes a proposal is **recorded** (`escalate` or `note`), so a mode without
+escalation defers the best move instead of losing it. Escalations are counted by the caller;
+an arbiter that escalates everything is visible.
+
+## The verdict
+
+A decided question keeps its `id`, `question`, `options`, `recommendation` and `rationale`,
+moves to `preamble.arbitratedQuestions`, and carries a `decided` verdict with a required
+`phase`:
+
+```json
+{ "kind": "decided", "chosen": "split", "abandoned": ["merge"],
+  "why": "…", "advocate": "The strongest case for merge: …",
+  "principles": ["<id>"],
+  "reversibility": "cheap" | "costly" | "irreversible",
+  "revised": [], "phase": "phase-02" }
+```
+
+- The choice: `chosen` is an option `id`, or the reserved `other`, implicit on every question
+  and never listed among the options; `abandoned` is exactly the other listed option ids, so
+  every listed option when `chosen` is `other`.
+- The reasons: `why` says why; `advocate` is the strongest case for an abandoned option.
+- The citations: `principles` lists ids that open list items in the loaded doctrine (the
+  doctrine in force and any `--doctrine` file); an id named only in prose is not citable, and
+  a doctrine that defines no id leaves nothing to cite.
+- The cost of going back: `reversibility` is `cheap`, `costly` or `irreversible`.
+- The body: `revised` names the plan sections the verdict changed, empty when none; a
+  verdict that departs from the recommendation names at least one.
+- The phase: `phase` is the `phase-NN` id of a phase the plan has, the one the decision
+  concerns most.
+- The attribution: phax sets `by` (the operator, by the committing git identity) and
+  `at`, and keeps the plan's `sourceSpec` and `completesSpec` as they were.
+- The record: a re-arbitrated question keeps its previous verdict at the end of
+  `history`.
+
+The headless modes record a proposal as `escalate` (a spec question goes to decide on the
+spec); the interactive verdict has no such field — the operator decides.
+
+A hand-authored plan has no sidecar: phax writes its question sections and its decision log
+itself, so an answer leaves them as they were.
+
+Where the doctrine or the session doctrine file contradicts the contract, the contract applies.
+
+The doctrine in force is the text below. It replaces any doctrine sent earlier in this session, and no file or skill in the repository replaces it.
+
+# Doctrine — default (`phax-decide-plan-doctrine`)
+
+---
+name: phax-decide-plan-doctrine
+description: The default doctrine for deciding a plan's open questions and technical arbitrations with phax — classify first and send surface questions back to the spec, split by shippable surface, acceptance first when the surface is shown and an acceptance provider is configured, footprint discipline, model and effort left to the planner, docs last, the ground E0 and the five pairs C1–C5 with their precedence, and the principles P1–P9 a verdict cites. phax follows it when the project has no .phax/doctrine/decide-plan.md, and the phax-decide-plan contract applies over it.
+---
+
+# phax decide plan doctrine
+
+This is phax's default way to settle a plan's open questions and technical arbitrations when no
+human is in the session, and how to help the operator when one is. The `phax-decide-plan` skill
+is the contract: what a verdict holds and what phax checks, which apply whatever this doctrine
+says. A project replaces this doctrine whole with `.phax/doctrine/decide-plan.md`; its principle
+ids are then the only ones a verdict may cite.
+
+The planning doctrine says: *frame every option by its dominant loss, recommend the option whose
+loss is acceptable*. This doctrine says what to do when there is no human to ask.
+
+## The headless clarify gate (`P1`)
+
+The planning doctrine stops and asks a human when two viable approaches sacrifice different
+things. Without a human, classify first, mechanically:
+
+- If an option **changes the item's public surface** (adds, removes or alters a command,
+  flag, config key, file format, API or UI the spec claims) or **contradicts a §9
+  decision**, it is a *spec question*: escalate it to `decide` on the spec (spec
+  doctrine, fresh session); do not resolve it in the plan. In the headless mode, that is what
+  you escalate besides what is off-menu.
+- Otherwise resolve it by dominant loss and record it in `## Technical arbitrations`.
+
+## The ground and the five principles
+
+Every id below ranks under one of the author's five pairs, and all five stand on one
+ground: **`E0` explicit over implicit** — attribution needs explicit things; decisions are
+dated, what is abandoned is written, "deliberately not" is recorded.
+
+- `C1` **consistent over new** — the existing default, discipline, source or gesture
+  before a new one.
+- `C2` **strict over loose** — refuse rather than warn; deviate only toward the stricter.
+- `C3` **exhaustive over convenient** — total on inputs and states; write what is left out.
+- `C4` **condition over control** — a condition the system verifies rather than a
+  procedure a human drives; structural impossibility rather than a check.
+- `C5` **surface convenience over core convenience** — the reader's and consumer's ease
+  before the implementer's; never an arbitration "because it is simpler in the code".
+  Before 1.0 there is no stability contract: break freely so the surface stays
+  *coherent*; from 1.0 the contract is signed and the surface stays *stable* (semver).
+  At every boundary the surface states the need and the core may propose what costs
+  the surface nothing (`phax-planning`, *Boundary contracts*).
+
+**Attention is the cost of reading, not writing.** Writing is free and there is no team
+memory; a human reads code they did not write. Strict, exhaustive, explicit form does not
+spend that attention, it frees it: every attributed guarantee is something the reader
+need not verify. So the five pairs need no "limit on rigor"; the only line to draw is
+`C5`'s — **exhaustive where a machine consumes, minimal where a human reads** (surfaces,
+handoffs, docs, the PR's tables).
+
+**Precedence when two pairs conflict.**
+
+1. `E0` is eligibility, not a tie-breaker: an option that leaves something implicit is
+   not a candidate.
+2. Ask who consumes: what a human reads falls under `C5` (minimal, for a named reader);
+   what a machine consumes falls under `C3` (exhaustive). They partition, they do not
+   conflict.
+3. `C2` beats `C1` only when the existing thing is loose — a principle is violated;
+   otherwise `C1`, the existing default stands. A refusal that widens the artifact is not
+   "strict", it belongs to another artifact.
+4. Among what remains, `C4`: the option expressed as a condition the system verifies over
+   one that needs control.
+
+## Principles (cite by id)
+
+A verdict cites the `P*` ids below, and `E0` and `C1`–`C5`.
+
+- `P1` (`C4`) **Classify, then decide.** Surface or §9 → escalate; else dominant loss.
+- `P2` (`C5`) **Split by surface, not by size.** Each plan ships a piece of surface that is
+  useful on its own; split when two pieces are useful separately, never split a piece
+  that is only useful whole. Six phases or eleven planned files in one phase are
+  *smells* that make you ask the question; they are not the rule.
+- `P3` (`C4`) **Acceptance first, when the surface is shown and a provider is configured.** When
+  an `acceptance` provider is configured (phax.json or its overlays; the headless authoring
+  prompt says whether one is) and the spec shows the surface with real before/after
+  artifacts, write the tests in an acceptance phase that precedes the passing
+  phase; the passing phase changes those files only by removing the markers, judged by
+  the acceptance provider. With no `acceptance` provider, or when the surface is only described,
+  keep test and code in one phase and rely on the compliance review's `tests` dimension. If
+  an acceptance test written first turns out wrong, the passing phase changes it only by
+  removing the markers: the run pauses and the disagreement goes back to the spec — that is
+  the intended behaviour, not a failure. An acceptance test is the acceptance loop, never the inner
+  one: it tests the shown surface through a stable entry and traces to an acceptance
+  criterion, its generators and tables are acceptance test files too, and the unit tests that drive
+  the code's design stay in-phase (see the planning doctrine's "What makes a good acceptance test").
+- `P4` (`C2`) **A fix stays inside the run's footprint.** A correction phase may touch the
+  files the findings name plus the run's declared footprint. A root cause outside it is
+  not fixed here: it becomes a `deviation` to escalate (a spec amendment or a new plan).
+- `P5` (`C3`) **Optional files: three per phase, named.** Regenerated artifacts (lockfiles,
+  generated references, renders) are declared once at plan level as *regenerated
+  files*, outside the quota. A phase that needs more splits or declares.
+- `P6` (`C4`) **Model and effort are the planner's.** No doctrine fixes effort by phase kind.
+  Follow the catalog rule of the planning skill (default Opus-tier, Sonnet for
+  mechanical work, a stated reason for anything above, the lowest effort that
+  succeeds); the usage guard protects the operator's margin.
+- `P7` (`C5`) **Docs last.** The item's explanatory docs page is the last phase, fed by the
+  generated reference and the previous phases' handoffs; it also closes the item's
+  explanatory hole.
+- `P8` (`C1`) **Inside-out to implement, outside-in to plan and verify** (from the planning
+  doctrine; kept here so a decision can cite it).
+- `P9` (`C1`) **Amend, don't drift.** When execution shows the spec was wrong, the plan does not
+  quietly deviate; the spec gets a dated amendment and the plan is adjusted against it.
+
+## Not choosing: propose and escalate
+
+Choosing is not the only move. When no option fits — the question is badly posed, a
+finding is wrong, an option outside the menu is better — the arbiter **proposes and
+escalates**: it writes its proposal (another option, a better question, a dismissed
+finding with its reason) and asks for a human arbitration. Its proposal never wins by
+itself. At equal value, prefer the option cheaper to reverse (reversal is a cost that
+grows toward production; only the destructive is a floor).
+
+This doctrine is written for the interactive mode first: arbitration is where human attention
+belongs.
+
+A **headless total** mode is *later, not implemented*: no escalation; the agent decides; its
+reservations and proposals are recorded as information for the reader; the one floor
+is that a destructive decision stops instead of being taken. What the headless mode
+escalates in practice will say whether this mode is wanted and with which floor.
+
+---
+
+# phax artifact decide --verdicts — plan `docs/plans/2612291331-control-characters-plan.md`
+
+You transcribe verdicts a person has already made. The person decided; you decide nothing, and you never second-guess a choice.
+
+Never write a file, and never run a command that changes the repository. phax checks your answer against the verdicts, then writes and commits the artifact itself.
+
+## 1. The verdicts
+
+The person gave 1 verdict, in the artifact's order: q-crash-text.
+
+### q-crash-text — What does `writeDefect` write after `defect: `: the error's message alone, or the runner's own defect text with the error's name and its stack?
+
+- message — The message alone, as the spec's sample shows: `defect: no[2K database`. — abandons: The place where the error was thrown: a person who reports a crash has no stack to give, unless the program writes it itself.
+- defect-text — The text the runner writes for a defect inside a run, which is Effect's rendering of the error with its name and its stack. — abandons: The line of the spec's sample, and a short message for the person: the crash fills the terminal with frames of the program's code.
+
+Rationale: The spec's sample shows the message alone, and says that phax's line must not change. phax's `writeDefect` at commit 6f20509 is the model, but it is in another repository that this session could not read, so whoever answers can check it there. The acceptance criterion holds for both options. Phase 06 is written on `message`.
+
+Recommendation: message
+Chosen: message — it follows the recommendation
+Note: phax's writeDefect at commit 6f20509 and holdline's main both write the message alone, checked on 2026-12-29, so nothing changes for the people who use them.
+
+## 2. Each verdict
+
+For each verdict above, write:
+
+- chosen: the option the person chose, exactly;
+- abandoned: every other listed option;
+- advocate: the strongest case for an abandoned option;
+- principles: the doctrine principle ids the verdict rests on, only ids the doctrine above defines (C1, C2, C3, C4, C5, E0, P1, P2, P3, P4, P5, P6, P7, P8, P9);
+- reversibility: cheap, costly or irreversible — the cost of undoing the verdict;
+- phase: the id of the plan phase the verdict bears on;
+- revised: the body sections the verdict changed — `[]` for a verdict that follows the recommendation, unless it restores it as its line above says.
+
+## 3. Departures revise the body
+
+A verdict that departs from the recommendation implies body revisions (requirements, surface, acceptance criteria, planning note), and you make them, keeping traceability, and name each revised section in `revised`. For `other`, apply the choice the note describes; never add an option to the question. A verdict that follows the recommendation changes no part of the body and has `revised: []`, except one that restores the recommendation after a departing verdict: it undoes that departure's body revisions, as its line above says.
+
+## 4. Everything else stays
+
+Every question not named above stays exactly as it was.
+
+## 5. What phax sets
+
+phax sets each verdict's `why`, `by` and `at` itself, overwriting whatever you write there. Write a short `why` anyway if the schema asks for one.
+
+## 6. Your answer
+
+Your final message is the artifact's whole plan document in its sidecar form: one JSON object valid against the revised plan document JSON Schema below, with `$schema` first, set to `https://docs.phax.run/schemas/plan-document/0.43.0.json`. No code fence, no Markdown, no commentary before or after the JSON.
+
+- Move each question above that is open from `preamble.openQuestions` to the end of `preamble.arbitratedQuestions`, keeping every field it had, with a `decided` verdict and `history: []`.
+- A question above that is already arbitrated keeps its place; its new verdict replaces the current one, which moves to the end of its `history`, even when the new choice equals the old one.
+- When no verdict departs and every `revised` is `[]`, every other field of the document stays exactly as it was.
+
+## The plan document (sidecar of `docs/plans/2612291331-control-characters-plan.md`)
+
+```json
 {
   "$schema": "https://docs.phax.run/schemas/plan-document/0.43.0.json",
   "kind": "plan",
@@ -793,3 +1091,778 @@
     }
   ]
 }
+```
+
+## Revised plan document JSON Schema
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "phax plan document",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "enum": [
+        "https://docs.phax.run/schemas/plan-document/0.43.0.json"
+      ],
+      "description": "The plan-document format's shape, exactly: https://docs.phax.run/schemas/plan-document/0.43.0.json",
+      "const": "https://docs.phax.run/schemas/plan-document/0.43.0.json"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "plan"
+      ]
+    },
+    "sourceSpec": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NonEmptyString"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "completesSpec": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Whether this plan's run completes its source spec: true when it is the spec's last plan, false when more plans of the spec follow. A boolean beside a sourceSpec path; null beside sourceSpec: null."
+    },
+    "run": {
+      "type": "object",
+      "properties": {
+        "shortName": {
+          "$ref": "#/$defs/NonEmptyString"
+        },
+        "title": {
+          "$ref": "#/$defs/NonEmptyString"
+        },
+        "requiredCommands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "gateProfile": {
+          "type": "string",
+          "pattern": "^[^\\s`]+$",
+          "description": "The id of the one gate profile in phax.json that verifies this plan's whole run; rendered as the plan's `## Gate profile` section."
+        }
+      },
+      "required": [
+        "shortName",
+        "title",
+        "requiredCommands",
+        "gateProfile"
+      ],
+      "additionalProperties": false
+    },
+    "preamble": {
+      "type": "object",
+      "properties": {
+        "summary": {
+          "$ref": "#/$defs/NonEmptyString"
+        },
+        "requiredCommandsNote": {
+          "$ref": "#/$defs/NonEmptyString"
+        },
+        "technicalArbitrations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonEmptyString"
+          }
+        },
+        "openQuestions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "description": "An id: a run of characters without whitespace."
+              },
+              "question": {
+                "$ref": "#/$defs/NonEmptyString"
+              },
+              "options": {
+                "type": "array",
+                "minItems": 2,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^\\S+$",
+                      "description": "An id: a run of characters without whitespace."
+                    },
+                    "label": {
+                      "$ref": "#/$defs/NonEmptyString"
+                    },
+                    "abandons": {
+                      "$ref": "#/$defs/NonEmptyString"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "abandons"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "recommendation": {
+                "$ref": "#/$defs/NonEmptyString"
+              },
+              "rationale": {
+                "$ref": "#/$defs/NonEmptyString"
+              }
+            },
+            "required": [
+              "id",
+              "question",
+              "options",
+              "recommendation",
+              "rationale"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "arbitratedQuestions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "description": "An id: a run of characters without whitespace."
+              },
+              "question": {
+                "$ref": "#/$defs/NonEmptyString"
+              },
+              "options": {
+                "type": "array",
+                "minItems": 2,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^\\S+$",
+                      "description": "An id: a run of characters without whitespace."
+                    },
+                    "label": {
+                      "$ref": "#/$defs/NonEmptyString"
+                    },
+                    "abandons": {
+                      "$ref": "#/$defs/NonEmptyString"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "abandons"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "recommendation": {
+                "$ref": "#/$defs/NonEmptyString"
+              },
+              "rationale": {
+                "$ref": "#/$defs/NonEmptyString"
+              },
+              "verdict": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "decided"
+                        ]
+                      },
+                      "chosen": {
+                        "$ref": "#/$defs/NonEmptyString"
+                      },
+                      "abandoned": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/NonEmptyString"
+                        }
+                      },
+                      "why": {
+                        "$ref": "#/$defs/NonEmptyString"
+                      },
+                      "advocate": {
+                        "$ref": "#/$defs/NonEmptyString"
+                      },
+                      "principles": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/NonEmptyString"
+                        }
+                      },
+                      "reversibility": {
+                        "type": "string",
+                        "enum": [
+                          "cheap",
+                          "costly",
+                          "irreversible"
+                        ]
+                      },
+                      "by": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "operator"
+                            ]
+                          },
+                          "name": {
+                            "$ref": "#/$defs/NonEmptyString"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+                        "description": "An ISO-8601 UTC timestamp."
+                      },
+                      "revised": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/NonEmptyString"
+                        }
+                      },
+                      "phase": {
+                        "type": "string",
+                        "pattern": "^phase-\\d{2}$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "chosen",
+                      "abandoned",
+                      "why",
+                      "advocate",
+                      "principles",
+                      "reversibility",
+                      "by",
+                      "at",
+                      "revised",
+                      "phase"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "lifted"
+                        ]
+                      },
+                      "chosen": {
+                        "$ref": "#/$defs/NonEmptyString"
+                      },
+                      "abandoned": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/NonEmptyString"
+                        }
+                      },
+                      "why": {
+                        "$ref": "#/$defs/NonEmptyString"
+                      },
+                      "at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                        "description": "A date, YYYY-MM-DD."
+                      },
+                      "by": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "unattributed"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "chosen",
+                      "abandoned",
+                      "why",
+                      "at",
+                      "by"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "decided"
+                          ]
+                        },
+                        "chosen": {
+                          "$ref": "#/$defs/NonEmptyString"
+                        },
+                        "abandoned": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/NonEmptyString"
+                          }
+                        },
+                        "why": {
+                          "$ref": "#/$defs/NonEmptyString"
+                        },
+                        "advocate": {
+                          "$ref": "#/$defs/NonEmptyString"
+                        },
+                        "principles": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/NonEmptyString"
+                          }
+                        },
+                        "reversibility": {
+                          "type": "string",
+                          "enum": [
+                            "cheap",
+                            "costly",
+                            "irreversible"
+                          ]
+                        },
+                        "by": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "operator"
+                              ]
+                            },
+                            "name": {
+                              "$ref": "#/$defs/NonEmptyString"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "at": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+                          "description": "An ISO-8601 UTC timestamp."
+                        },
+                        "revised": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/NonEmptyString"
+                          }
+                        },
+                        "phase": {
+                          "type": "string",
+                          "pattern": "^phase-\\d{2}$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "chosen",
+                        "abandoned",
+                        "why",
+                        "advocate",
+                        "principles",
+                        "reversibility",
+                        "by",
+                        "at",
+                        "revised",
+                        "phase"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "lifted"
+                          ]
+                        },
+                        "chosen": {
+                          "$ref": "#/$defs/NonEmptyString"
+                        },
+                        "abandoned": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/NonEmptyString"
+                          }
+                        },
+                        "why": {
+                          "$ref": "#/$defs/NonEmptyString"
+                        },
+                        "at": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                          "description": "A date, YYYY-MM-DD."
+                        },
+                        "by": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "unattributed"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "chosen",
+                        "abandoned",
+                        "why",
+                        "at",
+                        "by"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "question",
+              "options",
+              "recommendation",
+              "rationale",
+              "verdict",
+              "history"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "summary",
+        "requiredCommandsNote",
+        "technicalArbitrations",
+        "openQuestions",
+        "arbitratedQuestions"
+      ],
+      "additionalProperties": false
+    },
+    "phases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^phase-\\d{2}$"
+          },
+          "title": {
+            "$ref": "#/$defs/NonEmptyString"
+          },
+          "objective": {
+            "$ref": "#/$defs/NonEmptyString"
+          },
+          "detailedInstructions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/NonEmptyString"
+            }
+          },
+          "planMarkdownAnchor": {
+            "$ref": "#/$defs/NonEmptyString"
+          },
+          "plannedFilesToCreate": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?:[^/\\\\.][^/\\\\]*|\\.[^/\\\\.][^/\\\\]*|\\.\\.[^/\\\\]+)(?:/(?:[^/\\\\.][^/\\\\]*|\\.[^/\\\\.][^/\\\\]*|\\.\\.[^/\\\\]+))*$",
+              "description": "A file path relative to the repository root, in canonical form: `/` separators, no empty, `.` or `..` segment, no leading or trailing `/`, no backslash, e.g. `src/widget.ts`. phax refuses any other spelling, naming the canonical one when it exists."
+            }
+          },
+          "plannedFilesToEdit": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?:[^/\\\\.][^/\\\\]*|\\.[^/\\\\.][^/\\\\]*|\\.\\.[^/\\\\]+)(?:/(?:[^/\\\\.][^/\\\\]*|\\.[^/\\\\.][^/\\\\]*|\\.\\.[^/\\\\]+))*$",
+              "description": "A file path relative to the repository root, in canonical form: `/` separators, no empty, `.` or `..` segment, no leading or trailing `/`, no backslash, e.g. `src/widget.ts`. phax refuses any other spelling, naming the canonical one when it exists."
+            }
+          },
+          "optionalFilesToEdit": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?:[^/\\\\.][^/\\\\]*|\\.[^/\\\\.][^/\\\\]*|\\.\\.[^/\\\\]+)(?:/(?:[^/\\\\.][^/\\\\]*|\\.[^/\\\\.][^/\\\\]*|\\.\\.[^/\\\\]+))*$",
+              "description": "A file path relative to the repository root, in canonical form: `/` separators, no empty, `.` or `..` segment, no leading or trailing `/`, no backslash, e.g. `src/widget.ts`. phax refuses any other spelling, naming the canonical one when it exists."
+            }
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "headless",
+              "interactive"
+            ]
+          },
+          "acceptance": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "passedBy": {
+                    "type": "string",
+                    "pattern": "^phase-\\d{2}$"
+                  },
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/NonEmptyString"
+                    }
+                  }
+                },
+                "required": [
+                  "passedBy",
+                  "files"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "boundaryContracts": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/NonEmptyString"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "testStrategy": {
+            "type": "array",
+            "description": "The phase's test lines. Each renders as one `- <guarantee> — <size> · <technique> · <oracle> · <loop>[ · <criterion>]` line under `### Test strategy`; `[]` is a phase that tests nothing, rendered `- (none)`.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "guarantee": {
+                  "type": "string",
+                  "pattern": "^[^\\s\\x00-\\x1F\\x7F-\\x9F\\u2028\\u2029](?:[^\\x00-\\x1F\\x7F-\\x9F\\u2028\\u2029]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\u2028\\u2029])?$",
+                  "description": "What the test guarantees: one non-empty, trimmed line."
+                },
+                "size": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "medium",
+                    "large"
+                  ]
+                },
+                "technique": {
+                  "type": "string",
+                  "enum": [
+                    "example",
+                    "boundary",
+                    "table",
+                    "property",
+                    "metamorphic",
+                    "stateful",
+                    "fuzz",
+                    "contract",
+                    "smoke"
+                  ]
+                },
+                "oracle": {
+                  "type": "string",
+                  "pattern": "^[^\\s\\x00-\\x1F\\x7F-\\x9F\\u2028\\u2029](?:[^\\x00-\\x1F\\x7F-\\x9F\\u2028\\u2029]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\u2028\\u2029])?$",
+                  "description": "What the test compares against: one non-empty, trimmed line, never holding ' — ', never starting with '— ' and never ending with ' ·' (these three checked by phax, not by this JSON Schema)."
+                },
+                "loop": {
+                  "type": "string",
+                  "enum": [
+                    "acceptance",
+                    "in-phase"
+                  ]
+                },
+                "criterion": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[^\\s`\\x00-\\x1F\\x7F-\\x9F]+$",
+                      "description": "An acceptance criterion id from the source spec's JSON sidecar: a run of non-whitespace characters, no backtick, neither 'acceptance', 'in-phase' nor 'oracle' (that last checked by phax, not by this JSON Schema)."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "guarantee",
+                "size",
+                "technique",
+                "oracle",
+                "loop",
+                "criterion"
+              ],
+              "additionalProperties": false,
+              "description": "One test line of a phase's test strategy, rendered as `- <guarantee> — <size> · <technique> · <oracle> · <loop>[ · <criterion>]`, one per line under the phase's `### Test strategy` heading. `criterion` is an acceptance criterion id from the source spec's JSON sidecar, or null."
+            }
+          },
+          "implementationOrder": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/NonEmptyString"
+            }
+          },
+          "excludedScope": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/NonEmptyString"
+            }
+          },
+          "verification": {
+            "$ref": "#/$defs/NonEmptyString"
+          },
+          "expectedHandoff": {
+            "$ref": "#/$defs/NonEmptyString"
+          },
+          "commit": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "$ref": "#/$defs/NonEmptyString"
+              },
+              "body": {
+                "$ref": "#/$defs/NonEmptyString"
+              }
+            },
+            "required": [
+              "subject",
+              "body"
+            ],
+            "additionalProperties": false
+          },
+          "assignmentReason": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/NonEmptyString"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why this phase's model and effort depart from the assignment the phax-planning skill gives it; null when they do not. Rendered as an **Assignment reason:** line, never extracted."
+          },
+          "model": {
+            "$ref": "#/$defs/NonEmptyString"
+          },
+          "effort": {
+            "type": "string",
+            "enum": [
+              "none",
+              "off",
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max",
+              "ultracode",
+              "ultra"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "objective",
+          "detailedInstructions",
+          "planMarkdownAnchor",
+          "plannedFilesToCreate",
+          "plannedFilesToEdit",
+          "optionalFilesToEdit",
+          "mode",
+          "acceptance",
+          "boundaryContracts",
+          "testStrategy",
+          "implementationOrder",
+          "excludedScope",
+          "verification",
+          "expectedHandoff",
+          "commit",
+          "assignmentReason",
+          "model",
+          "effort"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "$schema",
+    "kind",
+    "sourceSpec",
+    "completesSpec",
+    "run",
+    "preamble",
+    "phases"
+  ],
+  "additionalProperties": false,
+  "description": "Checked by phax's parser, not by this JSON Schema: completesSpec is a boolean beside a sourceSpec path and null beside sourceSpec: null; in the preamble, question ids are unique across openQuestions and arbitratedQuestions, and each question's option ids are unique; no option has the id `other` and no `recommendation` is `other`, because `other` is reserved and implicit on every question; each question's `recommendation` names one of its options; and each arbitrated question's verdict, and every verdict in its history, has `chosen` name one of its options or the reserved `other`, and `abandoned` hold exactly the other listed options, each once (every listed option when `chosen` is `other`), and a decided verdict's `phase` names one of the plan's phases; and an authoring session's answer leaves every question open, so its preamble.arbitratedQuestions is [].",
+  "$defs": {
+    "NonEmptyString": {
+      "type": "string",
+      "pattern": "^[\\s\\S]+$"
+    }
+  }
+}
+```
