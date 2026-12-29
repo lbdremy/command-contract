@@ -17,7 +17,7 @@ Terms used in every phase:
 - **Escaped form**: the C0 controls as `JSON.stringify` writes them today, any other control character as `\u` and four lower-case hexadecimal digits.
 - **Takes colours**: a stream that is a terminal while NO_COLOR is unset. An empty NO_COLOR counts as set.
 
-Four places where a criterion or the spec's sample meets something else in the code were found while planning, and the arbitrations below settle how each is handled: Commander strips colours itself, the contracts hold no summary, a leading byte order mark is dropped today, and the crash line of the sample shows less than the runner's own defect text.
+Three places where a criterion or the spec's sample meets something else in the code were found while planning, and the arbitrations below settle how each is handled: Commander strips colours itself, a leading byte order mark is dropped today, and the crash line of the sample shows less than the runner's own defect text.
 
 ## Gate profile
 
@@ -27,7 +27,7 @@ Four places where a criterion or the spec's sample meets something else in the c
 
 - (none)
 
-None. Every phase works with the commands the repository already has, and no phase needs a new one granted. Node 22.12 is the one exception to watch: phase 07 uses it only if it is already installed, and otherwise hands a check to the operator.
+None. Every phase works with the commands the repository already has, and no phase needs a new one granted.
 
 ## Technical arbitrations
 
@@ -42,7 +42,7 @@ None. Every phase works with the commands the repository already has, and no pha
 - **An uncleanable answer changes the write, not what the hook is told.** `terminal.color` still says whether the stream takes colours, as §5.10 of the spec asks, and the runner drops the colours when it writes. Loss accepted: such a hook may compute colours that nobody sees.
 - **When the cleaning changes nothing, `render` and `notes` receive the very value the verdicts receive.** The contract is then decoded once, as today. Loss accepted: none in what a program sees, since the two decodes are equal.
 - **Commander is told that both streams take colours.** Commander 15 strips colour sequences from help when it believes the stream has none, and it decides so by reading the real `process` and its environment. A help holding `\u001b[31md` would then show `d` instead of `[31md`, and the answer would depend on the real process instead of the `Io`. The adapter sets `getOutHasColors` and `getErrHasColors` to answer true, and the runner's own cleaning does the rest. Loss accepted: Commander still ignores the sequences when it measures a line, so a help that holds one may wrap a few columns late.
-- **The contracts hold no summary, although a criterion expects one.** The criterion on the record and the contracts (ac-json-others) says the contracts parse to the summary as declared. The catalogue of `src/internal/catalogue.ts` has no summary, and the released case `catalogue.command` pins its keys. No key is added. The rule is proved instead on a schema's `description` that holds U+009B and U+007F, which the contracts do carry, while the summary holds them too and must leave nothing raw. Loss accepted: the letter of that one clause.
+- **The contracts gain no summary.** The catalogue of `src/internal/catalogue.ts` has none, and the released case `catalogue.command` pins its keys. The rule on the contracts (ac-json-others) is proved on a schema's `description` that holds U+009B and U+007F, which the contracts carry, while the command's summary holds them too and must leave nothing raw. Loss accepted: a reader of the contracts still does not find a command's summary there.
 - **A document given as bytes keeps its byte order mark on stdout.** The decoder drops a leading one today, and §5.16 asks for the exact bytes when stdout is not a terminal. The decoder is told to keep it. Bytes that are not UTF-8 stay a defect on stdout. Loss accepted: a terminal is also sent the mark, which is not in the set of control characters.
 - **New conformance cases never check the program's defect code.** The released fault `1 for a defect` lists every case that does, so a new one would change that list. The defect line's text is checked in the package's own tests, and in a case only without its code. Loss accepted: none for a runner, since released cases already hold the code.
 - **New cases stay in `src/internal/conformance/cases.ts`, in an array spread between `exitCodeCases` and `gainCases`.** Their helpers are local to that file, and `case-ids.test.ts` wants `gainCases` to end the table. Loss accepted: the file grows.
@@ -172,7 +172,7 @@ Write every control character of the runner's JSON, and of the exported JSON fun
 - Rules for a new case: write the characters as escapes in the source, never raw. Do not check the program's defect code. Do not use environment variables, stripped flags, `--` or attached dash values, which existing faulty runners break. Do not make a call depend on the result of another. Keep each function within 50 lines, and use no `Object(x)`, because the lint baseline counts them.
 - Create `src/internal/runner/control-character-faults.test.ts`. Its first fault is a runner that leaves the characters raw in JSON: a wrapper around the package's runner that turns the escapes of U+007F and above back into raw characters in what it writes. The test names the exact ids that `conformance` reports as failed for it. Write a faulty runner as `const x: Runner["run"] = (program, io) => …`, so that its parameter types are inferred.
 - New test files import neither `node:*` nor `fast-check`, which the steme baseline accepts file by file. Use tables over every code unit instead.
-- The contracts of a command hold no summary (`src/internal/catalogue.ts`), although the spec's criterion speaks of one. Do not add the key: the released case `catalogue.command` pins the entry. Prove the rule on the `description` of a schema, with the characters in the summary too.
+- Add no `summary` key to the contracts of a command (`src/internal/catalogue.ts`): the released case `catalogue.command` pins the entry. Prove the rule on the `description` of a schema, as the spec's criterion says, with the characters in the command's summary too.
 
 ### Planned files to create
 
@@ -599,8 +599,8 @@ Tell a program's author what the runner does with text from elsewhere and how to
 - Read `.claude/skills/write-docs/SKILL.md` and the file of `types/` for each page before writing, and follow them. When a paragraph changes, rewrite the whole paragraph. The repository is public, so write nothing private in it.
 - In `README.md`, add the section `Text from elsewhere, and colours` after `A command's texts`. Section 11 of `docs/specs/2612291119-control-characters.md` gives its reader, its content and an example. It says that the runner removes from text the characters a terminal acts on, with nothing to turn on; that JSON escapes them, so a parser reads the original value; that a document is cleaned only when it is shown on a terminal; and that `render` and `notes` may write colours, around values that are already cleaned, which the runner keeps on a terminal while NO_COLOR is unset. It says that `run`, `verdicts` and `--json` keep the exact value, and that colours are always removed from every other text.
 - In the example of `A command` in `README.md`, and in `examples/greet.ts`, show the crash function: `runner.run` in a `try`, and `writeDefect(process, error)` then `process.exitCode = 70` in the `catch`. The two stay the same program. Add `writeDefect` to the row of the runner in the table of `Three entries`.
-- Check what `styleText` of `node:util` does on Node 22.12 before the README says anything of it. The types of Node 26 say that it checks `process.stdout` by default (`validateStream: true`). See whether a 22.12 is already installed, and install none. If there is one, run with it, in a terminal and through a pipe: `node -e 'const { styleText } = require("node:util"); console.log(JSON.stringify([styleText("red", "x"), styleText("red", "x", { stream: process.stderr }), styleText("red", "x", { validateStream: false })]))'`.
-- If no 22.12 is installed, say so in the handoff with that exact command, for the operator to run before the merge. The README then shows `styleText("red", "blocking")` in `render` and names `{ stream: process.stderr }` for `notes`, which are right whatever 22.12 does, since the runner removes any colour a stream does not take. It claims nothing of 22.12 itself.
+- What `styleText` of `node:util` does was checked on Node 22.12.0, the lowest supported version, on 2026-12-29, in a pipe and on a terminal, so do not check it again. `styleText("red", "x")` gives `\u001b[31mx\u001b[39m` when stdout is a terminal, and `x` in a pipe or with NO_COLOR. With `{ stream: process.stderr }` it does the same from stderr. With `{ validateStream: false }` it gives the sequences everywhere, and `styleText(["bold", "red"], "x", { validateStream: false })` gives `\u001b[1m\u001b[31mx\u001b[39m\u001b[22m`.
+- On these facts, the README's section shows `styleText("red", "blocking")` in `render`, and `styleText` with `{ stream: process.stderr }` in `notes`. It may say that `styleText` looks at stdout unless it is told of another stream, which is why `notes`, written on stderr, names it.
 - In `src/contracts/command.ts`, rewrite the comments that are no longer true. `Document` says that its bytes go to stdout as they are in both modes: they do when stdout is no terminal, and in a file. `Terminal` says that it is read once and handed to every renderer: `color` now speaks of stdout for `render` and of stderr for `notes`. The comments of `render`, `notes` and `document` say what each receives and what becomes of the characters and colours it returns. Those of `say` and of the errors' sentences say that the text is cleaned whole. Then search `src/` for other comments the change made false, in `messages.ts`, `define.ts`, `process-io.ts` and `run.ts` among them.
 - In `docs/briefs/adopt-in-phax.md`, list the differences from phax's own copy: a redirected or piped document stays exact, where phax cleans it; all the JSON escapes these characters, where phax removes them or leaves them raw; and `render` and `notes` may write colours. Say that the package now holds the exception `control-characters`.
 - In `docs/roadmap.md`, tick `control-characters` in the form of the items above it, `- [x] **`control-characters`** (<date>) — …`, with the date of the commit.
@@ -634,11 +634,10 @@ Tell a program's author what the runner does with text from elsewhere and how to
 
 ### Implementation order
 
-1. Check `styleText` on Node 22.12, or prepare the check for the operator.
-2. Rewrite the comments of the contract.
-3. Write the README's section, its example and its table, then `examples/greet.ts`.
-4. Write the notes of the next version and the sentence that explains the file.
-5. Update the brief of phax and tick the roadmap.
+1. Rewrite the comments of the contract.
+2. Write the README's section, with `styleText` as it was checked on Node 22.12.0, its example and its table, then `examples/greet.ts`.
+3. Write the notes of the next version and the sentence that explains the file.
+4. Update the brief of phax and tick the roadmap.
 
 ### Excluded scope
 
@@ -648,11 +647,11 @@ Tell a program's author what the runner does with text from elsewhere and how to
 
 ### Verification
 
-Run `mise exec -- pnpm check:full`, which type-checks `examples/greet.ts`. Compare the program of the README with `examples/greet.ts` by eye. Read each new page once against the rules of the `write-docs` skill. A search of `src/` finds no comment that says a document's bytes are written as they are in both modes.
+Run `mise exec -- pnpm check:full`, which type-checks `examples/greet.ts`. Compare the program of the README with `examples/greet.ts` by eye. Read each new page once against the rules of the `write-docs` skill. What the README says of `styleText` matches the facts checked on Node 22.12.0, and its example for `notes` names `process.stderr`. A search of `src/` finds no comment that says a document's bytes are written as they are in both modes.
 
 ### Expected handoff content
 
-Say whether `styleText` was checked on Node 22.12 and what it did, or give the operator the exact command to run before the merge and what the README avoids claiming until then. Tell the maintainer that `docs/releases/next.md` waits to be renamed at the release. Explain every deviation from the file plan.
+Quote what the README says of `styleText`. Tell the maintainer that `docs/releases/next.md` waits to be renamed at the release. Explain every deviation from the file plan.
 
 ### Commit subject
 
