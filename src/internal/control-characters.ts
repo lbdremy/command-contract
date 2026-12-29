@@ -16,6 +16,16 @@ const RANGES: readonly (readonly [number, number])[] = [
 const isControl = (code: number): boolean =>
   RANGES.some(([first, last]) => code >= first && code <= last);
 
+/** The text without its control characters, nothing in their place: of a sequence that starts with
+ *  one, the rest stays. */
+export function withoutControls(text: string): string {
+  let out = "";
+  for (const char of text) {
+    out += isControl(char.codePointAt(0) ?? 0) ? "" : char;
+  }
+  return out;
+}
+
 /** `\u` and four lower-case hexadecimal digits. */
 const escaped = (code: number): string => `\\u${code.toString(16).padStart(4, "0")}`;
 

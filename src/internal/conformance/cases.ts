@@ -32,6 +32,7 @@ import { AliasAnnotationId, CompleterAnnotationId, OptionalValueAnnotationId } f
 import { usageSpec } from "../usage.ts";
 import { Written, written } from "../written.ts";
 import { memoryIo } from "./memory-io.ts";
+import type { MemoryIoOptions } from "./memory-io.ts";
 import { utf8Bytes } from "./utf8.ts";
 
 type Verdict = { readonly held: true } | { readonly held: false; readonly why: string };
@@ -226,7 +227,8 @@ const programWith = (
     ...extra,
   });
 
-interface CallOptions {
+/** What a call's `Io` holds; `out` and `err` are what is known of each stream. */
+interface CallOptions extends Pick<MemoryIoOptions, "out" | "err"> {
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly stdin?: string;
   /** Stdin is a terminal whose read never ends: a runner that evaluates it is caught by the
@@ -4773,7 +4775,113 @@ function hostileContracts(runner: Runner): Effect.Effect<readonly Check[]> {
   });
 }
 
+/** `HOSTILE` as text holds it: the control characters removed, nothing in their place. */
+const HOSTILE_TEXT = "a[2Kbcde";
+
+/** Streams that take colours, and streams that are not terminals: text is the same on both. */
+const TEXT_STREAMS: readonly Required<Pick<CallOptions, "out" | "err">>[] = [
+  { out: { isTerminal: true, color: true }, err: { isTerminal: true, color: true } },
+  { out: { isTerminal: false, color: false }, err: { isTerminal: false, color: false } },
+];
+
+const talking = defineCommand({
+  name: "talk",
+  summary: "says a text on each stream",
+  input: {},
+  output: strip(Said),
+  exits: {},
+  run: ({ progress, say }) =>
+    progress(HOSTILE).pipe(Effect.andThen(say(HOSTILE)), Effect.as({ said: "" })),
+  render: () => "",
+});
+
+/** Says two lines, a carriage return between them and a colour sequence before the second. */
+const sayingLines = defineCommand({
+  name: "lines",
+  summary: "says two lines",
+  input: {},
+  output: strip(Said),
+  exits: {},
+  run: ({ say }) => Effect.as(say("one\r\n\u001B[31mtwo"), { said: "" }),
+  render: () => "",
+});
+
+const failingWithSentence = defineCommand({
+  name: "sorry",
+  summary: "fails with a sentence",
+  input: {},
+  exits: { NotFound: MAPPED },
+  run: () => Effect.fail(new NotFound({ id: "x" })),
+  texts: { NotFound: () => HOSTILE },
+  render: () => "",
+});
+
+const helpful = defineCommand({
+  name: "helpful",
+  summary: "has a help",
+  help: `${HOSTILE} x\u001B[31my`,
+  input: {},
+  exits: {},
+  run: () => Effect.void,
+  render: () => "",
+});
+
+/** The calls whose whole answer is the text: a render, `progress`, `say` and an error's sentence. */
+function hostileTexts(runner: Runner, streams: CallOptions): Effect.Effect<readonly Check[]> {
+  const text = `${HOSTILE_TEXT}\n`;
+  const calls = [
+    { command: sayingRendered, code: 0, out: text, err: "" },
+    { command: talking, code: 0, out: text, err: text },
+    { command: sayingLines, code: 0, out: "one\n[31mtwo\n", err: "" },
+    { command: failingWithSentence, code: MAPPED, out: "", err: text },
+  ];
+  return Effect.gen(function* () {
+    const checks: Check[] = [];
+    for (const { command, code, out, err } of calls) {
+      const called = yield* call(runner, [command], [command.name], streams);
+      checks.push(
+        ended(called, code),
+        is(`out of ${command.name}`, out, called.out),
+        is(`err of ${command.name}`, err, called.err),
+      );
+    }
+    return checks;
+  });
+}
+
+/** The refusal of an unknown word, and a help, which hold the text among the runner's words. */
+function hostileWords(runner: Runner, streams: CallOptions): Effect.Effect<readonly Check[]> {
+  return Effect.gen(function* () {
+    const refused = yield* call(runner, [helpful], [HOSTILE], streams);
+    const help = yield* call(runner, [helpful], ["helpful", "--help"], streams);
+    return [
+      ...refusal(refused),
+      has(refused.err, HOSTILE_TEXT),
+      noRawControl("the refusal", refused.err),
+      ended(help, 0),
+      has(help.out, HOSTILE_TEXT),
+      has(help.out, "x[31my"),
+      noRawControl("the help", help.out),
+    ];
+  });
+}
+
 const controlCharacterCases: readonly Case[] = [
+  {
+    id: "text.control-characters",
+    check: (runner) =>
+      Effect.gen(function* () {
+        // Every control character of a text is removed, and nothing is put in its place.
+        const checks: Check[] = [];
+        for (const streams of TEXT_STREAMS) {
+          checks.push(
+            ...(yield* hostileTexts(runner, streams)),
+            ...(yield* hostileWords(runner, streams)),
+          );
+        }
+        return verdict(...checks);
+      }),
+  },
   {
     id: "json.control-characters",
     check: (runner) =>

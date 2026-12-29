@@ -366,6 +366,11 @@ export function parseCall(
       },
       getOutHelpWidth: () => terminal.columns,
       getErrHelpWidth: () => terminal.columns,
+      // Commander strips colour sequences from help for a stream it believes has none, and decides
+      // so from the real process and its environment. Told that both have them, it hands the help
+      // back as declared, and the runner alone removes what must not be written.
+      getOutHasColors: () => true,
+      getErrHasColors: () => true,
     });
   if (program.summary !== undefined) {
     root.description(program.summary);

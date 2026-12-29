@@ -124,7 +124,7 @@ const failure = (text: string, path: readonly string[], expected: string): ReadF
  *  receives. Answers `undefined` when the read is bound to a flag, not required, and the flag is
  *  absent. A terminal is refused without being read, a file never opens stdin. */
 export function readDocument(
-  io: Io,
+  io: Pick<Io, "stdin" | "stdinIsTerminal" | "readFile">,
   command: string,
   source: Source<Schema.Top>,
   reading: Reading,
