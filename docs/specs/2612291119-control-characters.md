@@ -5,7 +5,7 @@ audience: implementation planning with Claude Code
 scope: functional behavior and consumption surface
 approved:
   date: 2026-12-29
-  baseline: 8e17ca3
+  baseline: 079214c
 ---
 # Control characters removed from what the runner writes as text
 

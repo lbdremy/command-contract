@@ -1,9 +1,9 @@
 {
   "$schema": "https://docs.phax.run/schemas/spec-approval-record/0.25.0.json",
   "artifact": "docs/specs/2612291119-control-characters.md",
-  "specFingerprint": "4e9b18a435700492a616cf476ca6a36090e05cfb8c50dc7d52635717bf890d96",
-  "approvedAt": "2026-12-29T13:30:59.830Z",
-  "baseline": "8e17ca3b9568e778b84ef10571566523bdc356db",
+  "specFingerprint": "6380f0e404b4e215c23bb1c34d58408aad654b14ee890e0ccc119ea9c1f9c293",
+  "approvedAt": "2026-12-29T13:45:03.843Z",
+  "baseline": "079214c88cc90361cfe2bf9978e05ce505781086",
   "approvedBy": {
     "kind": "operator",
     "name": "Rémy Loubradou"
