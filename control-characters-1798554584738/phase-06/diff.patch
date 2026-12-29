@@ -1,0 +1,112 @@
+diff --git a/src/commander.entry.test.ts b/src/commander.entry.test.ts
+index e9adf44..ba2a12f 100644
+--- a/src/commander.entry.test.ts
++++ b/src/commander.entry.test.ts
+@@ -6,7 +6,7 @@ const read = (path: string): string => readFileSync(new URL(path, import.meta.ur
+ 
+ const INDEX = "./commander.entry.ts";
+ 
+-const pinnedValues = ["processIo", "runner"];
++const pinnedValues = ["processIo", "runner", "writeDefect"];
+ const pinnedTypes = ["HostProcess"];
+ 
+ const withoutComments = (source: string): string =>
+diff --git a/src/commander.entry.ts b/src/commander.entry.ts
+index e6d5f53..03fd3a0 100644
+--- a/src/commander.entry.ts
++++ b/src/commander.entry.ts
+@@ -5,3 +5,4 @@
+ export { processIo } from "./adapters/process-io.ts";
+ export type { HostProcess } from "./adapters/process-io.ts";
+ export { runner } from "./internal/runner/run.ts";
++export { writeDefect } from "./internal/runner/write-defect.ts";
+diff --git a/src/internal/runner/write-defect.test.ts b/src/internal/runner/write-defect.test.ts
+new file mode 100644
+index 0000000..ee3c30b
+--- /dev/null
++++ b/src/internal/runner/write-defect.test.ts
+@@ -0,0 +1,49 @@
++import { Data } from "effect";
++import { describe, expect, test } from "vitest";
++import { writeDefect } from "./write-defect.ts";
++
++class DatabaseLocked extends Data.TaggedError("DatabaseLocked")<{ readonly path: string }> {}
++
++/** What `writeDefect` writes on each stream of a process that records both. */
++function written(error: unknown): { readonly stdout: string[]; readonly stderr: string[] } {
++  const streams: { readonly stdout: string[]; readonly stderr: string[] } = {
++    stdout: [],
++    stderr: [],
++  };
++  const host = {
++    stdout: { write: (text: string): number => streams.stdout.push(text) },
++    stderr: { write: (text: string): number => streams.stderr.push(text) },
++  };
++  writeDefect(host, error);
++  return streams;
++}
++
++const withoutPrototype: unknown = Object.create(null);
++
++describe("writeDefect", () => {
++  test("writes the line of a crash on stderr, without its control characters", () => {
++    expect(written(new Error("no\u001B[2K database"))).toStrictEqual({
++      stdout: [],
++      stderr: ["defect: no[2K database\n"],
++    });
++  });
++
++  test.each([
++    ["a string", "gone\u0007 wrong", "defect: gone wrong\n"],
++    ["undefined", undefined, "defect: undefined\n"],
++    [
++      "an Error with no message",
++      Object.assign(new TypeError("gone"), { message: "" }),
++      "defect: TypeError\n",
++    ],
++    ["a tagged error", new DatabaseLocked({ path: "db" }), "defect: DatabaseLocked\n"],
++    [
++      "an object without a prototype",
++      withoutPrototype,
++      "defect: a thrown value that has no text\n",
++    ],
++    ["a message that ends with a newline", new Error("stopped\n"), "defect: stopped\n"],
++  ])("writes %s", (_name, error, line) => {
++    expect(written(error).stderr).toStrictEqual([line]);
++  });
++});
+diff --git a/src/internal/runner/write-defect.ts b/src/internal/runner/write-defect.ts
+new file mode 100644
+index 0000000..767f9f1
+--- /dev/null
++++ b/src/internal/runner/write-defect.ts
+@@ -0,0 +1,29 @@
++import type { HostProcess } from "../../adapters/process-io.ts";
++import { withoutControls } from "../control-characters.ts";
++import { defectText } from "./outcome.ts";
++
++/** What stands for a thrown value that cannot be turned into text. */
++const UNWRITABLE = "a thrown value that has no text";
++
++/** An `Error`'s message, or its name when the message is empty, and any other value as `String`
++ *  writes it. Reading either may throw, as `String` does on an object without a prototype. */
++function messageOf(error: unknown): string {
++  try {
++    if (error instanceof Error) {
++      // A program may have assigned either one something that is not a string.
++      const said: unknown = error.message === "" ? error.name : error.message;
++      return String(said);
++    }
++    return String(error);
++  } catch {
++    return UNWRITABLE;
++  }
++}
++
++/** Reports an error that the runner did not turn into an answer, such as one that reaches the
++ *  program's `main`. Writes `defect: `, the error's message and a newline on `host.stderr`, without
++ *  any control character. Nothing is written on stdout, and the process is not ended: the program
++ *  sets its own exit code. */
++export function writeDefect(host: Pick<HostProcess, "stderr">, error: unknown): void {
++  host.stderr.write(withoutControls(defectText(messageOf(error))));
++}

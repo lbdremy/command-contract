@@ -1,0 +1,43 @@
+{
+  "$schema": "https://docs.phax.run/schemas/phase-handoff/0.47.0.json",
+  "delivered": [
+    "src/internal/runner/write-defect.ts exports writeDefect(host, error), which writes the defect line of a crash on host.stderr, cleaned of control characters.",
+    "The runner's entry, src/commander.entry.ts, exports writeDefect beside runner and processIo, and src/commander.entry.test.ts pins the three values.",
+    "src/internal/runner/write-defect.test.ts is new and tests the spec's example and each kind of thrown value."
+  ],
+  "decisions": [
+    {
+      "decision": "q-crash-text is built as message: the line is 'defect: ', then the error's message alone, with no name and no stack.",
+      "why": "The operator decided it, because phax and holdline already write the message alone."
+    },
+    {
+      "decision": "A thrown value that cannot be turned into text is written as 'defect: a thrown value that has no text'.",
+      "why": "writeDefect must not throw while it reads the value, and String throws on an object without a prototype."
+    }
+  ],
+  "locations": [
+    {
+      "path": "src/internal/runner/write-defect.ts",
+      "names": [
+        "writeDefect"
+      ]
+    },
+    {
+      "path": "src/commander.entry.ts",
+      "names": [
+        "writeDefect",
+        "processIo",
+        "HostProcess"
+      ]
+    }
+  ],
+  "mustKnow": [
+    "For the spec's example, an error with the message 'no' U+001B '[2K database', the exact line written is 'defect: no[2K database' followed by a newline.",
+    "An Error with an empty message is written with its name, and a message that ends with a newline gets no second one.",
+    "writeDefect writes nothing on stdout, sets no exit code and does not end the process; the program does that.",
+    "writeDefect has no conformance case on purpose: it is the package's own function.",
+    "Neither pnpm build nor scripts/package/verify.sh was run in phase-06, since the commands needed approval, so writeDefect has not been imported from a packed install."
+  ],
+  "deviations": [],
+  "deviationJustifications": []
+}

@@ -94,10 +94,10 @@ Why: phax's writeDefect at commit 6f20509 and holdline's main both write the mes
 - phase-04 — Render and notes may write colours
   create: `src/internal/runner/cleaned-answer.ts`, `src/internal/runner/cleaned-answer.test.ts`, `src/internal/runner/colours.test.ts`
   edit: `src/internal/control-characters.ts`, `src/internal/control-characters.test.ts`, `src/internal/runner/streams.ts`, `src/internal/runner/run.ts`, `src/internal/runner/json.ts`, `src/internal/conformance/cases.ts`, `src/internal/runner/control-character-faults.test.ts`
-- phase-05 — A document is cleaned on a terminal only ← current phase
+- phase-05 — A document is cleaned on a terminal only
   create: `src/internal/runner/document-control-characters.test.ts`
   edit: `src/internal/runner/streams.ts`, `src/internal/runner/run.ts`, `src/internal/conformance/cases.ts`, `src/internal/runner/control-character-faults.test.ts`
-- phase-06 — A crash line is cleaned
+- phase-06 — A crash line is cleaned ← current phase
   create: `src/internal/runner/write-defect.ts`, `src/internal/runner/write-defect.test.ts`
   edit: `src/commander.entry.ts`, `src/commander.entry.test.ts`
 - phase-07 — The documentation says it
@@ -108,116 +108,97 @@ The full plan is at `.phax-context/plan.md`; read it only when this phase needs 
 
 ## Approved plan: current phase
 
-## phase-05 — A document is cleaned on a terminal only {#phase-05-a-document-is-cleaned-on-a-terminal-only}
+## phase-06 — A crash line is cleaned {#phase-06-a-crash-line-is-cleaned}
 
 **Recommended model:** claude-sonnet-5-6
 **Recommended effort:** medium
 
-Clean a document that is written on a terminal, and write its exact bytes everywhere else, with or without `--json`.
+Offer `writeDefect` from the runner's entry, so that a program can report an error that escaped the runner without letting its text act on the terminal.
 
 ### Detailed instructions
 
-- In `src/internal/runner/streams.ts`, make the kind `document` read `isTerminal` of the very output it writes to. On a terminal it removes every control character, style sequences reduced to their residue as in any text. Elsewhere it writes the document as it is. `--json` changes nothing, and no newline is added. `color` plays no part: a terminal with NO_COLOR set is still a terminal.
-- In `compose` of `src/internal/runner/run.ts`, a document given as bytes is decoded before it is written on stdout, and the decoder drops a leading byte order mark. Create it with `ignoreBOM: true` beside `fatal: true`, so that the mark is kept. Bytes that are not UTF-8 stay a defect on stdout, on a terminal or not.
-- A document written with `--out <path>` keeps the path it has today: the file receives the bytes as the command gave them, and the record's digest is computed on those bytes. The record itself is the runner's JSON and is escaped. `--out -` is stdout and follows the rule of stdout.
-- In `src/internal/conformance/cases.ts`, add the case `document.control-characters`. A command answers a document that holds `a\u009bb\r\n`, once as a string and once as UTF-8 bytes. With stdout a terminal, the four calls (no `--out` and `--out -`, each with and without `--json`) hold `ab` and a newline in its place. With stdout no terminal, the same four calls give the document exactly. With `--out doc.txt`, the file is exact in both. Use the suite's own UTF-8 helpers of `src/internal/conformance/utf8.ts`, and import nothing of Node.
-- Follow the rules of the new cases: characters written as escapes, no check of the defect code, no environment variable, stripped flag, `--` or attached dash value, functions within 50 lines, no `Object(x)`, no released case edited.
-- In `src/internal/runner/control-character-faults.test.ts`, add two faults, `{ ...io, out: { ...io.out, isTerminal: true } }`, which cleans a redirected document, and the same with `isTerminal: false`, which leaves one as it is on a terminal. Name the exact failed ids. The table then holds every fault of the spec: left in text, left raw in JSON, replaced by a mark, an exact value to `render`, a cleaned one to a verdict, a cursor movement let through, stderr decided from stdout, and the two of documents.
-- Test an `Io` whose `out` is its `err`, copied from one whose stdout is no terminal and whose stderr takes colours. The program's `--help`, a command with a coloured render and a command that answers a document holding U+009B are all written on stderr, the rendered text with its colours and the document cleaned. stdout stays empty.
+- Create `src/internal/runner/write-defect.ts` with `writeDefect(host, error)`, which answers nothing. `host` is typed `Pick<HostProcess, "stderr">`, with `HostProcess` imported as a type from `src/adapters/process-io.ts`, so that a program hands it Node's `process`. Do not name the parameter `process`: `src/package.test.ts` allows that word in code in `process-io.ts` only.
+- It writes one text on `host.stderr`: `defect: `, then the error's message, then a newline, cleaned whole. Reuse `defectText` of `src/internal/runner/outcome.ts` for the line, and the removal of `src/internal/control-characters.ts` for the cleaning. It writes nothing on stdout, sets no exit code and never ends the process.
+- The error can be anything that was thrown. An `Error` gives its `message`, or its `name` when the message is empty. Anything else gives its `String(…)`. The function never throws: when `String(…)` throws, as it does for an object without a prototype, it writes a fixed phrase in its place.
+- The text is the open question `q-crash-text`, and this section is written on `message`. If the verdict is `defect-text`, use `defectText(Cause.pretty(Cause.die(error)))` instead, which is the text the runner writes for a defect inside a run, and keep the rest.
+- Export it from `src/commander.entry.ts`, beside `runner` and `processIo`. The entry holds no code. Add `writeDefect` to the pinned values in `src/commander.entry.test.ts`, which are compared sorted. The type `HostProcess` is exported already.
+- Document it above its declaration: what it writes, where, that it is for an error that the runner did not turn into an answer, and that the program sets its own exit code.
+- The new test file imports no `node:*` module. A fake `host` with a `write` that records is enough.
 
 ### Planned files to create
 
-- `src/internal/runner/document-control-characters.test.ts`
+- `src/internal/runner/write-defect.ts`
+- `src/internal/runner/write-defect.test.ts`
 
 ### Planned files to edit
 
-- `src/internal/runner/streams.ts`
-- `src/internal/runner/run.ts`
-- `src/internal/conformance/cases.ts`
-- `src/internal/runner/control-character-faults.test.ts`
+- `src/commander.entry.ts`
+- `src/commander.entry.test.ts`
 
 ### Optional files that may be edited
 
-- `src/internal/runner/faulty-runners.test.ts`
+- (none)
 
 ### Boundary contracts
 
-The hook `document` does not change. What its bytes become depends on `isTerminal` of the output they are written to, and never on `--json`.
+`writeDefect(process, error)` is public, from `@lbdremy/command-contract/commander`. It writes one text on stderr and has no other effect.
 
 ### Test strategy
 
-- A document on a terminal is cleaned in the four calls, given as a string or as bytes, with no newline added — small · table · the document with ab and a newline in place of the text that holds the characters · in-phase · ac-document-screen
-- A document on a stdout that is no terminal is exact in the four calls — small · table · the document as the command gave it, a leading byte order mark included · in-phase · ac-document-exact
-- A document in a file is exact, and its record states the digest of those bytes — small · table · the bytes the command gave, and the digest computed on them · in-phase · ac-document-file
-- An Io whose out is its err is decided from what is known of stderr — small · example · the help, the coloured text and the cleaned document on stderr, and an empty stdout · in-phase · ac-out-is-err
-- Bytes that are not UTF-8 stay a defect on stdout — small · table · the defect code on a terminal and off one · in-phase
-- The package's runner passes every case, the five new ones included — medium · contract · a conformance report with no failed case that names the five new ids · in-phase · ac-suite-passes
-- A runner that cleans a redirected document, or leaves one as it is on a terminal, fails the suite — medium · contract · the exact failed ids of each fault, document.control-characters among them · in-phase · ac-suite-catches
+- The line of a crash starts with defect: , ends with a newline, holds the message and no control character, and stdout stays empty — small · example · no[2K database for the message of the spec, on a fake process that records both streams · in-phase · ac-crash
+- Any thrown value is written, and the function never throws — small · table · the line written out for a string, undefined, an Error with no message, a tagged error and an object without a prototype · in-phase
+- The runner's entry exports writeDefect beside runner and processIo, and nothing else new — small · contract · the pinned list of the entry's values · in-phase
 
 ### Implementation order
 
-1. Make the kind `document` depend on its stream, and keep the byte order mark.
-2. Write the runner's tests for the four calls, the file and the shared stream.
-3. Add the conformance case, then the two faults.
-4. Read the table of faults against the spec's list, and see that none is missing.
+1. Write the function with its table test.
+2. Export it and update the pinned list.
 
 ### Excluded scope
 
-- Cleaning a file written with `--out <path>`.
-- What another program shows of a piped document.
-- Escaping a document that is JSON: the runner does not know its format.
+- Setting the exit code, or ending the process.
+- A conformance case: the function is the package's, and a runner in another language has no such entry.
+- The README and the example, which phase 07 writes.
 
 ### Verification
 
-Run `mise exec -- pnpm check:full`. The conformance report of the package's runner names `text.control-characters`, `json.control-characters`, `document.control-characters`, `colours.per-stream` and `colours.foreign-value`, and has no failed case.
+Run `mise exec -- pnpm check:full`, then `mise exec -- pnpm build` and `bash scripts/package/verify.sh`, which packs the package and imports each entry from an empty project.
 
 ### Expected handoff content
 
-List the faults with the ids each one fails. Say whether anything besides a document depends on `isTerminal`. Explain every deviation from the file plan.
+Say which answer to `q-crash-text` was built, and quote the exact line written for the spec's example, since phase 07 shows it. Explain every deviation from the file plan.
 
 ### Commit subject
 
-`feat(runner): clean a document on a terminal, and only there`
+`feat(commander): writeDefect reports a crash without its control characters`
 
 ### Commit body
 
-A document written on a terminal has no control character, with or without
---json. Redirected, piped or written with --out, it keeps its exact bytes,
-a leading byte order mark included. The case document.control-characters
-holds every runner to it.
+A program hands it the error that reached its main, and it writes the
+defect line on stderr, cleaned as the runner cleans its own.
 
 ## Previous phase handoff
 
 ## What was delivered
 
-- src/internal/runner/cleaned-answer.ts is new and exports cleanedForm: from an encoded form it answers the form without control characters, at any depth and in keys, with changed, or Uncleanable.
-- src/internal/control-characters.ts also exports withStylesAlone (style sequences kept, other control characters removed), withoutStylesOrControls (both removed) and withoutStyles (style sequences removed, other control characters left for JSON to escape).
-- streamOf in src/internal/runner/streams.ts has the kind rendered(text, coloured), the only write that can let a style sequence through: it does so when coloured is true and the color of its own output is true.
-- compose in src/internal/runner/run.ts hands verdicts and handsOver the exact value, and render and notes the shown one, which the local function shownAnswer makes.
-- noteLines in src/internal/runner/json.ts removes style sequences before it splits the text into lines, for notes, progress, say and the notice; the exported messages.note is unchanged.
-- src/internal/conformance/cases.ts has the new cases colours.per-stream and colours.foreign-value, and src/internal/runner/control-character-faults.test.ts has four more faulty runners with the exact ids each fails.
+- The write kind document of streamOf in src/internal/runner/streams.ts removes every control character when its own output is a terminal, and writes the document as it is otherwise, whatever color and --json say.
+- compose in src/internal/runner/run.ts decodes a document given as bytes with ignoreBOM, so a leading byte order mark reaches stdout.
+- src/internal/conformance/cases.ts has the new case document.control-characters, and src/internal/runner/control-character-faults.test.ts has two more faulty runners, a redirected document cleaned and a document left on a terminal, each failing document.control-characters alone.
+- src/internal/runner/document-control-characters.test.ts is new and tests documents on stdout, in a file, on an Io whose out is its err, and as bytes that are not UTF-8.
 
 ## Key decisions and why
 
-- An uncleanable answer reaches the write as coloured: false in the Shown pair that compose passes to rendered; terminal.color still says what the stream does. — The approved plan has the runner drop the colours when it writes, and spec 5.10 has the hook told of its stream.
-- shownAnswer is in run.ts, and cleaned-answer.ts exports cleanedForm alone. — With shownAnswer beside it, cleanedForm was an export that only tests imported, and the production report of Knip listed it as unused.
-- cleanedForm also refuses accessors, properties that are not enumerable, and arrays with a hole or an extra key, which the plan does not name. — Each can hold a text that the walk would not clean, and the exact value would then be shown with colours.
-- A value of undefined beside a document keeps the colours of its notes, as one without an output contract does. — The terminology of the spec says that an answer of nothing is not uncleanable, since it holds no text.
+- The helpers that take document bytes, hostileDocument and documentByStream in cases.ts and answering in the new test, take a function that returns them. — A Uint8Array parameter is a finding of prefer-readonly-parameter-types past the Oxlint baseline.
 
 ## Exact locations (file paths and exported names)
 
-- src/internal/runner/cleaned-answer.ts — cleanedForm
-- src/internal/control-characters.ts — withoutControls, withStylesAlone, withoutStylesOrControls, withoutStyles, escapedControls
 - src/internal/runner/streams.ts — Host, streamOf
-- src/internal/runner/run.ts — runner
 
 ## What a reader needs to know
 
-- The kind document of streamOf still writes a document as given, and compose still decodes bytes with a decoder that drops a leading byte order mark: phase 05 changes both.
-- A strip contract with an optional key whose declared name holds a control character decodes the cleaned form without that key: render does not see the field, and the answer keeps its colours. A contract that accepts a literal both with and without the character hands render the one without. Both were seen in a trial run, and no test pins them.
-- In control-character-faults.test.ts, raw characters in text and a mark for each character now fail text.control-characters and both colours cases. The exact value handed to render also fails output.strip.reduced, because what run answered is not reduced by the contract either.
-- In cases.ts, COLOURS, NO_COLOURS, BOTH_COLOURS, red and colouring(text) are module-local helpers that later cases can reuse. A local named row there, or decode in run.ts, shadows a module name, which the linter refuses.
-- The comments of src/contracts/command.ts on render, notes and Terminal do not yet mention the cleaned answer or the separate streams: phase 07 edits that file.
+- In the runner, a document is the only write that depends on the isTerminal of an output; processIo still derives color and columns from it.
+- The faults of control-character-faults.test.ts and the ids each fails: raw characters in JSON fails json.control-characters; raw characters in text and a mark for each character fail text.control-characters, colours.per-stream and colours.foreign-value; the exact value for render fails output.strip.reduced and colours.foreign-value; a cleaned value for a verdict fails colours.foreign-value; a cursor movement from a render and stderr's colours from stdout fail colours.per-stream; a redirected document cleaned and a document left on a terminal fail document.control-characters.
+- Both in-memory Ios, the conformance one and the runner tests' one, decode a written file with a decoder that drops a leading byte order mark; a test of a file's exact bytes replaces writeFile.
 
 ## Deviations and their justifications
 
@@ -229,50 +210,39 @@ holds every runner to it.
 ## PHAX File Reconciliation
 
 ### Planned to create
-- [x] src/internal/runner/cleaned-answer.ts
-- [x] src/internal/runner/cleaned-answer.test.ts
-- [x] src/internal/runner/colours.test.ts
+- [x] src/internal/runner/document-control-characters.test.ts
 
 ### Planned to edit
-- [x] src/internal/control-characters.ts
-- [x] src/internal/control-characters.test.ts
 - [x] src/internal/runner/streams.ts
 - [x] src/internal/runner/run.ts
-- [x] src/internal/runner/json.ts
 - [x] src/internal/conformance/cases.ts
 - [x] src/internal/runner/control-character-faults.test.ts
-
-### Optional files touched
-- src/internal/runner/outcomes.test.ts
 
 **Summary:** No deviations from the planned file lists.
 
 ## Current phase
 
 {
-  "id": "phase-05",
+  "id": "phase-06",
   "model": "claude-sonnet-5-6",
   "effort": "medium",
-  "planMarkdownAnchor": "#phase-05-a-document-is-cleaned-on-a-terminal-only",
+  "planMarkdownAnchor": "#phase-06-a-crash-line-is-cleaned",
   "plannedFilesToCreate": [
-    "src/internal/runner/document-control-characters.test.ts"
+    "src/internal/runner/write-defect.ts",
+    "src/internal/runner/write-defect.test.ts"
   ],
   "plannedFilesToEdit": [
-    "src/internal/runner/streams.ts",
-    "src/internal/runner/run.ts",
-    "src/internal/conformance/cases.ts",
-    "src/internal/runner/control-character-faults.test.ts"
+    "src/commander.entry.ts",
+    "src/commander.entry.test.ts"
   ],
-  "optionalFilesToEdit": [
-    "src/internal/runner/faulty-runners.test.ts"
-  ],
+  "optionalFilesToEdit": [],
   "mode": "headless",
   "acceptance": null,
   "commit": {
-    "subject": "feat(runner): clean a document on a terminal, and only there",
-    "body": "A document written on a terminal has no control character, with or without\n--json. Redirected, piped or written with --out, it keeps its exact bytes,\na leading byte order mark included. The case document.control-characters\nholds every runner to it."
+    "subject": "feat(commander): writeDefect reports a crash without its control characters",
+    "body": "A program hands it the error that reached its main, and it writes the\ndefect line on stderr, cleaned as the runner cleans its own."
   },
-  "title": "A document is cleaned on a terminal only"
+  "title": "A crash line is cleaned"
 }
 
 ## Protected paths
