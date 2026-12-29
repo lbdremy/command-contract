@@ -1,0 +1,686 @@
+diff --git a/src/adapters/commander.ts b/src/adapters/commander.ts
+index 8ec4a94..2168572 100644
+--- a/src/adapters/commander.ts
++++ b/src/adapters/commander.ts
+@@ -129,9 +129,9 @@ function environmentBlock(variables: readonly VariableSpec[]): string {
+   return `\nEnvironment:\n${lines.join("\n")}`;
+ }
+ 
++/** What the adapter reads of the terminal: the width help is wrapped to. */
+ export interface TerminalSpec {
+   readonly columns: number;
+-  readonly color: boolean;
+ }
+ 
+ /** Commander's help or version, to write to `out`. */
+diff --git a/src/adapters/process-io.test.ts b/src/adapters/process-io.test.ts
+index cf86760..f236766 100644
+--- a/src/adapters/process-io.test.ts
++++ b/src/adapters/process-io.test.ts
+@@ -23,6 +23,7 @@ interface FakeOptions {
+   readonly argv?: readonly string[];
+   readonly env?: Record<string, string | undefined>;
+   readonly isTTY?: boolean;
++  readonly stderrIsTTY?: boolean;
+   readonly columns?: number;
+   readonly stdinIsTTY?: boolean;
+ }
+@@ -32,7 +33,7 @@ interface FakeProcess {
+   readonly argv: string[];
+   readonly env: Record<string, string | undefined>;
+   readonly stdout: { readonly isTTY: boolean; readonly columns: number | undefined };
+-  readonly stderr: object;
++  readonly stderr: { readonly isTTY: boolean };
+   readonly stdin: Readable;
+ }
+ 
+@@ -49,7 +50,10 @@ function fakeProcess(options: FakeOptions = {}) {
+     columns: options.columns,
+     write: vi.fn<(text: string) => boolean>(),
+   };
+-  const stderr = { write: vi.fn<(text: string) => boolean>() };
++  const stderr = {
++    isTTY: options.stderrIsTTY ?? false,
++    write: vi.fn<(text: string) => boolean>(),
++  };
+   const stdin = Object.assign(
+     Readable.from(
+       (function* () {
+@@ -98,33 +102,48 @@ describe("processIo", () => {
+     expect(fake.reads.count).toBe(1);
+   });
+ 
+-  test("writes out to stdout and err to stderr", async () => {
++  test("writes on the stream it was asked to write on", async () => {
+     const fake = fakeProcess();
+     const io = processIo(fake.process);
+-    await Effect.runPromise(io.out("a"));
+-    await Effect.runPromise(io.err("b"));
++    await Effect.runPromise(io.out.write("a"));
++    await Effect.runPromise(io.err.write("b"));
+     expect(fake.stdout.write).toHaveBeenCalledExactlyOnceWith("a");
+     expect(fake.stderr.write).toHaveBeenCalledExactlyOnceWith("b");
+   });
+ 
+-  test("reports 80 columns and no colour without a terminal", () => {
+-    const io = processIo(fakeProcess({ columns: 120 }).process);
+-    expect(io.terminal).toStrictEqual({ columns: 80, color: false });
++  test.each([
++    {
++      name: "stdout alone a terminal",
++      options: { isTTY: true },
++      out: { isTerminal: true, color: true },
++      err: { isTerminal: false, color: false },
++    },
++    {
++      name: "stderr alone a terminal",
++      options: { stderrIsTTY: true },
++      out: { isTerminal: false, color: false },
++      err: { isTerminal: true, color: true },
++    },
++    {
++      name: "both terminals with NO_COLOR empty",
++      options: { isTTY: true, stderrIsTTY: true, env: { NO_COLOR: "" } },
++      out: { isTerminal: true, color: false },
++      err: { isTerminal: true, color: false },
++    },
++  ])("says of each stream what it is: $name", ({ options, out, err }) => {
++    const io = processIo(fakeProcess(options).process);
++    expect(io.out).toMatchObject(out);
++    expect(io.err).toMatchObject(err);
+   });
+ 
+-  test("takes the width and the colour from a terminal", () => {
+-    const io = processIo(fakeProcess({ isTTY: true, columns: 120 }).process);
+-    expect(io.terminal).toStrictEqual({ columns: 120, color: true });
++  test("reads the columns of stdout, and 80 when it is not a terminal", () => {
++    expect(processIo(fakeProcess({ columns: 120 }).process).columns).toBe(80);
++    expect(processIo(fakeProcess({ stderrIsTTY: true, columns: 120 }).process).columns).toBe(80);
++    expect(processIo(fakeProcess({ isTTY: true, columns: 120 }).process).columns).toBe(120);
+   });
+ 
+   test("falls back to 80 columns on a terminal that reports no width", () => {
+-    const io = processIo(fakeProcess({ isTTY: true }).process);
+-    expect(io.terminal).toStrictEqual({ columns: 80, color: true });
+-  });
+-
+-  test("turns colour off when NO_COLOR is set", () => {
+-    const io = processIo(fakeProcess({ isTTY: true, env: { NO_COLOR: "" } }).process);
+-    expect(io.terminal.color).toBe(false);
++    expect(processIo(fakeProcess({ isTTY: true }).process).columns).toBe(80);
+   });
+ 
+   test("reports whether stdin is a terminal, and reads none to say so", () => {
+diff --git a/src/adapters/process-io.ts b/src/adapters/process-io.ts
+index 2e450c1..7f404b6 100644
+--- a/src/adapters/process-io.ts
++++ b/src/adapters/process-io.ts
+@@ -3,7 +3,7 @@
+ import { mkdir, readFile, writeFile } from "node:fs/promises";
+ import { dirname } from "node:path";
+ import { Effect } from "effect";
+-import type { Io } from "../contracts/command.ts";
++import type { Io, Output } from "../contracts/command.ts";
+ 
+ /** What the runner reads of a process: Node's `process` is one. Typed by what is read, so that a
+  *  dependent needs no Node types, and a test hands any object of this shape. */
+@@ -12,12 +12,12 @@ export interface HostProcess {
+   readonly argv: readonly string[];
+   readonly env: Readonly<Record<string, string | undefined>>;
+   readonly stdin: AsyncIterable<string | Uint8Array> & { readonly isTTY?: boolean };
+-  readonly stdout: Output & { readonly columns?: number };
+-  readonly stderr: Output;
++  readonly stdout: HostStream & { readonly columns?: number };
++  readonly stderr: HostStream;
+ }
+ 
+-/** A stream the runner writes to. */
+-interface Output {
++/** A stream of a process the runner writes to. */
++interface HostStream {
+   readonly isTTY?: boolean;
+   write(text: string): unknown;
+ }
+@@ -41,10 +41,24 @@ const why = (error: unknown): string => {
+ /** Whether a stream is a terminal: Node sets `isTTY` only on one, whatever its type says. */
+ const isTerminal = (stream: { readonly isTTY?: boolean }): boolean => stream.isTTY === true;
+ 
++/** A stream of the process as an `Io`'s output. What it is is read of that stream alone: it takes
++ *  colours when it is a terminal while NO_COLOR is unset, and an empty NO_COLOR counts as set. */
++function output(stream: HostStream, noColor: string | undefined): Output {
++  const terminal = isTerminal(stream);
++  return {
++    write: (text) =>
++      Effect.sync(() => {
++        stream.write(text);
++      }),
++    isTerminal: terminal,
++    color: terminal && noColor === undefined,
++  };
++}
++
+ /** The process as the runner reads it: the arguments after the script, stdin read once when a
+- *  command declares it, the environment, the terminal, stdout and stderr, and the files. */
++ *  command declares it, the environment, the width of stdout's terminal, stdout and stderr, and
++ *  the files. */
+ export function processIo(process: HostProcess): Io {
+-  const isTty = isTerminal(process.stdout);
+   const columns = process.stdout.columns;
+   // Read once, on the first evaluation of `stdin`; every evaluation answers the same text.
+   let stdin: Promise<string> | undefined;
+@@ -66,17 +80,8 @@ export function processIo(process: HostProcess): Io {
+         catch: why,
+       }),
+     env: process.env,
+-    terminal: {
+-      columns: isTty && typeof columns === "number" ? columns : 80,
+-      color: isTty && process.env["NO_COLOR"] === undefined,
+-    },
+-    out: (text) =>
+-      Effect.sync(() => {
+-        process.stdout.write(text);
+-      }),
+-    err: (text) =>
+-      Effect.sync(() => {
+-        process.stderr.write(text);
+-      }),
++    columns: isTerminal(process.stdout) && typeof columns === "number" ? columns : 80,
++    out: output(process.stdout, process.env["NO_COLOR"]),
++    err: output(process.stderr, process.env["NO_COLOR"]),
+   };
+ }
+diff --git a/src/contracts/command.ts b/src/contracts/command.ts
+index 5a96cc4..d82d1b3 100644
+--- a/src/contracts/command.ts
++++ b/src/contracts/command.ts
+@@ -532,12 +532,21 @@ export interface Program<R, P = any> {
+   readonly envFree?: readonly (readonly string[])[];
+ }
+ 
+-/** The process, as data: what the edge hands a runner, so that a runner is proved without one. */
+ /** A declared error's text form: its sentence, written on stderr, or, for a command that had
+  *  reached some text, the lines a person read on stdout before the command failed, joined by
+  *  newlines and written there with one more, then its sentence on stderr. */
+ export type ErrorText = string | { readonly out: string; readonly err: string };
+ 
++/** One stream the runner writes on, with what is known of it. */
++export interface Output {
++  readonly write: (text: string) => Effect.Effect<void>;
++  /** The stream is a terminal. */
++  readonly isTerminal: boolean;
++  /** The stream takes colours: it is a terminal while NO_COLOR is unset. */
++  readonly color: boolean;
++}
++
++/** The process, as data: what the edge hands a runner, so that a runner is proved without one. */
+ export interface Io {
+   /** The arguments after the executable and the script. */
+   readonly argv: readonly string[];
+@@ -550,9 +559,12 @@ export interface Io {
+   /** Writes a file, or says why it could not. */
+   readonly writeFile: (path: string, bytes: Uint8Array) => Effect.Effect<void, string>;
+   readonly env: Readonly<Record<string, string | undefined>>;
+-  readonly terminal: Terminal;
+-  readonly out: (text: string) => Effect.Effect<void>;
+-  readonly err: (text: string) => Effect.Effect<void>;
++  /** The width, in columns, that help and renders are written for. */
++  readonly columns: number;
++  /** The standard output. */
++  readonly out: Output;
++  /** The standard error. */
++  readonly err: Output;
+ }
+ 
+ /** What a runner library offers: a program run against the process, to its exit code. The
+diff --git a/src/index.test.ts b/src/index.test.ts
+index e23e152..dad24a8 100644
+--- a/src/index.test.ts
++++ b/src/index.test.ts
+@@ -78,6 +78,7 @@ const gainTypes = [
+   "ErrorText",
+   "GuardedCall",
+   "GuardRefusal",
++  "Output",
+   "PreflightCall",
+   "ProgramUsage",
+   "RunContext",
+diff --git a/src/index.ts b/src/index.ts
+index 1335865..54a9d95 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -14,6 +14,7 @@ export type {
+   GuardRefusal,
+   Inputs,
+   Io,
++  Output,
+   Parsed,
+   PreflightCall,
+   Program,
+diff --git a/src/internal/conformance/memory-io.ts b/src/internal/conformance/memory-io.ts
+index 0288cf3..3b95b14 100644
+--- a/src/internal/conformance/memory-io.ts
++++ b/src/internal/conformance/memory-io.ts
+@@ -1,5 +1,5 @@
+ import { Effect } from "effect";
+-import type { Io, Terminal } from "../../contracts/command.ts";
++import type { Io, Output, Terminal } from "../../contracts/command.ts";
+ import { utf8Bytes, utf8Text } from "./utf8.ts";
+ 
+ export interface MemoryIoOptions {
+@@ -12,9 +12,17 @@ export interface MemoryIoOptions {
+   readonly stdinIsTerminal?: boolean;
+   /** The files that exist, by path, as text. */
+   readonly files?: Readonly<Record<string, string>>;
++  /** The width, and whether both streams take colours: each is then a terminal too. */
+   readonly terminal?: Terminal;
++  /** What is known of stdout, instead of what `terminal` says of both streams. */
++  readonly out?: StreamFacts;
++  /** What is known of stderr, instead of what `terminal` says of both streams. */
++  readonly err?: StreamFacts;
+ }
+ 
++/** What an `Io` says of one of its streams, beside how to write on it. */
++type StreamFacts = Pick<Output, "isTerminal" | "color">;
++
+ /** One write to `out` or `err`, as the runner made it. */
+ interface StreamWrite {
+   readonly stream: "out" | "err";
+@@ -50,6 +58,15 @@ export function memoryIo(options: MemoryIoOptions): MemoryIo {
+       .filter((each) => each.stream === stream)
+       .map((each) => each.text)
+       .join("");
++  const color = options.terminal?.color ?? false;
++  const output = (stream: StreamWrite["stream"], facts: StreamFacts | undefined): Output => ({
++    write: (text) =>
++      Effect.sync(() => {
++        streams.push({ stream, text });
++      }),
++    isTerminal: facts?.isTerminal ?? color,
++    color: facts?.color ?? color,
++  });
+   const io: Io = {
+     argv: options.argv,
+     stdin: Effect.suspend(() => {
+@@ -74,15 +91,9 @@ export function memoryIo(options: MemoryIoOptions): MemoryIo {
+         writes[path] = text;
+       }),
+     env: options.env ?? {},
+-    terminal: options.terminal ?? { columns: 80, color: false },
+-    out: (text) =>
+-      Effect.sync(() => {
+-        streams.push({ stream: "out", text });
+-      }),
+-    err: (text) =>
+-      Effect.sync(() => {
+-        streams.push({ stream: "err", text });
+-      }),
++    columns: options.terminal?.columns ?? 80,
++    out: output("out", options.out),
++    err: output("err", options.err),
+   };
+   return {
+     io,
+diff --git a/src/internal/conformance/text-mode.test.ts b/src/internal/conformance/text-mode.test.ts
+index 43ab002..8fb1700 100644
+--- a/src/internal/conformance/text-mode.test.ts
++++ b/src/internal/conformance/text-mode.test.ts
+@@ -56,12 +56,18 @@ function recordingRunner(text: boolean, calls: Call[]): Runner {
+       const outWritten = (each: string) =>
+         Effect.sync(() => {
+           out += each;
+-        }).pipe(Effect.andThen(io.out(each)));
++        }).pipe(Effect.andThen(io.out.write(each)));
+       const errWritten = (each: string) =>
+         Effect.sync(() => {
+           err += each;
+-        }).pipe(Effect.andThen(io.err(each)));
+-      return runner.run(program, { ...io, argv, out: outWritten, err: errWritten }).pipe(
++        }).pipe(Effect.andThen(io.err.write(each)));
++      const recorded = {
++        ...io,
++        argv,
++        out: { ...io.out, write: outWritten },
++        err: { ...io.err, write: errWritten },
++      };
++      return runner.run(program, recorded).pipe(
+         Effect.tap((code) =>
+           Effect.sync(() => {
+             calls.push({ json, code, out, err, rendersText: renders });
+diff --git a/src/internal/runner/outcomes.test.ts b/src/internal/runner/outcomes.test.ts
+index edf439f..758029e 100644
+--- a/src/internal/runner/outcomes.test.ts
++++ b/src/internal/runner/outcomes.test.ts
+@@ -2,6 +2,7 @@ import { Data, Effect } from "effect";
+ import * as Schema from "effect/Schema";
+ import { describe, expect, test, vi } from "vitest";
+ import { defineCommand, defineProgram, reject, strip } from "../../index.ts";
++import type { Terminal } from "../../index.ts";
+ import { TodoArchived, TodoNotFound, TodoView } from "../testing/rename-todo.ts";
+ import { call } from "./testing/memory-io.ts";
+ import { makeTodos, programOf } from "./testing/todos.ts";
+@@ -24,6 +25,37 @@ function failingPastTypes(error: unknown): unknown {
+   return () => Effect.fail(error);
+ }
+ 
++describe("the terminal each hook is told of", () => {
++  test.each([
++    { stdout: true, stderr: false },
++    { stdout: false, stderr: true },
++  ])(
++    "render is told of stdout and notes of stderr: stdout $stdout, stderr $stderr",
++    async ({ stdout, stderr }) => {
++      const render = vi.fn<(value: string, told: Terminal) => string>((value) => value);
++      const notes = vi.fn<(value: string, told: Terminal) => string>(() => "noted");
++      const command = defineCommand({
++        name: "show",
++        summary: "show one",
++        input: {},
++        exits: {},
++        output: reject(Schema.String),
++        run: () => Effect.succeed("one"),
++        render,
++        notes,
++      });
++      await call(programOf([command]), {
++        argv: ["show"],
++        columns: 40,
++        outStream: { isTerminal: stdout, color: stdout },
++        errStream: { isTerminal: stderr, color: stderr },
++      });
++      expect(render.mock.calls[0]?.[1]).toStrictEqual({ columns: 40, color: stdout });
++      expect(notes.mock.calls[0]?.[1]).toStrictEqual({ columns: 40, color: stderr });
++    },
++  );
++});
++
+ describe("the output, reduced before render", () => {
+   test("strip drops the excess and render receives the terminal", async () => {
+     const render = vi.fn<(todo: RenameValue) => string>((todo) => `${todo.id} ${todo.name}`);
+diff --git a/src/internal/runner/run.ts b/src/internal/runner/run.ts
+index 69a02b9..693001b 100644
+--- a/src/internal/runner/run.ts
++++ b/src/internal/runner/run.ts
+@@ -25,6 +25,7 @@ import type {
+   Runner,
+   Source,
+   StdinDocument,
++  Terminal,
+ } from "../../contracts/command.ts";
+ import type { FlagShape } from "../shapes.ts";
+ import { parseCall } from "../../adapters/commander.ts";
+@@ -705,7 +706,7 @@ function prepare<R>(
+         expected: "a path, or - for the standard output",
+       });
+     }
+-    const parsed = parseCall(programSpecOf(program), checked.words, io.terminal);
++    const parsed = parseCall(programSpecOf(program), checked.words, { columns: io.columns });
+     if (parsed.tag === "Shown") {
+       return { tag: "Displayed", text: parsed.text } as const;
+     }
+@@ -874,9 +875,8 @@ function compose<R>(
+ ): Effect.Effect<Presented, Defect | Refusal> {
+   return Effect.gen(function* () {
+     const output: Source<Schema.Top> | undefined = command.output;
+-    const render: ((value: unknown, terminal: Io["terminal"]) => string) | undefined =
+-      command.render;
+-    const notes: ((value: unknown, terminal: Io["terminal"]) => string) | undefined = command.notes;
++    const render: ((value: unknown, terminal: Terminal) => string) | undefined = command.render;
++    const notes: ((value: unknown, terminal: Terminal) => string) | undefined = command.notes;
+     const verdicts: Readonly<Record<number, (value: unknown) => boolean>> | undefined =
+       command.verdicts;
+     const documentOf = command.document;
+@@ -927,12 +927,17 @@ function compose<R>(
+       });
+     } else if (!json && render !== undefined) {
+       // Gain (an empty render): the empty text writes nothing, not even a newline.
+-      const rendered = yield* Effect.sync(() => render(view, io.terminal));
++      const rendered = yield* Effect.sync(() =>
++        render(view, { columns: io.columns, color: io.out.color }),
++      );
+       stdout = rendered === "" ? "" : `${rendered}\n`;
+     } else if (output !== undefined) {
+       stdout = encodedText(encoded);
+     }
+-    const said = notes === undefined ? "" : yield* Effect.sync(() => notes(view, io.terminal));
++    const said =
++      notes === undefined
++        ? ""
++        : yield* Effect.sync(() => notes(view, { columns: io.columns, color: io.err.color }));
+     const err = json
+       ? (document?.written ?? []).map(messages.written).join("") + noteLines(said)
+       : said === ""
+@@ -957,8 +962,8 @@ const defectOut = (
+   json: boolean,
+   text: string,
+ ): Effect.Effect<ExitCode> =>
+-  io
+-    .err(json ? defectLine(text, program.exits.defect) : text)
++  io.err
++    .write(json ? defectLine(text, program.exits.defect) : text)
+     .pipe(Effect.as(program.exits.defect));
+ 
+ const refusedOut = (
+@@ -967,8 +972,8 @@ const refusedOut = (
+   json: boolean,
+   refused: Refusal,
+ ): Effect.Effect<ExitCode> =>
+-  io
+-    .err(
++  io.err
++    .write(
+       json
+         ? refusedLine(
+             {
+@@ -998,10 +1003,10 @@ function present<R>(
+     Effect.flatMap((presented) =>
+       Effect.gen(function* () {
+         if (presented.out !== "") {
+-          yield* io.out(presented.out);
++          yield* io.out.write(presented.out);
+         }
+         if (presented.err !== "") {
+-          yield* io.err(presented.err);
++          yield* io.err.write(presented.err);
+         }
+         return presented.code;
+       }),
+@@ -1056,13 +1061,13 @@ function execute<R>(
+     input: ready.input,
+     progress: (text) => {
+       const note = json ? noteLines(text) : text === "" ? "" : line(text);
+-      return note === "" ? Effect.void : io.err(note);
++      return note === "" ? Effect.void : io.err.write(note);
+     },
+     say: (text) => {
+       if (text === "") {
+         return Effect.void;
+       }
+-      return json ? io.err(noteLines(text)) : io.out(line(text));
++      return json ? io.err.write(noteLines(text)) : io.out.write(line(text));
+     },
+     document: ready.document,
+     program: ready.program,
+@@ -1078,22 +1083,22 @@ function execute<R>(
+         if (!json) {
+           const sentence = sentenceOf(ready.command, cause);
+           if (sentence === undefined) {
+-            return io.err(outcome.text).pipe(Effect.as(outcome.code));
++            return io.err.write(outcome.text).pipe(Effect.as(outcome.code));
+           }
+           return Effect.sync(sentence).pipe(
+             Effect.flatMap((text) =>
+               typeof text === "string"
+-                ? io.err(line(text))
++                ? io.err.write(line(text))
+                 : Effect.andThen(
+-                    text.out === "" ? Effect.void : io.out(`${text.out}\n`),
+-                    io.err(line(text.err)),
++                    text.out === "" ? Effect.void : io.out.write(`${text.out}\n`),
++                    io.err.write(line(text.err)),
+                   ),
+             ),
+             Effect.as(outcome.code),
+           );
+         }
+         const answer = outcomeLine(outcome, program.exits.defect);
+-        return io.err(answer.line).pipe(Effect.as(answer.code));
++        return io.err.write(answer.line).pipe(Effect.as(answer.code));
+       },
+       onSuccess: (value: unknown) => present(program, io, ready, value, json),
+     }),
+@@ -1412,7 +1417,7 @@ function printContracts<R>(
+   return Effect.try(() =>
+     encodedText(name === undefined ? catalogue(program) : commandContract(program, name)),
+   ).pipe(
+-    Effect.flatMap((text) => io.out(text)),
++    Effect.flatMap((text) => io.out.write(text)),
+     Effect.as(0),
+     Effect.catchCause((cause) => defectOut(io, program, json, describe(cause))),
+   );
+@@ -1596,8 +1601,8 @@ function envRefusedOut<R>(
+       onSuccess: (mapped) =>
+         mapped === undefined
+           ? refusedOut(io, program, json, refused)
+-          : io
+-              .err(
++          : io.err
++              .write(
+                 json
+                   ? refusedLine(
+                       { source: "env", path: [variable], expected: mapped.expected },
+@@ -1693,7 +1698,7 @@ function guardThen<R>(
+               refused.exit,
+             )
+           : line(refused.text);
+-        return io.err(text).pipe(Effect.as(refused.exit));
++        return io.err.write(text).pipe(Effect.as(refused.exit));
+       },
+     }),
+   );
+@@ -1799,7 +1804,7 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
+   }
+   if (program.usage === undefined) {
+     if (called === USAGE_SPEC_OPTION && after.length === 0) {
+-      return io.out(usageSpec(program)).pipe(Effect.as(0));
++      return io.out.write(usageSpec(program)).pipe(Effect.as(0));
+     }
+   } else {
+     const usage = usageCall(program.usage, argv);
+@@ -1807,7 +1812,7 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
+       return refusedOut(io, program, json, usage);
+     }
+     if (usage === true) {
+-      return io.out(usageSpec(program)).pipe(Effect.as(0));
++      return io.out.write(usageSpec(program)).pipe(Effect.as(0));
+     }
+   }
+   const located = locate(program, called === undefined ? [] : [called, ...taken.kept]);
+@@ -1820,7 +1825,7 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
+     return refusedOut(io, program, json, topic);
+   }
+   if (topic !== undefined) {
+-    return io.out(topic).pipe(Effect.as(0));
++    return io.out.write(topic).pipe(Effect.as(0));
+   }
+   // Gain (the program's variables and guard): on the located command, the program's variables
+   // decoded, then the guard asked, before any of the command's sources is decoded.
+@@ -1845,7 +1850,7 @@ function prepareThenRun<R>(
+       onFailure: (refused) => refusedOut(io, program, json, refused),
+       onSuccess: (ready) => {
+         if (ready.tag === "Displayed") {
+-          return io.out(ready.text).pipe(Effect.as(0));
++          return io.out.write(ready.text).pipe(Effect.as(0));
+         }
+         if (hooked === undefined) {
+           return promptThenCheck(program, io, ready, json);
+@@ -1923,7 +1928,7 @@ function preflightThen<R>(
+               failure.exit,
+             )
+           : line(failure.text);
+-        return io.err(text).pipe(Effect.as(failure.exit));
++        return io.err.write(text).pipe(Effect.as(failure.exit));
+       },
+     }),
+   );
+@@ -1949,7 +1954,7 @@ function noticeThen<R>(
+       onSuccess: (text) =>
+         text === undefined || text === ""
+           ? next()
+-          : io.err(json ? noteLines(text) : line(text)).pipe(Effect.flatMap(next)),
++          : io.err.write(json ? noteLines(text) : line(text)).pipe(Effect.flatMap(next)),
+     }),
+   );
+ }
+diff --git a/src/internal/runner/testing/memory-io.ts b/src/internal/runner/testing/memory-io.ts
+index 5c68e64..e42a479 100644
+--- a/src/internal/runner/testing/memory-io.ts
++++ b/src/internal/runner/testing/memory-io.ts
+@@ -2,7 +2,7 @@
+ // each write to `out` and `err` kept apart, in order, and the reads of stdin and of files counted.
+ import { Effect } from "effect";
+ import { runner } from "../../../commander.entry.ts";
+-import type { ExitCode, Io, Program } from "../../../index.ts";
++import type { ExitCode, Io, Output, Program } from "../../../index.ts";
+ 
+ export interface MemoryIoOptions {
+   readonly argv: readonly string[];
+@@ -13,9 +13,17 @@ export interface MemoryIoOptions {
+   /** The files that exist, by path, as text. */
+   readonly files?: Readonly<Record<string, string>>;
+   readonly columns?: number;
++  /** Both streams take colours, and each is then a terminal too. */
+   readonly color?: boolean;
++  /** What is known of stdout, instead of what `color` says of both streams. */
++  readonly outStream?: StreamFacts;
++  /** What is known of stderr, instead of what `color` says of both streams. */
++  readonly errStream?: StreamFacts;
+ }
+ 
++/** What an `Io` says of one of its streams, beside how to write on it. */
++type StreamFacts = Pick<Output, "isTerminal" | "color">;
++
+ export interface MemoryIo {
+   readonly io: Io;
+   /** Each text written to `out`, in order. */
+@@ -38,6 +46,15 @@ export function memoryIo(options: MemoryIoOptions): MemoryIo {
+   const files: Record<string, string> = { ...options.files };
+   const writes: Record<string, string> = {};
+   let reads = 0;
++  const color = options.color ?? false;
++  const output = (record: (text: string) => void, facts: StreamFacts | undefined): Output => ({
++    write: (text) =>
++      Effect.sync(() => {
++        record(text);
++      }),
++    isTerminal: facts?.isTerminal ?? color,
++    color: facts?.color ?? color,
++  });
+   const io: Io = {
+     argv: options.argv,
+     stdin: Effect.suspend(() => {
+@@ -62,18 +79,13 @@ export function memoryIo(options: MemoryIoOptions): MemoryIo {
+         writes[path] = text;
+       }),
+     env: options.env ?? {},
+-    terminal: {
+-      columns: options.columns ?? 80,
+-      color: options.color ?? false,
+-    },
+-    out: (text) =>
+-      Effect.sync(() => {
+-        out.push(text);
+-      }),
+-    err: (text) =>
+-      Effect.sync(() => {
+-        err.push(text);
+-      }),
++    columns: options.columns ?? 80,
++    out: output((text) => {
++      out.push(text);
++    }, options.outStream),
++    err: output((text) => {
++      err.push(text);
++    }, options.errStream),
+   };
+   return {
+     io,
