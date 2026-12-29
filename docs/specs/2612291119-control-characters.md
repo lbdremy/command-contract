@@ -413,7 +413,7 @@ Given a command whose output is `{ text }` with `a\u001b[2Kb\u009bc\u202ed\u007f
 
 ### The record and the contracts escape and keep the value
 
-Given a command that writes a document, whose summary holds U+009B and U+007F, when it is called with `--out` and a path that holds U+009B, then `<program> --json-schema` and `<program> <command> --json-schema` are called, all without `--json`, then no stdout holds a raw control character, the record parses to the path as given, and the contracts parse to the summary as declared. (refs §5.13)
+Given a command that writes a document, whose summary and one of whose schemas' `description` hold U+009B and U+007F, when it is called with `--out` and a path that holds U+009B, then `<program> --json-schema` and `<program> <command> --json-schema` are called, all without `--json`, then no stdout holds a raw control character, the record parses to the path as given, and the contracts parse to the description as declared. (refs §5.13)
 
 ### JSON message lines escape and keep the value
 

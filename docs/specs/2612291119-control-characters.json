@@ -498,9 +498,9 @@
     {
       "id": "ac-json-others",
       "name": "The record and the contracts escape and keep the value",
-      "given": "a command that writes a document, whose summary holds U+009B and U+007F",
+      "given": "a command that writes a document, whose summary and one of whose schemas' `description` hold U+009B and U+007F",
       "when": "it is called with `--out` and a path that holds U+009B, then `<program> --json-schema` and `<program> <command> --json-schema` are called, all without `--json`",
-      "then": "no stdout holds a raw control character, the record parses to the path as given, and the contracts parse to the summary as declared",
+      "then": "no stdout holds a raw control character, the record parses to the path as given, and the contracts parse to the description as declared",
       "refs": [
         "json-escaped"
       ]
