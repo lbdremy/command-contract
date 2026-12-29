@@ -1,0 +1,601 @@
+diff --git a/docs/specs/2612291119-control-characters.md b/docs/specs/2612291119-control-characters.md
+index 10cb44a..116d21e 100644
+--- a/docs/specs/2612291119-control-characters.md
++++ b/docs/specs/2612291119-control-characters.md
+@@ -14,7 +14,7 @@ On 0.1.0, a command that answers the text `a\u001b[2Kb\u009bc\u202ed\u007fe`, or
+ 
+ A command can also answer a document. Its bytes go to stdout as they are, with or without `--json`, or to a file with `--out <path>`.
+ 
+-A renderer is handed the terminal's width and a `color` field, and writes its own escape sequences if it wants colours. The field is read from stdout alone, so `tool 2> log` run in a terminal says that colours are fine for the log too. The package itself writes no colour. Checked on 2026-12-29, neither holdline nor phax reads the field in a command or writes a colour.
++`render` and `notes` turn the answer into text. They are handed the terminal's width and a `color` field, and write their own escape sequences if they want colours. The field is read from stdout alone, although notes go to stderr, so `tool 2> log` run in a terminal says that colours are fine for the log too. The package itself writes no colour. Checked on 2026-12-29, neither holdline nor phax reads the field in a command or writes a colour.
+ 
+ A program hands the runner an `Io`, usually from `processIo`. holdline hands one whose `out` is its `err`, to write its help on stderr.
+ 
+@@ -23,14 +23,14 @@ phax, where this library comes from, fixed this in its own copy on 2026-12-24. T
+ Ground read:
+ 
+ - `docs/briefs/control-characters.md` — The brief: what 0.1.0 writes (checked 2026-12-28 on the npm version), phax's fix of 2026-12-24, the four settled points and the four open questions.
+-- `src/internal/runner/run.ts` — Every write goes through `out` and `err` of the Io: help, version, topics, contracts, usage spec, answers, notes, progress, say, refusals, error sentences, defects. Help is written as text even when the call has --json. A document is written on stdout as the command gave it, with or without --json, after its bytes are decoded as UTF-8.
++- `src/internal/runner/run.ts` — Every write goes through `out` and `err` of the Io: help, version, topics, contracts, usage spec, answers, notes, progress, say, refusals, error sentences, defects. Help is written as text even when the call has --json. The answer is encoded with the output contract, then decoded back for `render`, `notes`, `verdicts` and `handsOver`. A document is never encoded, so `notes` beside one receives the value as it is, and its bytes go to stdout as the command gave them, after they are decoded as UTF-8.
+ - `src/internal/messages.ts` — The JSON the runner encodes, the answer and the five message lines, is JSON.stringify's: it escapes the C0 controls only.
+-- `src/index.ts` — The contract's entry exports `encodedText` and `messages`, the functions that write that JSON, and the types `Io`, `Terminal` and `ErrorText`.
++- `src/index.ts` — The contract's entry exports `encodedText` and `messages`, the functions that write that JSON, and the types `Io` and `Terminal`.
+ - `src/internal/usage.ts` — The usage spec escapes the C0 controls and DEL in its strings, and writes the C1 and bidirectional controls raw.
+-- `src/contracts/command.ts` — Terminal has `columns` and `color`, handed to `render` and `notes`. `render`, `notes`, `progress`, `say` and error sentences are strings. Document says its bytes go to stdout as they are, in both modes.
++- `src/contracts/command.ts` — Terminal has `columns` and `color`, and `render` and `notes` are handed the same one. Document says its bytes go to stdout as they are, in both modes.
+ - `src/adapters/process-io.ts` — `color` is true when stdout is a terminal and NO_COLOR is unset (an empty NO_COLOR counts as set). Nothing is read of stderr. Nothing in the package reads `color`.
+ - `src/commander.entry.ts` — The runner's entry exports `runner`, `processIo` and `HostProcess`, and nothing for an error that reaches a program's main.
+-- `src/internal/conformance/cases.ts` — Two released cases hold a literal with `color: false`. `program.root-help` (line 3114) types it as `Terminal` and compares the root help. `output.strip.reduced` (line 4779) compares it with what `render` received. `document.unwrapped`, `out.path` and `out.dash` hold documents without control characters.
++- `src/internal/conformance/cases.ts` — The released cases. They hand the suite's in-memory Io a `Terminal`, never an `Io` of their own, and none holds a control character in a text, an answer or a document.
+ - `README.md` — The page a program author reads. It says nothing of control characters or colours.
+ - `docs/briefs/adopt-in-phax.md` — phax takes the package byte for byte, and lists any difference in its release notes.
+ 
+@@ -40,31 +40,32 @@ A command often shows text its author did not write, such as a commit message, a
+ 
+ A program on 0.1.0 has no protection, and its author has no sign that it is missing. phax would lose its own protection by moving to the package.
+ 
+-Removing every sequence also removes the colours that `terminal.color` invites a program to write. In a string, the runner cannot tell the author's colour from one that a value brought with it.
++Removing every sequence from what `render` returns would also remove the colours that `terminal.color` invites a program to write. In a finished string, the runner cannot tell the author's colour from one that a value brought with it. It can only clean the value before the author's code receives it.
+ 
+ ## 3. Product goal
+ 
+-A person can read what any program built on the package shows, and nothing in it acts on their terminal. The runner sanitizes completely by default, and the program's author does nothing to get this. Anything more is an explicit exception that the author writes, and it never applies to text that came from elsewhere: a foreign value is cleaned even inside a piece the author styled. Colours are the first and only exception. Every runner that passes the conformance suite gives the same output.
++A person can read what any program built on the package shows, and nothing in it drives their terminal. The runner sanitizes completely by default, and the program's author does nothing to get this. The one exception is colours in `render` and `notes`, written with any library the author likes, and it does not extend to the values these two receive, which are cleaned first. Every runner that passes the conformance suite gives the same output.
+ 
+-> The runner sanitizes everything by default, and only the program's own author can add to that, never a value the program shows.
++> The runner sanitizes everything by default, and a colour on the screen comes from the program's own code, never from a value it shows.
+ 
+ ## 4. Terminology
+ 
+ - **control character** — A character of the set phax removes at commit 6f20509, by code unit: U+0000 to U+001F except U+0009 (tab) and U+000A (newline); U+007F to U+009F; U+061C, U+200E and U+200F; U+202A to U+202E; U+2066 to U+2069. Carriage return is one of them.
+-- **cleaned** — Written with its control characters removed and nothing in their place.
++- **cleaned** — With its control characters removed and nothing in their place. The rest of a sequence stays: `\u001b[31m` leaves `[31m`.
++- **style sequence** — U+001B, `[`, any number of digits, semicolons and colons, then `m` (SGR), read in the text as the hook returned it. It sets colours and styles, and nothing else.
++- **rendered text** — What `render` or `notes` returns.
++- **text** — Everything the runner writes on stdout or stderr that is neither its JSON nor a document: help, version, topics, the usage spec, rendered text, progress, refusals, error sentences and defects.
+ - **the runner's JSON** — What the runner itself writes as JSON, with or without `--json`: a command's answer in its encoded form, the record of `--out`, the contracts of `--json-schema`, and the message lines of stderr.
+-- **document** — The bytes a command answers through its `document` hook, written on stdout (`--out -` is stdout), or in a file with `--out <path>`.
+-- **text** — Everything the runner writes on stdout or stderr that is neither its JSON nor a document: help, version, topics, the usage spec, rendered answers, notes, refusals, error sentences and defects.
+ - **escaped form** — A control character written inside a JSON string so that a parser reads the original: the C0 controls as today, any other as `\u` and four lower-case hexadecimal digits, `\u009b` for U+009B.
+-- **style** — One of a closed list: `red`, `green`, `yellow`, `blue`, `cyan`, `bold`, `dim`. The runner starts them with `\u001b[31m`, `32m`, `33m`, `34m`, `36m`, `1m` and `2m`, and ends a colour with `\u001b[39m`, bold and dim with `\u001b[22m`.
+-- **styled text** — A text made with the package's own functions, which holds pieces and the style of each. It is a different kind of value from a string.
++- **document** — The bytes a command answers through its `document` hook, written on stdout (`--out -` is stdout), or in a file with `--out <path>`.
++- **uncleanable answer** — An answer the runner cannot be sure to have cleaned: a value beside a document or without an output contract, neither of which is encoded (an answer of nothing is not one, since it holds no text); an encoded form with anything else in it than strings, numbers, booleans, null, undefined, arrays and plain objects; or a cleaned form in which two keys collide or which the output contract does not decode.
+ - **takes colours** — Said of a stream that is a terminal while NO_COLOR is unset. An empty NO_COLOR counts as set, as today.
+ 
+ ## 5. Functional requirements
+ 
+-### 5.1 Text holds no control character
++### 5.1 Text is cleaned whole
+ 
+-The runner SHALL remove every control character from the text it is given before it writes it, whatever the call's options and wherever the stream leads.
++The runner SHALL remove every control character from every text but a rendered text, whatever the call's options and wherever the stream leads.
+ 
+ ### 5.2 Every other character is kept
+ 
+@@ -74,73 +75,69 @@ The runner SHALL write every other character of a text, newline and tab included
+ 
+ The runner SHALL apply the removal to every program, with no declaration, call or option that turns it on or off.
+ 
+-### 5.4 A command reads its values whole
+-
+-The runner SHALL hand a command's hooks their values with any control character still in them.
+-
+-### 5.5 JSON escapes the characters
++### 5.4 render and notes receive a cleaned answer
+ 
+-The runner SHALL write every control character of its JSON in its escaped form, with or without `--json`.
++The runner SHALL hand `render` and `notes` the answer decoded from its encoded form with the control characters removed from every string and every object key in it, at any depth.
+ 
+-### 5.6 The exported JSON functions escape too
++### 5.5 Everything else receives the exact value
+ 
+-WHEN a program calls `encodedText` or a function of `messages`, THE package SHALL return the JSON with every control character in its escaped form.
++The runner SHALL hand every hook other than `render` and `notes`, `run`, `verdicts`, `handsOver` and `texts` among them, its value with any control character still in it.
+ 
+-### 5.7 A document on a terminal is cleaned
++### 5.6 An uncleanable answer has no colours
+ 
+-WHILE stdout is a terminal, THE runner SHALL remove the control characters of a document it writes there, with or without `--json`.
++IF an answer is uncleanable THEN the runner SHALL hand `render` and `notes` its exact value and write what they return as it does on a stream that does not take colours.
+ 
+-### 5.8 A redirected or piped document is exact
++### 5.7 The program's colours reach the terminal
+ 
+-WHILE stdout is not a terminal, THE runner SHALL write a document there with the bytes the command gave, with or without `--json`.
++WHILE a stream takes colours, THE runner SHALL keep the style sequences of a rendered text it writes there and remove every other control character, a U+001B that starts no style sequence included.
+ 
+-### 5.9 A document in a file is exact
++### 5.8 Elsewhere the same text is plain
+ 
+-WHEN a command's document is written with `--out <path>`, THE runner SHALL write the document's bytes to the file as the command gave them.
++WHILE a stream does not take colours, THE runner SHALL remove from a rendered text it writes there each style sequence whole and every other control character.
+ 
+-### 5.10 A command may style its text
++### 5.9 A note line holds no colour
+ 
+-The contract SHALL accept either a plain string or a styled text from `render` and `notes`, in `progress` and `say`, and as the sentence of a declared error, its `out` and `err` form included.
++WHEN the runner writes a `note` line, THE runner SHALL leave out of its text each style sequence whole.
+ 
+-### 5.11 Styles reach a terminal that takes colours
++### 5.10 Each hook is told of its own stream
+ 
+-WHILE a stream takes colours and the call has no `--json`, THE runner SHALL write each styled piece on that stream between the sequences that start and end its style.
++The runner SHALL say in `terminal.color` whether stdout takes colours when it calls `render`, and whether stderr does when it calls `notes`.
+ 
+-### 5.12 Elsewhere the same text is plain
++### 5.11 Each stream decides for itself
+ 
+-IF a stream does not take colours or the call has `--json` THEN the runner SHALL write a styled text as the same text with no style sequence.
++The runner SHALL decide on colours, and on cleaning a document, from what the `Io` says of the very stream it writes to.
+ 
+-### 5.13 Each stream decides for itself
++### 5.12 processIo reads each stream
+ 
+-The runner SHALL decide on styles, and on cleaning a document, from what the `Io` says of the very stream it writes to.
++`processIo` SHALL say of stdout and of stderr, each read on its own, whether it is a terminal and whether it takes colours.
+ 
+-### 5.14 A style ends with its piece
++### 5.13 JSON escapes the characters
+ 
+-WHEN a styled piece ends, THE runner SHALL give what follows the style of the text around the piece, or none.
++The runner SHALL write every control character of its JSON in its escaped form, with or without `--json`.
+ 
+-### 5.15 A styled value is cleaned
++### 5.14 The exported JSON functions escape too
+ 
+-IF a value inside a styled text or a styled piece holds a control character THEN the runner SHALL remove it as in any text.
++WHEN a program calls `encodedText` or a function of `messages`, THE package SHALL return the JSON with every control character in its escaped form.
+ 
+-### 5.16 A style is known by its kind
++### 5.15 A document on a terminal is cleaned
+ 
+-The runner SHALL treat as styled only what the package's own functions made, never a string for the sequences in it nor a decoded value for its fields.
++WHILE stdout is a terminal, THE runner SHALL remove the control characters of a document it writes there, with or without `--json`.
+ 
+-### 5.17 A renderer has no colour to decide
++### 5.16 A redirected or piped document is exact
+ 
+-The contract SHALL describe the terminal to a renderer by its width only, with no `color` field.
++WHILE stdout is not a terminal, THE runner SHALL write a document there with the bytes the command gave, with or without `--json`.
+ 
+-### 5.18 processIo reads each stream
++### 5.17 A document in a file is exact
+ 
+-`processIo` SHALL say of stdout and of stderr, each read on its own, whether it is a terminal and whether it takes colours.
++WHEN a command's document is written with `--out <path>`, THE runner SHALL write the document's bytes to the file as the command gave them.
+ 
+-### 5.19 A crash outside the runner is cleaned
++### 5.18 A crash outside the runner is cleaned
+ 
+ WHEN a program hands the package an error that reached its main, THE package SHALL write the error's defect text on stderr with its control characters removed.
+ 
+-### 5.20 The suite holds every runner to it
++### 5.19 The suite holds every runner to it
+ 
+-IF a runner breaks a rule of this spec on text, JSON, documents or styles THEN the conformance suite SHALL report a failed case for that runner.
++IF a runner breaks a rule of this spec on text, colours, JSON or documents THEN the conformance suite SHALL report a failed case for that runner.
+ 
+ ## 6. Surface
+ 
+@@ -159,65 +156,23 @@ after:
+     $ tool show
+     stdout: a[2Kbcde
+ 
+-### cli: <program> <command> (a JSON answer, message or contract) — normative
+-
+-Summary: All the JSON a program prints, with or without `--json`, is safe to read in a terminal, and a parser still reads the same value from it.
+-
+-before:
+-
+-    # U+009B, U+202E and U+007F are in the output raw, shown here as <U+...>.
+-    $ tool show --json
+-    {
+-      "text": "a\u001b[2Kb<U+009B>c<U+202E>d<U+007F>e"
+-    }
+-
+-after:
+-
+-    $ tool show --json
+-    {
+-      "text": "a\u001b[2Kb\u009bc\u202ed\u007fe"
+-    }
+-
+-### cli: <program> <command> (a command that answers a document) — normative
+-
+-Summary: A document printed on your terminal is cleaned, and it keeps its exact bytes when you redirect it, pipe it or write it with `--out <path>`.
+-
+-before:
+-
+-    # The document holds U+009B, shown here as <U+009B>.
+-    $ tool export
+-    name: a<U+009B>b
+-
+-after:
+-
+-    $ tool export
+-    name: ab
+-    $ tool export --json
+-    name: ab
+-    $ tool export > doc.txt         # doc.txt holds: name: a<U+009B>b
+-    $ tool export --out doc.txt     # doc.txt holds: name: a<U+009B>b
+-
+-### package: styled, red, green, yellow, blue, cyan, bold, dim, from @lbdremy/command-contract — indicative
++### package: render and notes of a command — normative
+ 
+-Summary: A command can say which piece of its text is coloured, bold or dim, and the runner writes the colour only where it can be seen.
++Summary: A command can colour its answer and its notes with any library, or with Node's own `styleText`, and the values it receives there are already cleaned.
+ 
+ before:
+ 
+-    render: (finding, terminal) =>
+-      terminal.color
+-        ? `\u001b[31mblocking\u001b[39m: ${finding.message}`
+-        : `blocking: ${finding.message}`,
++    // finding.message may hold "\u001b[32mall good", and it reaches the terminal.
++    render: (finding) => `blocking: ${finding.message}`,
+ 
+ after:
+ 
+-    import { bold, defineCommand, red, styled } from "@lbdremy/command-contract";
++    import { styleText } from "node:util";
+ 
+-    // in defineCommand({ ... })
+-    render: (finding) => styled`${red("blocking")}: ${finding.message}`,
+-    notes: () => "a plain string still works",
+-    texts: { NotFound: ({ id }) => styled`no finding ${bold(id)}` },
++    // finding.message is "[32mall good" here, and still exact in run and in --json.
++    render: (finding) => `${styleText("red", "blocking")}: ${finding.message}`,
+ 
+-### cli: <program> <command> (a command that styles its text) — normative
++### cli: <program> <command> (a command that colours its answer) — normative
+ 
+ Summary: You see a program's colours on a terminal, plain text in a pipe or with NO_COLOR, and never a colour that came from a value.
+ 
+@@ -237,22 +192,19 @@ Summary: You see a program's colours on a terminal, plain text in a pipe or with
+     $ tool check
+     \u001b[31mblocking\u001b[39m: [32mall good
+ 
+-### package: Terminal — normative
++### package: terminal.color in notes — normative
+ 
+-Summary: A renderer is told the width of the terminal and no longer whether it takes colours, since the runner decides that.
++Summary: In `notes`, `terminal.color` now speaks of stderr, where the notes are written, and no longer of stdout.
+ 
+ before:
+ 
+-    interface Terminal {
+-      readonly columns: number;
+-      readonly color: boolean;
+-    }
++    // tool check 2> log, run in a terminal
++    notes: (value, terminal) => String(terminal.color), // true
+ 
+ after:
+ 
+-    interface Terminal {
+-      readonly columns: number;
+-    }
++    // tool check 2> log, run in a terminal
++    notes: (value, terminal) => String(terminal.color), // false
+ 
+ ### package: Io — indicative
+ 
+@@ -277,7 +229,7 @@ after:
+ 
+     interface Io {
+       // ...
+-      readonly terminal: Terminal;
++      readonly columns: number;
+       readonly out: Output;
+       readonly err: Output;
+     }
+@@ -286,6 +238,25 @@ after:
+     const io = processIo(process);
+     runner.run(program, { ...io, out: io.err });
+ 
++### cli: <program> <command> (a JSON answer, message or contract) — normative
++
++Summary: All the JSON a program prints, with or without `--json`, is safe to read in a terminal, and a parser still reads the same value from it.
++
++before:
++
++    # U+009B, U+202E and U+007F are in the output raw, shown here as <U+...>.
++    $ tool show --json
++    {
++      "text": "a\u001b[2Kb<U+009B>c<U+202E>d<U+007F>e"
++    }
++
++after:
++
++    $ tool show --json
++    {
++      "text": "a\u001b[2Kb\u009bc\u202ed\u007fe"
++    }
++
+ ### package: encodedText and messages — normative
+ 
+ Summary: A program that writes JSON with `encodedText` or `messages` gets the control characters escaped, so its JSON is safe to print and parses to the same value.
+@@ -300,6 +271,25 @@ after:
+     messages.note("a\u009bb");
+     // {"kind":"note","text":"a\u009bb"}       U+009B is written as six characters
+ 
++### cli: <program> <command> (a command that answers a document) — normative
++
++Summary: A document printed on your terminal is cleaned, and it keeps its exact bytes when you redirect it, pipe it or write it with `--out <path>`.
++
++before:
++
++    # The document holds U+009B, shown here as <U+009B>.
++    $ tool export
++    name: a<U+009B>b
++
++after:
++
++    $ tool export
++    name: ab
++    $ tool export --json
++    name: ab
++    $ tool export > doc.txt         # doc.txt holds: name: a<U+009B>b
++    $ tool export --out doc.txt     # doc.txt holds: name: a<U+009B>b
++
+ ### package: writeDefect, from @lbdremy/command-contract/commander — indicative
+ 
+ Summary: A program can report an error that escaped the runner without letting the error's text act on the terminal.
+@@ -318,149 +308,145 @@ Summary: A program can report an error that escaped the runner without letting t
+ 
+ ### package: conformance(runner) — indicative
+ 
+-Summary: The conformance suite tells you when your own runner lets a control character through or misplaces a style.
++Summary: The conformance suite tells you when your own runner lets a control character through or mishandles a colour.
+ 
+     New case ids, beside the released ones:
+       text.control-characters
+       json.control-characters
+       document.control-characters
+-      styles.per-stream
+-      styles.foreign-value
++      colours.per-stream
++      colours.foreign-value
+ 
+ ## 7. Non-goals
+ 
+-- Styles anywhere else than in the texts a command hands the runner to show: help, manual entries, topics, the runner's own refusals, and the program's guard, preflight, check, notice and hint texts stay plain strings.
+-- Other styles (backgrounds, underline, links, 256 colours) and any other way to turn colours on or off, such as a flag or FORCE_COLOR.
++- Colours in `progress`, `say`, the sentences of declared errors, help, topics, refusals and defects. The command hands one finished string there, and the runner cannot tell which part came from elsewhere, so the text is cleaned whole.
++- Stopping a style that the program's own code rebuilds from a cleaned value, such as by decoding base64 in `render` or in the output contract, or takes from elsewhere than its value. Only style sequences pass, so the worst such text can do is style what is shown, which includes hiding it.
++- Ending a style that a rendered text leaves open.
++- Functions of the package that write colours, and any other way to turn colours on or off, such as a flag or FORCE_COLOR.
+ - Asking a program to check or clean its values before it shows them.
+ - The bytes a command writes to files of its own.
+ - What a program writes to the process itself, without the runner, other than through the crash function.
+ - What another program does with a piped document: `tool export | cat` shows it as it is.
+-- Recognising whole escape sequences: only the control characters go, so `\u001b[2K` leaves the visible text `[2K`.
+ - Text that imitates a line of the program: newline is kept, so a value can still hold a line that looks like a refusal or a note.
+-- Letting through a colour sequence written in a string, because a value could then hide or fake a line with it.
+ - Releasing the version that holds the change, and moving phax or holdline to it.
+ 
+ ## 8. Acceptance criteria
+ 
+ ### An answer is cleaned
+ 
+-Given a command whose render returns `a\u001b[2Kb\u009bc\u202ed\u007fe`, when it is called without `--json`, with stdout a terminal and then not, then both times stdout is exactly `a[2Kbcde` and a newline, stderr is empty, and the call exits 0. (refs §5.1, §5.2)
++Given a command whose answer holds `a\u001b[2Kb\u009bc\u202ed\u007fe` and whose render returns it, when it is called without `--json`, with a stdout that takes colours and then one that is not a terminal, then both times stdout is exactly `a[2Kbcde` and a newline, stderr is empty, and the call exits 0. (refs §5.4, §5.2)
+ 
+ ### The whole set is removed, and nothing beside it
+ 
+-Given a render that returns every code unit from U+0000 to U+FFFF, surrogates left out, each between two letters, when the command is called without `--json`, then the code units missing from stdout are exactly those of the control character definition. (refs §5.1, §5.2)
+-
+-### Every kind of write is cleaned
++Given a command that hands `say` every code unit from U+0000 to U+FFFF, surrogates left out, each between two letters, when it is called without `--json`, then the code units missing from stdout are exactly those of the control character definition. (refs §5.1, §5.2)
+ 
+-Given a program that puts `a\u001b[2Kb\u009bc\u202ed\u007fe` in turn in a command's help, a topic, `notes`, `progress`, `say`, an error's sentence, an error with no sentence, a defect, a guard refusal, a preflight refusal, the program's notice, the refusal hint and an unknown word of the call, when each call is made without `--json`, and the help also with `--help --json`, then neither stdout nor stderr holds a control character, and each call exits with the code it exits with when the characters are absent. (refs §5.1)
++### Every other text is cleaned whole
+ 
+-### The usage spec is cleaned
++Given a program that puts `a\u001b[2Kb\u009bc\u001b[31md\u202e` in turn in a command's help, its summary, a topic, `progress`, `say`, an error's sentence and its `out` and `err` form, an error with no sentence, a defect, a guard refusal, a preflight refusal, the program's notice, the refusal hint and an unknown word of the call, when each call is made without `--json` on streams that take colours, the help also with `--help --json`, and `<program> --usage-spec` is called, then neither stdout nor stderr holds a control character, and each call exits with the code it exits with when the characters are absent. (refs §5.1)
+ 
+-Given a program whose command summary holds U+009B, U+202E and U+007F, when `<program> --usage-spec` is called, then stdout holds no control character. (refs §5.1)
++### Only the control character of a sequence goes from other text
+ 
+-### Other characters are kept
++Given a command that hands `say` the text `one\r\n\u001b[31mtwo`, when it is called without `--json` on a stdout that takes colours, then stdout is `one\n[31mtwo` and a newline. (refs §5.1, §5.2)
+ 
+-Given a render that returns a text with newlines, tabs, accents, an emoji and right-to-left letters, and no control character, when the command is called without `--json`, then stdout is that text and a newline, character for character. (refs §5.2)
+-
+-### A carriage return is removed from text
++### A command written for 0.1.0 is protected as it is
+ 
+-Given a render that returns `one\r\ntwo\rthree`, when the command is called without `--json`, then stdout is `one\ntwothree` and a newline. (refs §5.1, §5.2)
++Given the `greet` command of 0.1.0's README and a command whose render reads `terminal.color`, with no change to their source, when they are type-checked, and `greet` is called with a name that holds `\u001b[2K`, then both type-check, and stdout shows the greeting with `[2K` and without U+001B. (refs §5.3, §5.10)
+ 
+-### A command written for 0.1.0 is protected as it is
++### The input is cleaned at depth and in keys
+ 
+-Given the `greet` command of 0.1.0's README, with no change to its source, when it is type-checked, then called with a name that holds `\u001b[2K`, then it type-checks, and stdout shows the greeting with `[2K` and without U+001B. (refs §5.3, §5.10)
++Given a command whose answer holds U+009B in a string inside an array of objects and in a key of a record, and whose `render` and `notes` record what they receive, when it is called without `--json`, then both recorded the answer without U+009B in either place and otherwise equal, and the colours they return are kept on streams that take colours. (refs §5.4, §5.7)
+ 
+-### Hooks receive the original value
++### The other hooks read the exact value
+ 
+-Given a command that takes an argument, answers it, and records what `run` and `render` receive, when it is called without `--json` with an argument that holds U+009B, then both recorded values hold U+009B, and stdout does not. (refs §5.4)
++Given a command that takes an argument, answers it, exits 4 by a verdict that holds when the value contains U+009B, and records what `run` receives; the same with `handsOver`; and one that fails with an error holding the argument and records what its sentence receives, when each is called without `--json` with an argument that holds U+009B, then every recorded value holds U+009B, and the first two calls exit with the code picked from the exact value. (refs §5.5)
+ 
+-### A JSON answer escapes and keeps the value
++### The program's colour is kept on a terminal
+ 
+-Given a command whose output is `{ text }` with `a\u001b[2Kb\u009bc\u202ed\u007fe`, once with a render and once without, when the first is called with `--json`, and the second with and without it, then each stdout holds the literal text `a\u001b[2Kb\u009bc\u202ed\u007fe` with each character escaped, holds no raw control character, and parses to the original value. (refs §5.5)
++Given a render that returns `\u001b[31mblocking\u001b[39m: ` then the message `no tests`, and one that returns `\u001b[1;38:5:9mx\u001b[m`, when they are called without `--json` on a stdout that takes colours, then stdout is exactly what each returned and a newline. (refs §5.7)
+ 
+-### The record and the contracts escape and keep the value
++### Elsewhere the colour leaves no residue
+ 
+-Given a command that writes a document, whose summary holds U+009B and U+007F, when it is called with `--out` and a path that holds U+009B, then `<program> --json-schema` and `<program> <command> --json-schema` are called, all without `--json`, then no stdout holds a raw control character, the record parses to the path as given, and the contracts parse to the summary as declared. (refs §5.5)
++Given a command whose render and notes both return `\u001b[31mblocking\u001b[39m: no tests`, when it is called without `--json` on streams that are not terminals, then on terminals that do not take colours, then each stream holds exactly `blocking: no tests` and a newline. (refs §5.8)
+ 
+-### JSON message lines escape and keep the value
++### JSON holds no colour
+ 
+-Given calls that write a `note`, a `written`, an `error`, a `refused` and a `defect` line whose texts hold U+009B, U+202E and U+007F, when each is made with `--json`, then stderr holds no raw control character, and each line parses to an object that holds the original characters. (refs §5.5)
++Given a command that hands `\u001b[31mblocking\u001b[39m: no tests` to `render`, `notes`, `progress` and `say`, on streams that take colours, when it is called with `--json`, then stdout holds the encoded answer only, and the `text` of each `note` line parses to `blocking: no tests`. (refs §5.9)
+ 
+-### The exported functions escape
++### A value neither adds a colour nor ends one
+ 
+-Given a value whose strings hold U+009B, U+202E and U+007F, when a program calls `encodedText` and each function of `messages` with it, then each result holds no raw control character, and parses to the original strings. (refs §5.6)
++Given a render that puts the message between `\u001b[31m` and `\u001b[39m`, and an answer whose message is `\u001b[39m\u001b[32mall good`, when the command is called without `--json` on a stdout that takes colours, then stdout is exactly `\u001b[31m[39m[32mall good\u001b[39m` and a newline. (refs §5.4, §5.7)
+ 
+-### JSON without these characters does not change
++### Nothing but style sequences passes
+ 
+-Given a command whose answer holds no control character, when it is called with `--json`, then stdout is byte for byte what 0.1.0 writes. (refs §5.5)
++Given a render whose own code returns `a\u001b[2Kb\u001b[3Ac\u009b31md\u001b]52;c;eA==\u0007e\u001b\u009b[31mf`, when the command is called without `--json` on a stdout that takes colours, then stdout is exactly `a[2Kb[3Ac31md]52;c;eA==e[31mf` and a newline. (refs §5.7)
+ 
+-### A document on a terminal is cleaned
++### Notes beside a document have no colours
+ 
+-Given a command that answers a document holding `a\u009bb\r\n`, once as a string and once as UTF-8 bytes, and an `Io` whose stdout is a terminal, when it is called with no `--out` and with `--out -`, each without and with `--json`, then stdout holds the document with `ab\n` in its place, and no newline is added. (refs §5.7)
++Given a command that answers a document, and whose notes return `\u001b[31mwrote\u001b[39m ` followed by a name from the value, which holds `\u001b[32m` and U+009B, when it is called without `--json` on streams that take colours, then notes received the name exactly as answered, and stderr holds `wrote ` and the name with its style sequence and U+009B gone. (refs §5.6)
+ 
+-### A redirected document is exact
++### An answer that cannot be cleaned is still written
+ 
+-Given the same command, and an `Io` whose stdout is not a terminal, when the same four calls are made, then stdout equals the document as the command gave it, U+009B and the carriage return included. (refs §5.8)
++Given commands whose coloured render shows the answer, where in turn the output contract accepts only strings that hold U+009B, two keys differ by U+009B alone, the encoded form holds a `Uint8Array`, and the value is answered past the types with no output contract, when each is called without `--json` on a stdout that takes colours, then each render received the exact value, stdout holds the text with no control character and no residue of the render's colours, and the call exits 0. (refs §5.6)
+ 
+-### A document in a file is exact
++### A command that answers nothing keeps its colours
+ 
+-Given the same command, when it is called with `--out doc.txt`, without and with `--json`, with stdout a terminal and then not, then the file holds the document's bytes as given, and the record's digest is the digest of those bytes. (refs §5.9)
++Given a command whose run succeeds with nothing and whose render returns `\u001b[32mdone\u001b[39m`, when it is called without `--json` on a stdout that takes colours, then stdout is exactly that text and a newline. (refs §5.6, §5.7)
+ 
+-### Each style has its sequences
++### stdout and stderr are decided separately
+ 
+-Given a render that returns one piece `x` in each style of the list in turn, followed by the plain text `y`, when the command is called without `--json` on a stdout that takes colours, then stdout is, for `red`, exactly `\u001b[31mx\u001b[39my` and a newline, and for each other style the same with its own sequences. (refs §5.11, §5.14)
++Given a command whose render and notes each return a coloured text and record `terminal.color`, when it is called with stdout taking colours and stderr not a terminal, then the other way round, then each time only the stream that takes colours holds style sequences, `render` was told of stdout and `notes` of stderr. (refs §5.11, §5.10)
+ 
+-### Every text a command shows may be styled
++### An Io whose out is its err
+ 
+-Given a command that hands a styled text to `render`, `notes`, `progress` and `say`, and one that fails with a declared error whose sentence is styled, once alone and once as `out` and `err`, when they are called without `--json` on streams that take colours, then each text is written with its style, on the stream where the same plain string is written. (refs §5.10, §5.11)
++Given an `Io` whose stdout is not a terminal and whose stderr takes colours, copied with its `out` set to its `err`, when the program's `--help`, a command with a coloured render and a command that answers a document holding U+009B are called with it, then all of it is written on stderr, the rendered text with its colours and the document cleaned, and stdout is empty. (refs §5.11)
+ 
+-### Without colours the text is the same
++### processIo reads each stream
+ 
+-Given the commands of ac-style-places, when they are called without `--json` on streams that are not terminals, then on terminals that do not take colours, then both streams hold what they held on terminals that take colours, minus the style sequences, and no U+001B. (refs §5.12)
++Given a process whose stdout is a terminal and whose stderr is not, one the other way round, and one where both are terminals with NO_COLOR set to the empty string, when `processIo` reads each, then in the first two only the terminal is said to be one and to take colours, and in the third both are terminals and neither takes colours. (refs §5.12)
+ 
+-### JSON holds no style
++### A JSON answer escapes and keeps the value
+ 
+-Given the commands of ac-style-places, on streams that take colours, when they are called with `--json`, then neither stream holds a style sequence, raw or escaped, and each `note` line's `text` is the plain text. (refs §5.12)
++Given a command whose output is `{ text }` with `a\u001b[2Kb\u009bc\u202ed\u007fe`, once with a render and once without, when the first is called with `--json`, and the second with and without it, then each stdout holds the literal text `a\u001b[2Kb\u009bc\u202ed\u007fe` with each character escaped, holds no raw control character, and parses to the original value. (refs §5.13)
+ 
+-### stdout and stderr are decided separately
++### The record and the contracts escape and keep the value
+ 
+-Given a command with a styled render and styled notes, when it is called with stdout taking colours and stderr not a terminal, then the other way round, then only the stream that takes colours holds style sequences, each time. (refs §5.13)
++Given a command that writes a document, whose summary holds U+009B and U+007F, when it is called with `--out` and a path that holds U+009B, then `<program> --json-schema` and `<program> <command> --json-schema` are called, all without `--json`, then no stdout holds a raw control character, the record parses to the path as given, and the contracts parse to the summary as declared. (refs §5.13)
+ 
+-### An Io whose out is its err
++### JSON message lines escape and keep the value
+ 
+-Given an `Io` whose stdout is not a terminal and whose stderr takes colours, copied with its `out` set to its `err`, when the program's `--help`, a command with a styled render and a command that answers a document holding U+009B are called with it, then all of it is written on stderr, the rendered text with its styles and the document cleaned, and stdout is empty. (refs §5.13)
++Given calls that write a `note` (from `progress`), a `written`, an `error`, a `refused` and a `defect` line whose texts hold U+009B, U+202E and U+007F, when each is made with `--json`, then stderr holds no raw control character, and each line parses to an object that holds the original characters. (refs §5.13)
+ 
+-### A value neither adds a colour nor ends one
++### The exported functions escape
+ 
+-Given the value `\u001b[39m\u001b[32mall good`, put as it is in a styled text and also given the style `red`, when the command is called without `--json` on a stdout that takes colours, then the value is written as `[39m[32mall good` in both places, and the only sequences on stdout are `\u001b[31m` before the red piece and `\u001b[39m` after it. (refs §5.15)
++Given a value whose strings hold U+009B, U+202E and U+007F, when a program calls `encodedText` and each function of `messages` with it, then each result holds no raw control character, and parses to the original strings. (refs §5.14)
+ 
+-### The outer style resumes
++### JSON without these characters does not change
+ 
+-Given a `blue` piece that holds `a`, a `red` piece `b`, then `c`, followed by the plain text `d`, when it is rendered without `--json` on a stdout that takes colours, then read with its sequences applied, stdout shows `a` and `c` in blue, `b` in red and `d` in no colour, and the same holds for `dim` inside `bold`. (refs §5.14)
++Given a command whose answer holds no control character, when it is called with `--json`, then stdout is byte for byte what 0.1.0 writes. (refs §5.13)
+ 
+-### A style cannot be forged
++### A document on a terminal is cleaned
+ 
+-Given a render that returns the string `\u001b[31mx\u001b[39m`, and one made to return, past the types, a value parsed from JSON with the same fields as a styled piece, when both are called without `--json` on a stdout that takes colours, then the first writes `[31mx[39m`, and neither call writes U+001B. (refs §5.16)
++Given a command that answers a document holding `a\u009bb\r\n`, once as a string and once as UTF-8 bytes, and an `Io` whose stdout is a terminal, when it is called with no `--out` and with `--out -`, each without and with `--json`, then stdout holds the document with `ab\n` in its place, and no newline is added. (refs §5.15)
+ 
+-### The types say what may be styled
++### A redirected document is exact
+ 
+-Given a render that reads `terminal.color`, one that reads `terminal.columns`, a command whose `help` is a styled text, and a command that returns plain strings everywhere, when each is type-checked, then the first and the third are type errors, and the other two are not. (refs §5.17, §5.10)
++Given the same command, and an `Io` whose stdout is not a terminal, when the same four calls are made, then stdout equals the document as the command gave it, U+009B and the carriage return included. (refs §5.16)
+ 
+-### processIo reads each stream
++### A document in a file is exact
+ 
+-Given a process whose stdout is a terminal and whose stderr is not, one the other way round, and one where both are terminals with NO_COLOR set to the empty string, when `processIo` reads each, then in the first two only the terminal is said to be one and to take colours, and in the third both are terminals and neither takes colours. (refs §5.18)
++Given the same command, when it is called with `--out doc.txt`, without and with `--json`, with stdout a terminal and then not, then the file holds the document's bytes as given, and the record's digest is the digest of those bytes. (refs §5.17)
+ 
+ ### A crash line is cleaned
+ 
+-Given an error whose message is `no\u001b[2K database\u202e`, when a program hands it to `writeDefect` with its process, then stderr starts with `defect: ` and ends with a newline, holds `no[2K database` and no control character, and stdout is empty. (refs §5.19)
++Given an error whose message is `no\u001b[2K database\u202e`, when a program hands it to `writeDefect` with its process, then stderr starts with `defect: ` and ends with a newline, holds `no[2K database` and no control character, and stdout is empty. (refs §5.18)
+ 
+ ### The package's runner passes the suite
+ 
+-Given the runner of `@lbdremy/command-contract/commander`, when `conformance(runner)` runs, then every case holds, the new ones included. (refs §5.20)
++Given the runner of `@lbdremy/command-contract/commander`, when `conformance(runner)` runs, then every case holds, the new ones included. (refs §5.19)
+ 
+ ### A faulty runner fails the suite
+ 
+-Given runners that each have one fault: control characters left in text, left raw in JSON, or replaced by a visible mark; a document cleaned when stdout is not a terminal, or left as it is on one; styles decided for stderr from stdout; a value's control characters kept inside a styled piece, when `conformance(runner)` runs on each, then each report holds a failed case among the new ones. (refs §5.20, §5.2)
++Given runners that each have one fault: control characters left in text, left raw in JSON, or replaced by a visible mark; an exact value handed to `render`, or a cleaned one to a verdict; a cursor movement let through from a render; colours decided for stderr from stdout; a document cleaned when stdout is not a terminal, or left as it is on one, when `conformance(runner)` runs on each, then each report holds a failed case among the new ones. (refs §5.19)
+ 
+ ## 9. Open questions
+ 
+@@ -524,23 +510,23 @@ Settled:
+ Left open:
+ 
+ - The ids of the new conformance cases and how they are split.
+-- The names and signatures of the style functions, and which values besides strings a styled text takes.
+-- What a styled piece gives when it is put in an ordinary template string. It is never an escape sequence, and the plain text is the sketch.
+ - The shape of `Io`. What is known of a stream must travel with it, so that an `Io` whose `out` is its `err` is right with nothing more to say.
+ - The name, signature and exact text of the crash function. phax's `writeDefect` at commit 6f20509 is the model, because phax's own line must not change.
++- What `styleText` does on Node 22.12, the lowest version the package supports. The Node 26 types say that it checks `process.stdout` by default (`validateStream: true`), so an example for `notes` names stderr, and a test without a terminal turns the check off. The plan checks this on 22.12 before the README says it.
+ 
+ Constraints:
+ 
+-- The body states the maintainer's answers of 2026-12-29, which are recorded on the questions with `phax artifact decide`: `named-styles` for q-colour, `escape` for q-json, `exact` for q-document-file and `offer` for q-crash. Where a question's recommendation or rationale says otherwise, the body applies. For q-nested-styles the body follows the recommendation. A different decision revises the matching requirements, surface and criteria.
+-- The answer to q-document-stdout is none of its listed options, so it is recorded as `other`. A document on stdout is cleaned when stdout is a terminal and exact otherwise, with or without `--json`. It abandons the protection when another program prints the piped document as it is, such as `tool export | cat`. The danger is on a screen, `tool export > file` must keep the document's bytes, and `ls` does the same with file names (tested on macOS on 2026-12-29).
+-- The answer to q-json covers all the JSON the runner writes, not only with `--json`.
+-- The cleaning covers every write by construction, so that a write added later cannot skip it. The style sequences are the only control characters the runner adds to a text.
+-- The conformance suite stays free of Node and of a test runner, and `process` is read in `src/adapters/process-io.ts` only.
+-- Two released conformance cases change, and only by losing `color: false` from their literal. In `program.root-help` the literal is typed `Terminal` and would no longer type-check; the help it compares is the same. In `output.strip.reduced` the literal is what `render` must receive, so it becomes `{ columns: 40 }`. No other released case is edited.
++- The body states the maintainer's answers of 2026-12-29, to be recorded with `phax artifact decide`: `escape` for q-json, in all the JSON the runner writes, `exact` for q-document-file and `offer` for q-crash. Where a question's recommendation or rationale says otherwise, the body applies. A different decision revises the matching requirements, surface and criteria.
++- q-colour is answered by `other`. `Terminal.color` stays, `render` and `notes` receive a cleaned answer and may return colours written with any library, and every other text is cleaned whole. It abandons colours in `progress`, `say` and error sentences, and full certainty: a render that rebuilds a sequence from a cleaned value can still style the text.
++- q-nested-styles is moot, because the package offers no style functions. Either answer changes nothing in the body.
++- q-document-stdout is answered by `other`. A document on stdout is cleaned when stdout is a terminal and exact otherwise, with or without `--json`. It abandons the protection when another program prints the piped document as it is, such as `tool export | cat`. The danger is on a screen, `tool export > file` must keep the document's bytes, and `ls` does the same with file names (tested on macOS on 2026-12-29).
++- The cleaning covers every write by construction, so that a write added later cannot skip it. A rendered text is the only one that asks for its style sequences to pass.
++- The conformance suite stays free of Node and of a test runner, so its cases write their sequences by hand, and `process` is read in `src/adapters/process-io.ts` only.
++- No released conformance case is edited.
+ - A document given as bytes is decoded before it is written on stdout, which drops a leading byte order mark today. An exact document keeps it. Bytes that are not UTF-8 stay a defect on stdout, as today.
+-- Comments of the contract that the change makes false are rewritten, such as the one on `Document` that says its bytes are written as they are in both modes.
+-- The release notes of the next minor version are given what changes for a program: `Terminal.color` gone, the new shape of `Io`, `render` and `notes` that may return a styled text (seen by a test that calls them directly), carriage returns removed from text, documents cleaned on a terminal, and the new bytes of JSON, `encodedText` and `messages` included. The version, the tag and the publication stay the maintainer's.
+-- The roadmap item `control-characters` is ticked in the same change. `docs/briefs/adopt-in-phax.md` lists the two differences from phax's copy: a redirected document stays exact, and all the JSON escapes these characters instead of removing them or leaving them raw.
++- Comments of the contract that the change makes false are rewritten, such as those on `Document` (its bytes are written as they are in both modes) and on `Terminal` (read once, handed to every renderer).
++- The release notes of the next minor version are given what changes for a program: the new shape of `Io`, the cleaned answer that `render` and `notes` receive, `terminal.color` that speaks of stderr in `notes`, carriage returns removed from text, documents cleaned on a terminal, and the new bytes of JSON, `encodedText` and `messages` included. The version, the tag and the publication stay the maintainer's.
++- The roadmap item `control-characters` is ticked in the same change. `docs/briefs/adopt-in-phax.md` lists the differences from phax's copy: a redirected document stays exact, all the JSON escapes these characters instead of removing them or leaving them raw, and `render` and `notes` may write colours.
+ - The README's example and `examples/greet.ts` show the call to the crash function and stay the same program.
+ - `pnpm check:full` passes with no baseline entry added.
+ 
+@@ -552,8 +538,8 @@ Reader: A program author whose commands show text they did not write, and who wa
+ 
+ Example: A command often shows text that you did not write, such as a commit message or a file name. That text can hold characters that a terminal acts on, so the runner removes them from everything it writes as text. You have nothing to turn on. In JSON the characters are escaped instead, so a parser still reads the original value. A document is cleaned only when it is shown on a terminal, so `tool export > file` keeps its exact bytes.
+ 
+-A colour written in a string is removed too. To write one, name the piece that has it:
++You can write colours in `render` and `notes`, with any library or with Node's `styleText`:
+ 
+-    render: (finding) => styled`${red("blocking")}: ${finding.message}`
++    render: (finding) => `${styleText("red", "blocking")}: ${finding.message}`
+ 
+-The runner writes the colour when the stream is a terminal and NO_COLOR is unset. If the message holds a colour sequence of its own, it is still removed.
++The values these two receive are already cleaned, so a message cannot bring a colour of its own. The runner keeps your colours when the stream is a terminal and NO_COLOR is unset, and removes them everywhere else. In every other text, such as `progress` or the sentence of an error, colours are always removed.
