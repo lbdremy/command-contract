@@ -3,17 +3,17 @@
   "requested": {
     "model": "claude-opus-5-6",
     "family": "claude-opus",
-    "effort": "medium"
+    "effort": "high"
   },
   "selected": {
     "provider": "claude-code",
     "family": "claude-opus",
-    "thinking": "medium",
+    "thinking": "high",
     "concreteModel": "claude-opus-5-6"
   },
   "relationship": "exact",
   "route": {
     "kind": "direct"
   },
-  "reason": "Provider priority selected claude-code; claude-opus/medium runs natively on claude-code as claude-opus-5-6/medium (exact)."
+  "reason": "Provider priority selected claude-code; claude-opus/high runs natively on claude-code as claude-opus-5-6/high (exact)."
 }

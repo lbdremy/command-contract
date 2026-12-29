@@ -88,10 +88,10 @@ Why: phax's writeDefect at commit 6f20509 and holdline's main both write the mes
 - phase-02 — JSON escapes the control characters
   create: `src/internal/control-characters.ts`, `src/internal/control-characters.test.ts`, `src/internal/messages.test.ts`, `src/internal/runner/json-control-characters.test.ts`, `src/internal/runner/control-character-faults.test.ts`
   edit: `src/internal/messages.ts`, `src/internal/conformance/cases.ts`
-- phase-03 — Text is cleaned whole ← current phase
+- phase-03 — Text is cleaned whole
   create: `src/internal/runner/streams.ts`, `src/internal/runner/text-control-characters.test.ts`
   edit: `src/internal/control-characters.ts`, `src/internal/control-characters.test.ts`, `src/internal/runner/run.ts`, `src/internal/runner/stdin.ts`, `src/adapters/commander.ts`, `src/internal/conformance/cases.ts`, `src/internal/runner/control-character-faults.test.ts`
-- phase-04 — Render and notes may write colours
+- phase-04 — Render and notes may write colours ← current phase
   create: `src/internal/runner/cleaned-answer.ts`, `src/internal/runner/cleaned-answer.test.ts`, `src/internal/runner/colours.test.ts`
   edit: `src/internal/control-characters.ts`, `src/internal/control-characters.test.ts`, `src/internal/runner/streams.ts`, `src/internal/runner/run.ts`, `src/internal/runner/json.ts`, `src/internal/conformance/cases.ts`, `src/internal/runner/control-character-faults.test.ts`
 - phase-05 — A document is cleaned on a terminal only
@@ -108,130 +108,143 @@ The full plan is at `.phax-context/plan.md`; read it only when this phase needs 
 
 ## Approved plan: current phase
 
-## phase-03 — Text is cleaned whole {#phase-03-text-is-cleaned-whole}
+## phase-04 — Render and notes may write colours {#phase-04-render-and-notes-may-write-colours}
 
 **Recommended model:** claude-opus-5-6
-**Recommended effort:** medium
-**Assignment reason:** Every write of a large file moves onto a new layer that nothing in the repository shows yet, and a write left out is a hole that the types should close. It needs a stronger model at the same effort.
+**Recommended effort:** high
+**Assignment reason:** This phase holds the guarantee itself: one value handed to the wrong hook, or one sequence let through, defeats the spec while most tests stay green. The rules for an answer that cannot be cleaned have many edges.
 
-Remove the control characters from every text the runner writes, by construction: the runner's functions can only write through a kind of write, and the kind for text cleans.
+Hand `render` and `notes` a cleaned answer, let the style sequences they return through on a stream that takes colours, and keep the exact value for everything else.
 
 ### Detailed instructions
 
-- In `src/internal/control-characters.ts`, export a function that removes every control character of a string and puts nothing in its place. Newline, tab and every other character stay, in order.
-- Create `src/internal/runner/streams.ts`. It turns an `Io` into the host the runner's functions use: the same fields, with `out` and `err` replaced by outputs that expose kinds of write and not the raw `write`. This phase has three kinds. `text` cleans whole and writes. `json` writes what `encodedText` or `messages` produced, as it is. `document` writes a document as it is, and phase 05 makes it depend on the stream. Each output keeps `isTerminal` and `color` readable. Say in the module's comment that a write added later must choose a kind, and that `text` is the one to choose when in doubt.
-- In `src/internal/runner/run.ts`, wrap the `Io` once where the run starts, and give the wrapped host to every internal function in place of `Io`. No function below that point has the type `Io`. Turn each write into its kind: help, version, topics, the usage spec, refusals, the refusal hint, the guard's and the preflight's refusals, the notice, defects, `progress`, `say`, and the sentences of errors are `text`; the lines and answers made by `encodedText`, `messages` or `json.ts` are `json`; a document is `document`. Help called with `--help --json` is still text.
-- `compose` answers two strings today, and `present` writes them. Make it answer, for each stream, the write to do with its kind, so that `present` cannot mix them. Nothing is written before `compose` has succeeded, stdout is written before the notes, and an empty string writes nothing, all as today. In this phase the result of `render` and of `notes` without `--json` is `text`, so it is cleaned whole. Phase 04 gives it its own kind.
-- The newline at the end of a text is decided on the text as it was given, before the cleaning, so the call sites keep their `line(…)`.
-- `readDocument` in `src/internal/runner/stdin.ts` takes an `Io` and uses `stdin`, `stdinIsTerminal` and `readFile`. Narrow its parameter to `Pick<Io, "stdin" | "stdinIsTerminal" | "readFile">`.
-- In `src/adapters/commander.ts`, add `getOutHasColors: () => true` and `getErrHasColors: () => true` to `configureOutput`. Without them Commander 15 reads the real `process` and its environment, and strips colour sequences from help itself, which would leave `d` where the rule wants `[31md`. Say why in a comment, without naming `process` in code: `src/package.test.ts` allows that word in `process-io.ts` only.
-- The usage spec already escapes the C0 controls and DEL, and writes the others raw. The exported function `usageSpec` does not change: the runner cleans what it writes.
-- In `src/internal/conformance/cases.ts`, let the cases' call options pass the facts of each stream to the in-memory `Io`, and add the case `text.control-characters`. It checks, without `--json`, an answer through a render, `progress`, `say`, an error's sentence, a refusal of an unknown word and a help, each holding `a\u001b[2Kb\u009bc\u202ed\u007fe`, on streams that take colours and on streams that are not terminals. It also checks `one\r\n\u001b[31mtwo` through `say`, which must give `one`, a newline, `[31mtwo` and a newline. The text `\u001b[31m` must stand only in texts that are not rendered, so that the case stays true after phase 04.
-- Follow the rules of the new cases: characters written as escapes, no check of the defect code, no environment variable, stripped flag, `--` or attached dash value, functions within 50 lines, no `Object(x)`, no released case edited. A command with a render must answer something else under `--json` than without it, since `text-mode.test.ts` runs every case again without `--json`.
-- In `src/internal/runner/control-character-faults.test.ts`, add two faults: a runner that leaves the characters in text, and one that puts a visible mark in place of each. A wrapper can carry the characters past the cleaning by mapping them to private-use characters in what the program's hooks return, and back, or to the mark, in `write`. Name the exact failed ids of each.
-- The property test `cli-arguments.property.test.ts` looks for a call's own word in stdout. If a generated word holds a control character, compare the cleaned word instead of narrowing the generated ones.
+- In `src/internal/control-characters.ts`, add two functions, each a single pass over the text as given. One removes every control character but keeps each style sequence whole. The other removes each style sequence whole, and then every other control character. A style sequence is U+001B, `[`, any number of digits, `;` and `:`, then `m`. In `\u001b\u001b[31m[32m` only `\u001b[31m` is one. For a note under `--json`, a third result is needed: the style sequences removed and every other character kept, since JSON escapes those.
+- In `src/internal/runner/streams.ts`, add the kind `rendered`. It takes the text and whether its colours may be kept. It keeps the style sequences when they may be and the output's own `color` is true, and otherwise removes them whole. It reads `color` of the very output it writes to.
+- Create `src/internal/runner/cleaned-answer.ts`. From an encoded form it answers either the cleaned form or that the form is uncleanable. It walks strings, numbers, booleans, null, undefined, arrays and plain objects, whose prototype is `Object.prototype` or null. It cleans every string and every key at any depth. The form is uncleanable when it holds anything else (a `Uint8Array`, a `Date`, a bigint, a function, a symbol, a symbol key, an instance of a class), a cycle, or an object in which two keys are equal once cleaned. Build objects with `Object.fromEntries`, so that a key named `__proto__` stays a key. Say whether anything was changed.
+- In `compose` of `src/internal/runner/run.ts`, split the one `view` in two. The exact value is the decoded encoded form, computed as today, and a failure to decode it stays a defect. `verdicts` and `handsOver` receive it, and `run` and `texts` already receive theirs untouched. The shown value is for `render` and `notes`. When the cleaning changed nothing, it is the exact value itself, the same instance. When it changed something, it is the cleaned form decoded with the output contract. When the form is uncleanable, or when decoding the cleaned form fails or throws, it is the exact value and the answer is uncleanable.
+- A value beside a document, and a value without an output contract, are never encoded, so they are uncleanable, and the hooks receive them exactly as today. The released case `output.none.as-is` and `outcomes.test.ts` check that it is the same instance. A value of `undefined` without an output contract is an answer of nothing: it holds no text and keeps its colours.
+- The text that `render` returns is written with the kind `rendered`, its colours allowed unless the answer is uncleanable. Without `--json`, so is the text of `notes`. An empty text still writes nothing, and the emptiness is judged on what the hook returned. `terminal.color` keeps saying what the stream does, even for an uncleanable answer.
+- Under `--json`, remove the style sequences whole from the text of a note before it is split into lines, in `noteLines` of `src/internal/runner/json.ts`, so that it covers `notes`, `progress`, `say` and the notice. Do not do it in the exported `messages.note`. A note whose text is empty once its sequences are gone writes nothing.
+- Errors' sentences, `progress` and `say` without `--json`, help and every other text stay cleaned whole.
+- In `src/internal/conformance/cases.ts`, add `colours.per-stream`: a coloured render and coloured notes, with stdout alone taking colours, then stderr alone, then neither, checking the texts and the `terminal.color` each hook was told; a `\u001b[1;38:5:9m` and a `\u001b[m` kept; the cursor movements and the clipboard sequence of `a\u001b[2Kb\u001b[3Ac\u009b31md\u001b]52;c;eA==\u0007e\u001b\u009b[31mf` reduced to `a[2Kb[3Ac31md]52;c;eA==e[31mf`; and a note line under `--json` without colour.
+- Add `colours.foreign-value`: a render that puts a message between `\u001b[31m` and `\u001b[39m`, with the message `\u001b[39m\u001b[32mall good`, gives `\u001b[31m[39m[32mall good\u001b[39m`; an answer with U+009B at depth and in a key, received without it by `render`; a verdict that holds only on the exact value; and an uncleanable answer written without colours.
+- Follow the rules of the new cases: characters written as escapes, no check of the defect code, no environment variable, stripped flag, `--` or attached dash value, functions within 50 lines, no `Object(x)`, no released case edited.
+- In `src/internal/runner/control-character-faults.test.ts`, add four faults: the exact value handed to `render`, by capturing what `run` answered; a cleaned value handed to a verdict; a cursor movement let through from a render, by carrying it past the cleaning as private-use characters; and stderr's colours decided from stdout, with `{ ...io, err: { ...io.err, color: io.out.color } }`. Name the exact failed ids of each, and correct the ids of the earlier faults if the new cases fail for them too.
+- The two hooks lose their colours only through the runner. No function of the package writes a colour, and no option turns colours on or off.
 
 ### Planned files to create
 
-- `src/internal/runner/streams.ts`
-- `src/internal/runner/text-control-characters.test.ts`
+- `src/internal/runner/cleaned-answer.ts`
+- `src/internal/runner/cleaned-answer.test.ts`
+- `src/internal/runner/colours.test.ts`
 
 ### Planned files to edit
 
 - `src/internal/control-characters.ts`
 - `src/internal/control-characters.test.ts`
+- `src/internal/runner/streams.ts`
 - `src/internal/runner/run.ts`
-- `src/internal/runner/stdin.ts`
-- `src/adapters/commander.ts`
+- `src/internal/runner/json.ts`
 - `src/internal/conformance/cases.ts`
 - `src/internal/runner/control-character-faults.test.ts`
 
 ### Optional files that may be edited
 
 - `src/internal/runner/faulty-runners.test.ts`
-- `src/internal/runner/cli-arguments.property.test.ts`
+- `src/internal/runner/outcomes.test.ts`
 
 ### Boundary contracts
 
-`Runner.run(program, io)` does not change. Inside the runner, the wrapped host is the only way to a stream. Phase 04 adds the kind `rendered` to it, and phase 05 changes what the kind `document` does.
+The hooks' types do not change. `render` and `notes` receive the shown value, and every other hook the exact one. The kind `rendered` is the only write that can let a style sequence through.
 
 ### Test strategy
 
-- An answer that holds the characters is written without them, on a stdout that takes colours and on one that is no terminal — small · table · stdout exactly a[2Kbcde and a newline, stderr empty, code 0 · in-phase · ac-answer
-- The code units missing from what say writes are exactly the set, over U+0000 to U+FFFF without surrogates — small · table · the ranges of the spec's definition written out in the test · in-phase · ac-whole-set
-- No text of the program reaches a stream with a control character, whichever of its places it comes from — small · table · no control character on either stream, and the code of the same call without the characters · in-phase · ac-all-writes
-- A help that holds a colour sequence keeps the rest of it, whatever the environment of the tests — small · example · the help with [31m in it · in-phase · ac-all-writes
-- Only the control character of a sequence is removed from text, and a carriage return is one — small · example · stdout exactly one, a newline, [31mtwo and a newline · in-phase · ac-residue
-- The greet command of 0.1.0's README and a render that reads terminal.color type-check unchanged, and greet is protected — small · example · the type checker, and the greeting with [2K and without U+001B · in-phase · ac-default
-- A runner that leaves the characters in text, or marks them, fails the suite — medium · contract · the exact failed ids of each fault, text.control-characters among them · in-phase · ac-suite-catches
+- render and notes receive the answer without the characters, at any depth and in keys, and keep their colours — small · example · the answer written out without U+009B, and the coloured texts · in-phase · ac-input-depth
+- run, verdicts, handsOver and an error's sentence receive the exact value — small · table · recorded values that hold U+009B, and the code picked from the exact value · in-phase · ac-exact-values
+- A rendered text keeps its style sequences on a stream that takes colours — small · table · the text exactly as the hook returned it, and a newline · in-phase · ac-colour-kept
+- Elsewhere the same text has no residue of its colours — small · table · blocking: no tests and a newline, on no terminal and on a terminal without colours · in-phase · ac-colour-dropped
+- Under --json no note line holds a colour — small · example · the text blocking: no tests, parsed from the lines of notes, progress and say · in-phase · ac-colour-json
+- A value neither adds a colour nor ends one — small · example · the program's two sequences around [39m[32mall good · in-phase · ac-foreign
+- Nothing but a style sequence passes from a render — small · table · the literal text of the spec, and nested or unfinished sequences written out in the test · in-phase · ac-allowlist
+- Notes beside a document receive the exact value and are written without colours — small · example · the recorded name as answered, and the plain text on stderr · in-phase · ac-notes-document
+- An answer that cannot be cleaned is still written, plain, and exits 0 — small · table · the exact value recorded and the plain text, for a contract that wants U+009B, colliding keys, a Uint8Array and no contract · in-phase · ac-uncleanable
+- The walk refuses each kind of value it cannot clean, and reports when it changed nothing — small · table · the verdict written out for each kind, a cycle and a key named __proto__ included · in-phase
+- A command that answers nothing keeps its colours — small · example · the coloured text exactly, and a newline · in-phase · ac-nothing-answered
+- stdout and stderr are decided separately, and each hook is told of its own — small · table · style sequences on the one stream that takes colours, and the recorded terminal.color · in-phase · ac-per-stream
+- A runner with one of the four colour faults fails the suite — medium · contract · the exact failed ids of each fault, a colours case among them · in-phase · ac-suite-catches
 
 ### Implementation order
 
-1. Write the removal and its table test.
-2. Write `streams.ts`, then move the runner onto it, one write after the other, until `Io` is used only where the run starts.
-3. Set Commander's colour answers, with the test of a help.
-4. Write the runner's tests over every place a text comes from.
-5. Add the conformance case, then the two faults.
+1. Write the two passes over a rendered text, with their table tests.
+2. Write the walk that cleans an encoded form, with its table tests.
+3. Split the exact value from the shown one in `compose`, still writing as `text`, and see the released cases stay green.
+4. Add the kind `rendered` and use it for `render` and `notes`.
+5. Remove the style sequences from note lines.
+6. Add the two conformance cases, then the four faults.
 
 ### Excluded scope
 
-- Letting any style sequence through, which phase 04 does for `render` and `notes`.
-- Cleaning a document, which phase 05 does.
-- A change to the exported `usageSpec`.
+- Colours in `progress`, `say`, error sentences, help, topics, refusals and defects.
+- Ending a style that a rendered text leaves open.
+- Any function, flag or variable that turns colours on or off.
+- Documents, which phase 05 takes.
 
 ### Verification
 
-Run `mise exec -- pnpm check:full`. A search of `src/internal/runner/` finds the raw `write` of an output in `streams.ts` only, test files aside.
+Run `mise exec -- pnpm test src/internal/runner src/internal/conformance`, then `mise exec -- pnpm check:full`. The released cases `output.strip.reduced` and `output.none.as-is` pass unedited.
 
 ### Expected handoff content
 
-Describe the wrapped host: its type's name, its kinds, and what `compose` answers now, since phases 04 and 05 build on them. Explain every deviation from the file plan, and any write whose kind was not obvious.
+Say where the exact and the shown values part in `compose`, and how the answer's being uncleanable reaches the write. Name anything a contract can do that surprised you when a cleaned form is decoded. Explain every deviation from the file plan.
 
 ### Commit subject
 
-`feat(runner): remove control characters from every text`
+`feat(runner): render and notes write colours around a cleaned answer`
 
 ### Commit body
 
-The runner's functions write through kinds of write, and the kind for text
-removes the characters a terminal acts on. A write added later has to
-choose a kind. Commander no longer strips colours from help by reading
-the real process. The case text.control-characters holds every runner to
+render and notes receive the answer without control characters, and their
+style sequences pass on a stream that takes colours. Elsewhere, and in note
+lines, they are removed whole. Every other hook keeps the exact value. The
+cases colours.per-stream and colours.foreign-value hold every runner to
 it.
 
 ## Previous phase handoff
 
 ## What was delivered
 
-- src/internal/control-characters.ts is new and holds the only definition of the control-character set, exporting escapedControls, which writes every such character left raw by JSON.stringify as \u and four lower-case hexadecimal digits.
-- encodedText and every function of messages in src/internal/messages.ts now pass their JSON through escapedControls, with layout, key order and parsed values unchanged.
-- src/internal/conformance/cases.ts has the new case json.control-characters in the array controlCharacterCases, spread between exitCodeCases and gainCases.
-- src/internal/runner/control-character-faults.test.ts is new, with a faulty runner that leaves the characters raw in JSON and fails json.control-characters alone.
-- src/internal/control-characters.test.ts, src/internal/messages.test.ts and src/internal/runner/json-control-characters.test.ts are new tests of the set, the exported JSON functions and the runner's JSON.
+- src/internal/runner/streams.ts is new and exports the type Host, the Io with out and err replaced by streams that have no raw write, and streamOf, which wraps an Output into the kinds text (control characters removed), json and document (both written as they are), with isTerminal and color readable.
+- src/internal/control-characters.ts exports withoutControls, which removes every control character of a string and puts nothing in its place.
+- Every write of src/internal/runner/run.ts goes through a kind of write, and no function below the runner literal has the type Io.
+- compose in src/internal/runner/run.ts answers Presented: out and err, each an unstarted Effect<void> whose kind of write is already chosen, and code; present runs out, then err.
+- src/adapters/commander.ts tells Commander that both streams have colours, so help keeps its colour sequences until the runner cleans it.
+- src/internal/conformance/cases.ts has the new case text.control-characters, and its CallOptions take out and err, the facts of each stream.
+- src/internal/runner/control-character-faults.test.ts has two more faulty runners, raw characters in text and a mark for each character, each failing text.control-characters alone; src/internal/runner/text-control-characters.test.ts tests 29 places a text comes from.
 
 ## Key decisions and why
 
-- The set is a table of code point ranges, and only escapedControls is exported. — no-control-regex refuses a regular expression holding the characters, and Knip refuses an export no shipped code uses; phase 03 adds the function that removes them.
-- The conformance case looks for raw characters in its own literal list and does not use escapedControls to check output. — A broken escape function must not be able to pass the case that tests it.
+- The Io is wrapped in the runner literal of run.ts, field by field, and not by a function of streams.ts that takes an Io. — A declared Io parameter in a new file is a prefer-readonly-parameter-types finding, while the literal's parameter type is inferred; naming each field instead of spreading keeps the methods of an Io that is a class instance.
+- An empty text writes nothing, whatever the kind of write, and streamOf holds that rule. — The call sites each repeated it. They still add the final newline before the cleaning, so a render of control characters alone writes a newline.
+- The usage spec and a program the runner stops are written as text, and the record of --out and the contracts as json. — The exported usageSpec leaves DEL's neighbours, the C1 and the bidirectional controls, raw and does not change, so the runner cleans what it writes; the other two come from encodedText, which already escapes them.
 
 ## Exact locations (file paths and exported names)
 
-- src/internal/control-characters.ts — escapedControls
-- src/internal/messages.ts — encodedText, messages
-- src/internal/conformance/cases.ts — cases
+- src/internal/runner/streams.ts — Host, streamOf
+- src/internal/control-characters.ts — withoutControls, escapedControls
+- src/internal/runner/run.ts — runner
+- src/internal/runner/testing/hostile-program.ts — hostileProgram
 
 ## What a reader needs to know
 
-- In src/internal/runner/control-character-faults.test.ts, rewriting(rewrite) answers a Runner run function with both streams' writes rewritten, and the faulty table lists [fault, runner, failed ids]; later faults can reuse both.
-- Module-local helpers in cases.ts that later cases can reuse: HOSTILE, noRawControl, fromJson, field and controlCharacterCases.
-- No existing faulty runner in faulty-runners.test.ts fails the new case.
-- The lint baseline rejects lower-case hex in string escapes, strings with escaped backslashes that could be String.raw, four-digit hex numbers without a separator (0x20_2a), and conditionals inside test callbacks.
-- In the headless session pnpm lint, pnpm knip and pnpm check:full need an approval it does not have, but the gate's own piped oxlint and knip commands run; steme audit was not run by hand.
-- Text and documents are still written raw; phases 03 to 05 take them.
+- In compose, render without --json is written with io.out.text and notes without --json with io.err.text: phase 04 changes these two calls to its own kind. Phase 05 changes what document does in streamOf, where the output's isTerminal is at hand.
+- In control-character-faults.test.ts, landing(land) answers a runner that writes land(character) in place of each control character of the call's words, progress, say, render and help. It carries nothing in a call with --json or --out, but runs it through the same functions, because defect.line compares a defect's stack between the two modes.
+- defineCommand does not type-check a run that destructures progress or say and answers nothing: the test commands declare an output and answer an empty value with Effect.as.
+- In cases.ts, module-local helpers later cases can reuse: HOSTILE_TEXT (HOSTILE once cleaned), TEXT_STREAMS (streams that take colours, streams that are not terminals), talking, sayingLines, failingWithSentence and helpful.
+- No test covers the refusal of --out to a path that cannot be written. cli-arguments.property.test.ts was left unchanged: 500,000 sampled words of its Unicode source held no control character.
 
 ## Deviations and their justifications
 
-- (none)
+- It holds the program that text-control-characters.test.ts runs. Inside that test file it broke the lint limits on lines and on classes per file, and no baseline entry may be added. — `src/internal/runner/testing/hostile-program.ts`
 
 
 ## Previous phase file reconciliation
@@ -239,49 +252,59 @@ it.
 ## PHAX File Reconciliation
 
 ### Planned to create
-- [x] src/internal/control-characters.ts
-- [x] src/internal/control-characters.test.ts
-- [x] src/internal/messages.test.ts
-- [x] src/internal/runner/json-control-characters.test.ts
-- [x] src/internal/runner/control-character-faults.test.ts
+- [x] src/internal/runner/streams.ts
+- [x] src/internal/runner/text-control-characters.test.ts
 
 ### Planned to edit
-- [x] src/internal/messages.ts
+- [x] src/internal/control-characters.ts
+- [x] src/internal/control-characters.test.ts
+- [x] src/internal/runner/run.ts
+- [x] src/internal/runner/stdin.ts
+- [x] src/adapters/commander.ts
 - [x] src/internal/conformance/cases.ts
+- [x] src/internal/runner/control-character-faults.test.ts
 
-**Summary:** No deviations from the planned file lists.
+### Unplanned files created
+- src/internal/runner/testing/hostile-program.ts
+
+### Deviations
+> Each deviation is justified in the phase handoff with `phax handoff justify`.
+- unplanned-created src/internal/runner/testing/hostile-program.ts
+
+**Summary:** Deviations detected — see sections above.
 
 ## Current phase
 
 {
-  "id": "phase-03",
+  "id": "phase-04",
   "model": "claude-opus-5-6",
-  "effort": "medium",
-  "planMarkdownAnchor": "#phase-03-text-is-cleaned-whole",
+  "effort": "high",
+  "planMarkdownAnchor": "#phase-04-render-and-notes-may-write-colours",
   "plannedFilesToCreate": [
-    "src/internal/runner/streams.ts",
-    "src/internal/runner/text-control-characters.test.ts"
+    "src/internal/runner/cleaned-answer.ts",
+    "src/internal/runner/cleaned-answer.test.ts",
+    "src/internal/runner/colours.test.ts"
   ],
   "plannedFilesToEdit": [
     "src/internal/control-characters.ts",
     "src/internal/control-characters.test.ts",
+    "src/internal/runner/streams.ts",
     "src/internal/runner/run.ts",
-    "src/internal/runner/stdin.ts",
-    "src/adapters/commander.ts",
+    "src/internal/runner/json.ts",
     "src/internal/conformance/cases.ts",
     "src/internal/runner/control-character-faults.test.ts"
   ],
   "optionalFilesToEdit": [
     "src/internal/runner/faulty-runners.test.ts",
-    "src/internal/runner/cli-arguments.property.test.ts"
+    "src/internal/runner/outcomes.test.ts"
   ],
   "mode": "headless",
   "acceptance": null,
   "commit": {
-    "subject": "feat(runner): remove control characters from every text",
-    "body": "The runner's functions write through kinds of write, and the kind for text\nremoves the characters a terminal acts on. A write added later has to\nchoose a kind. Commander no longer strips colours from help by reading\nthe real process. The case text.control-characters holds every runner to\nit."
+    "subject": "feat(runner): render and notes write colours around a cleaned answer",
+    "body": "render and notes receive the answer without control characters, and their\nstyle sequences pass on a stream that takes colours. Elsewhere, and in note\nlines, they are removed whole. Every other hook keeps the exact value. The\ncases colours.per-stream and colours.foreign-value hold every runner to\nit."
   },
-  "title": "Text is cleaned whole"
+  "title": "Render and notes may write colours"
 }
 
 ## Protected paths
