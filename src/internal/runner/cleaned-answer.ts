@@ -47,6 +47,10 @@ function isPlain(value: object, properties: readonly Property[]): boolean {
   return prototype === Object.prototype || prototype === null;
 }
 
+/** A date, with nothing written on it: it holds a time and no text. */
+const isPlainDate = (value: object): boolean =>
+  Object.getPrototypeOf(value) === Date.prototype && Reflect.ownKeys(value).length === 0;
+
 const isSame = (before: readonly Property[], after: readonly Property[]): boolean =>
   before.every(([key, value], index) => {
     const [cleanKey, cleanValue] = after[index] ?? [];
@@ -58,14 +62,17 @@ function clean(value: unknown, within: readonly object[]): Clean | undefined {
   if (typeof value === "string") {
     return { value: withoutControls(value) };
   }
-  if (typeof value === "number" || typeof value === "boolean" || value === undefined) {
+  if (typeof value === "number" || typeof value === "bigint" || typeof value === "boolean") {
     return { value };
   }
-  if (value === null) {
+  if (value === undefined || value === null) {
     return { value };
   }
   if (typeof value !== "object" || within.includes(value)) {
     return undefined;
+  }
+  if (isPlainDate(value)) {
+    return { value };
   }
   const properties = propertiesOf(value);
   if (properties === undefined || !isPlain(value, properties)) {
@@ -91,9 +98,9 @@ function clean(value: unknown, within: readonly object[]): Clean | undefined {
 }
 
 /** The encoded form without control characters in its strings and its keys, at any depth. It
- *  cannot be cleaned when it holds anything but strings, numbers, booleans, null, undefined,
- *  arrays and plain objects, when it holds a cycle, or when two keys of an object are equal once
- *  cleaned. */
+ *  cannot be cleaned when it holds anything but strings, numbers, bigints, booleans, dates, null,
+ *  undefined, arrays and plain objects, when it holds a cycle, or when two keys of an object are
+ *  equal once cleaned. */
 export function cleanedForm(encoded: unknown): CleanedForm {
   const cleaned = clean(encoded, []);
   return cleaned === undefined

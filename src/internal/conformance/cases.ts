@@ -5058,6 +5058,23 @@ function cleanedForHooks(runner: Runner): Effect.Effect<readonly Check[]> {
   });
 }
 
+/** An answer with a date beside a text: the date holds no text, so the colours stay. */
+function datedAnswer(runner: Runner): Effect.Effect<readonly Check[]> {
+  const dated = defineCommand({
+    name: "dated",
+    summary: "answers a date and a text",
+    input: {},
+    output: strip(Schema.Struct({ at: Schema.Date, said: Str })),
+    exits: {},
+    run: () => Effect.succeed({ at: new Date(0), said: "a\u009Bb" }),
+    render: (value) => red(`${value.at.toISOString()} ${value.said}`),
+  });
+  return Effect.gen(function* () {
+    const called = yield* call(runner, [dated], ["dated"], BOTH_COLOURS);
+    return [ended(called, 0), is("out", `${red("1970-01-01T00:00:00.000Z ab")}\n`, called.out)];
+  });
+}
+
 /** An answer whose two keys are one once cleaned: `render` and `notes` receive it exact, and what
  *  they return is written without its colours. */
 function uncleanable(runner: Runner): Effect.Effect<readonly Check[]> {
@@ -5197,6 +5214,7 @@ const controlCharacterCases: readonly Case[] = [
         return verdict(
           ...(yield* foreignColour(runner)),
           ...(yield* cleanedForHooks(runner)),
+          ...(yield* datedAnswer(runner)),
           ...(yield* uncleanable(runner)),
         );
       }),
