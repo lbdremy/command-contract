@@ -7,6 +7,9 @@ class Point {
   public readonly x = 1;
 }
 
+/** A date that is an instance of another class. */
+const otherDate: unknown = Reflect.construct(Date, [0], Point);
+
 const cycle = (): unknown => {
   const loop: { inside: { self?: unknown } } = { inside: {} };
   loop.inside.self = loop;
@@ -42,6 +45,9 @@ describe("the cleaned form", () => {
   test.each([
     { what: "a string", given: "a\n\tb" },
     { what: "a number that is not one", given: Number.NaN },
+    { what: "a date", given: new Date(0) },
+    { what: "a date that is not one", given: new Date(Number.NaN) },
+    { what: "a bigint", given: 1n },
     { what: "nothing", given: undefined },
     { what: "null", given: null },
     { what: "an object", given: { rows: [{ text: "a" }, [], {}], on: false } },
@@ -68,11 +74,22 @@ describe("the cleaned form", () => {
   });
 });
 
+describe("a value that holds no text", () => {
+  test("a date and a bigint stay beside a string that is cleaned", () => {
+    const at = new Date(0);
+    expect(cleanedForm({ at, size: 2n, said: "a\u009Bb" })).toStrictEqual({
+      tag: "Cleaned",
+      form: { at, size: 2n, said: "ab" },
+      changed: true,
+    });
+  });
+});
+
 describe("a form that cannot be cleaned", () => {
   test.each([
     { what: "bytes", held: new Uint8Array([0x9b]) },
-    { what: "a date", held: new Date(0) },
-    { what: "a bigint", held: 1n },
+    { what: "a date with a text on it", held: Object.assign(new Date(0), { said: "\u009B" }) },
+    { what: "an instance of a class of dates", held: otherDate },
     { what: "a function", held: (): string => "\u009B" },
     { what: "a symbol", held: Symbol("a") },
     { what: "a symbol key", held: { [Symbol("a")]: 1 } },

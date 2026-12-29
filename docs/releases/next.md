@@ -11,8 +11,8 @@ as text. You have nothing to turn on, but some of what your program receives and
   each stream its three fields. To write on stderr what goes to stdout, pass `{ ...io, out: io.err }`.
 - **`render` and `notes` receive a cleaned answer.** The control characters are removed from every string and key of
   the value they receive. `run`, `verdicts`, `handsOver`, `texts` and `--json` keep the exact value. When the runner
-  cannot clean an answer, such as the value beside a document, the two functions receive the exact value and their
-  colours are removed.
+  cannot clean an answer, such as the value beside a document or one that holds a `Uint8Array`, the two functions
+  receive the exact value and their colours are removed. Dates are no obstacle.
 - **You can write colours in `render` and `notes`.** The runner keeps them when the stream is a terminal and NO_COLOR
   is unset, and removes them whole elsewhere.
 - **Take the colours out of your other texts.** In `progress`, `say`, the sentences of `texts` and the help, the

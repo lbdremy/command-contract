@@ -157,9 +157,10 @@ the colour, and the rest stays in the text. A red `x` would show as `[31mx[39m`,
 
 The runner also removes your colours when it cannot clean the value. That happens to the notes
 beside a document, and to a command that answers a value without an output contract. It happens
-too when the encoded output holds more than plain data, such as a `Uint8Array`. The last case is a
-cleaned output in which two keys become equal, or that the contract no longer accepts. `render`
-and `notes` then receive the exact value.
+too when the encoded output holds more than plain data and dates, such as a `Uint8Array` or an
+instance of a class. The last case is a cleaned output in which two keys become equal, or that the
+contract no longer accepts. `render` and `notes` then receive the exact value. `terminal.color`
+still says whether the stream takes colours.
 
 ## Three entries
 

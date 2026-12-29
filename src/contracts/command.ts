@@ -259,8 +259,8 @@ export interface CommandDef<
    *  whole otherwise; it removes every other control character. When the answer cannot be
    *  cleaned, it receives the exact value and its colours are removed. That is the case of a
    *  value without an output contract, `undefined` aside, of an encoded form holding more than
-   *  plain data, and of a cleaned form whose keys collide or that the contract does not
-   *  decode. */
+   *  plain data and dates, and of a cleaned form whose keys collide or that the contract does
+   *  not decode. `terminal.color` does not say so. */
   readonly render?: (value: Shown<O, A>, terminal: Terminal) => string;
   /** Lines for the standard error beside the output: a note for the person reading, never the
    *  output itself. Empty says nothing; under `--json` each line is a `note` line.
