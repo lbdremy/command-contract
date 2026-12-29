@@ -4580,10 +4580,33 @@ const exitCodeCases: readonly Case[] = [
  *  JSON holds it, each in its escaped form. */
 const HOSTILE = "a\u001B[2Kb\u009Bc\u202Ed\u007Fe";
 const HOSTILE_JSON = String.raw`a\u001b[2Kb\u009bc\u202ed\u007fe`;
-const RAW_CONTROLS = ["\u001B", "\u009B", "\u202E", "\u007F"];
+
+/** The whole set of control characters, as ranges of code points, both ends included. */
+const CONTROL_RANGES = [
+  [0x00, 0x08],
+  [0x0b, 0x1f],
+  [0x7f, 0x9f],
+  [0x06_1c, 0x06_1c],
+  [0x20_0e, 0x20_0f],
+  [0x20_2a, 0x20_2e],
+  [0x20_66, 0x20_69],
+] as const;
+
+const CONTROLS: readonly string[] = CONTROL_RANGES.flatMap(([first, last]) =>
+  Array.from({ length: last - first + 1 }, (_, index) => String.fromCodePoint(first + index)),
+);
+
+/** Tab, newline, and the characters that stand right beside a range of the set: all are kept. */
+const KEPT = "\t\n \u007E\u00A0\u061B\u061D\u200D\u2010\u2029\u202F\u2065\u206A";
+
+/** Every control character, each after a letter, then the characters to keep. */
+const EVERY = `${CONTROLS.map((char) => `x${char}`).join("")}y${KEPT}z`;
+
+/** `EVERY` as text holds it. */
+const EVERY_TEXT = `${"x".repeat(CONTROLS.length)}y${KEPT}z`;
 
 const noRawControl = (label: string, text: string): Check =>
-  RAW_CONTROLS.some((char) => text.includes(char))
+  CONTROLS.some((char) => text.includes(char))
     ? `${label} holds a raw control character`
     : undefined;
 
@@ -4682,6 +4705,27 @@ const writingBeside = defineCommand({
       written: [{ ...BESIDE, path: HOSTILE }],
     }),
 });
+
+const sayingEvery = defineCommand({
+  name: "every",
+  summary: "answers every control character",
+  input: {},
+  output: strip(Said),
+  exits: {},
+  run: () => Effect.succeed({ said: EVERY }),
+});
+
+/** An answer that holds the whole set: none is raw, and each reads back as it was. */
+function everyInJson(runner: Runner): Effect.Effect<readonly Check[]> {
+  return Effect.gen(function* () {
+    const called = yield* call(runner, [sayingEvery], ["every", "--json"]);
+    return [
+      ended(called, 0),
+      noRawControl("an answer with every control character", called.out),
+      is("every control character", EVERY, field(fromJson(called.out), "said")),
+    ];
+  });
+}
 
 /** One message line of stderr under `--json`, and what its strings must read back as. */
 interface HostileLine {
@@ -4806,6 +4850,17 @@ const sayingLines = defineCommand({
   render: () => "",
 });
 
+/** Says every control character, and the characters to keep. */
+const tellingEvery = defineCommand({
+  name: "tell",
+  summary: "says every control character",
+  input: {},
+  output: strip(Said),
+  exits: {},
+  run: ({ say }) => Effect.as(say(EVERY), { said: "" }),
+  render: () => "",
+});
+
 const failingWithSentence = defineCommand({
   name: "sorry",
   summary: "fails with a sentence",
@@ -4833,6 +4888,7 @@ function hostileTexts(runner: Runner, streams: CallOptions): Effect.Effect<reado
     { command: sayingRendered, code: 0, out: text, err: "" },
     { command: talking, code: 0, out: text, err: text },
     { command: sayingLines, code: 0, out: "one\n[31mtwo\n", err: "" },
+    { command: tellingEvery, code: 0, out: `${EVERY_TEXT}\n`, err: "" },
     { command: failingWithSentence, code: MAPPED, out: "", err: text },
   ];
   return Effect.gen(function* () {
@@ -5032,9 +5088,10 @@ function uncleanable(runner: Runner): Effect.Effect<readonly Check[]> {
   });
 }
 
-/** A document holding a C1 control and a carriage return, and what a terminal receives of it. */
-const HOSTILE_DOCUMENT = "a\u009Bb\r\n";
-const CLEANED_DOCUMENT = "ab\n";
+/** A document holding a carriage return and every control character, and what a terminal receives
+ *  of it. */
+const HOSTILE_DOCUMENT = `a\u009Bb\r\n${EVERY}`;
+const CLEANED_DOCUMENT = `ab\n${EVERY_TEXT}`;
 
 /** A command that writes that document, given as a string or as its UTF-8 bytes. */
 const hostileDocument = (bytes: () => string | Uint8Array): Command =>
@@ -5105,6 +5162,7 @@ const controlCharacterCases: readonly Case[] = [
         // Every control character of the runner's JSON is written in its escaped form.
         return verdict(
           ...(yield* hostileAnswers(runner)),
+          ...(yield* everyInJson(runner)),
           ...(yield* hostileLines(runner)),
           ...(yield* hostileRecord(runner)),
           ...(yield* hostileContracts(runner)),

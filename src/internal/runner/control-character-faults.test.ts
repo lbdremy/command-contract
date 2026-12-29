@@ -28,6 +28,16 @@ const unescaped = (text: string): string =>
 /** Leaves the characters raw in JSON, as `JSON.stringify` writes them. */
 const rawInJson = rewriting(unescaped);
 
+/** The escapes of the bidirectional isolates alone. */
+const ISOLATE_ESCAPES = /\\u(?<digits>206[6-9])/gu;
+
+/** Leaves the bidirectional isolates raw in JSON, and escapes the rest of the set. */
+const isolatesRawInJson = rewriting((text) =>
+  text.replaceAll(ISOLATE_ESCAPES, (_, digits: string) =>
+    String.fromCodePoint(Number.parseInt(digits, 16)),
+  ),
+);
+
 /** Where the private-use characters that carry the control characters start. */
 const CARRIED = 0xf_00_00;
 
@@ -80,6 +90,22 @@ const landing =
       { ...io, argv: io.argv.map((word) => carry(word)) },
     );
   };
+
+/** Leaves the bidirectional isolates in what `say` writes, and removes the rest of the set. */
+const isolatesInText: Runner["run"] = (program, io) => {
+  const commands = program.commands.map((command): typeof command => ({
+    ...command,
+    run: (context) =>
+      command.run({
+        ...context,
+        say: (text) => context.say(text.replaceAll(/[\u2066-\u2069]/gu, carried)),
+      }),
+  }));
+  return rewriting((text) => landed(text, unchanged))({ ...program, commands }, io);
+};
+
+/** Removes the tabs of what it writes, which are to be kept. */
+const withoutTabs = rewriting((text) => text.replaceAll("\t", ""));
 
 /** Hands `render` the value `run` succeeded with, whatever the runner hands it. */
 const exactForRender: Runner["run"] = (program, io) => {
@@ -162,6 +188,13 @@ const EVERY_TEXT = ["text.control-characters", "colours.per-stream", "colours.fo
 
 const faulty: readonly (readonly [string, Runner, readonly string[]])[] = [
   ["raw characters in JSON", { run: rawInJson }, ["json.control-characters"]],
+  ["the isolates raw in JSON", { run: isolatesRawInJson }, ["json.control-characters"]],
+  ["the isolates left in text", { run: isolatesInText }, ["text.control-characters"]],
+  [
+    "tabs removed",
+    { run: withoutTabs },
+    ["text.control-characters", "document.control-characters"],
+  ],
   ["raw characters in text", { run: landing((control) => control) }, EVERY_TEXT],
   ["a mark for each character", { run: landing(() => "\uFFFD") }, EVERY_TEXT],
   // What `run` succeeded with is not reduced by the output contract either.
