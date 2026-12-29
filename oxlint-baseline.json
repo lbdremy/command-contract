@@ -1231,7 +1231,7 @@
       "file": "src/internal/runner/run.ts",
       "rule": "max-lines-per-function",
       "kind": "diagnostic",
-      "count": 7,
+      "count": 6,
       "reason": "debt"
     },
     {
@@ -1245,7 +1245,7 @@
       "file": "src/internal/runner/run.ts",
       "rule": "no-nested-ternary",
       "kind": "diagnostic",
-      "count": 6,
+      "count": 3,
       "reason": "debt"
     },
     {
@@ -1322,7 +1322,7 @@
       "file": "src/internal/runner/run.ts",
       "rule": "unicorn/no-nested-ternary",
       "kind": "diagnostic",
-      "count": 6,
+      "count": 3,
       "reason": "debt"
     },
     {
