@@ -1,0 +1,8 @@
+{"$schema":"https://docs.phax.run/schemas/decide-verdicts/0.28.0.json","artifact":"docs/specs/2612291119-control-characters.md","verdicts":[
+{"question":"q-colour","chosen":"other","note":"Terminal.color stays. The values that render and notes receive are cleaned first, so what they return may hold colours written with any library; the runner lets only style sequences through, and removes them where the stream takes no colours. Every other text is cleaned whole. It abandons colours in progress, say and error sentences, and a render that rebuilds a sequence from a cleaned value can still style the text."},
+{"question":"q-json","chosen":"escape","note":"In all the JSON the runner writes, with or without --json, so that the value stays exact and the terminal shows harmless text."},
+{"question":"q-document-stdout","chosen":"other","note":"Cleaned when stdout is a terminal, exact when it is redirected or piped, with or without --json, as ls does with file names. It abandons the protection when another program prints the piped document as it is."},
+{"question":"q-document-file","chosen":"exact","note":"A file is not a terminal, and its bytes must be the ones the command gave."},
+{"question":"q-crash","chosen":"offer","note":"A protection that each program must write itself is one a program forgets, as holdline does today."},
+{"question":"q-nested-styles","chosen":"other","note":"Moot: the package offers no style functions. The program's own library combines styles."}
+]}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://docs.phax.run/schemas/decision-record-manifest/0.52.0.json",
+  "kind": "decision",
+  "decisionId": "2612291119-control-characters/01",
+  "artifact": "docs/specs/2612291119-control-characters.md",
+  "artifactKind": "spec",
+  "session": "resumed-authoring",
+  "doctrine": [
+    {
+      "kind": "default",
+      "name": "phax-decide-spec-doctrine",
+      "sha256": "fa647086ea83c8ce6e362f5dcf1297225bc4fefcb5e8effee20ce90413dfb5af"
+    }
+  ],
+  "questions": [
+    "q-colour",
+    "q-json",
+    "q-document-stdout",
+    "q-document-file",
+    "q-crash",
+    "q-nested-styles"
+  ],
+  "arbitrated": 6,
+  "departed": 3,
+  "sourceSha": "44157532685c0adf3e195fb0dd2d0fe3ca93a794",
+  "shape": "skeleton",
+  "provider": "claude-code",
+  "model": "claude-sonnet-5-6",
+  "effort": "medium",
+  "requestedModel": "claude-sonnet-5-6",
+  "mode": "verdicts",
+  "outcome": "committed",
+  "commit": "8e17ca3b9568e778b84ef10571566523bdc356db",
+  "usage": {
+    "available": true,
+    "usage": {
+      "provider": "claude-code",
+      "inputTokens": 2,
+      "cacheCreationInputTokens": 278413,
+      "cacheReadInputTokens": 0,
+      "outputTokens": 17923,
+      "totalCostUsd": 5.238690200000001
+    }
+  }
+}
