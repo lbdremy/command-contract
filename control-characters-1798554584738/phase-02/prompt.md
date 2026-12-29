@@ -82,10 +82,10 @@ Why: phax's writeDefect at commit 6f20509 and holdline's main both write the mes
 
 ## Plan outline
 
-- phase-01 — Each output stream says what it is ← current phase
+- phase-01 — Each output stream says what it is
   create: (none)
   edit: `src/contracts/command.ts`, `src/index.ts`, `src/index.test.ts`, `src/adapters/process-io.ts`, `src/adapters/process-io.test.ts`, `src/adapters/commander.ts`, `src/internal/runner/run.ts`, `src/internal/conformance/memory-io.ts`, `src/internal/conformance/text-mode.test.ts`, `src/internal/runner/testing/memory-io.ts`
-- phase-02 — JSON escapes the control characters
+- phase-02 — JSON escapes the control characters ← current phase
   create: `src/internal/control-characters.ts`, `src/internal/control-characters.test.ts`, `src/internal/messages.test.ts`, `src/internal/runner/json-control-characters.test.ts`, `src/internal/runner/control-character-faults.test.ts`
   edit: `src/internal/messages.ts`, `src/internal/conformance/cases.ts`
 - phase-03 — Text is cleaned whole
@@ -108,127 +108,171 @@ The full plan is at `.phax-context/plan.md`; read it only when this phase needs 
 
 ## Approved plan: current phase
 
-## phase-01 — Each output stream says what it is {#phase-01-each-output-stream-says-what-it-is}
+## phase-02 — JSON escapes the control characters {#phase-02-json-escapes-the-control-characters}
 
 **Recommended model:** claude-sonnet-5-6
 **Recommended effort:** medium
 
-Give `Io` one output for each stream, each saying whether it is a terminal and whether it takes colours, and tell `render` of stdout and `notes` of stderr. What the runner writes does not change in this phase.
+Write every control character of the runner's JSON, and of the exported JSON functions, in its escaped form, so that a terminal shows harmless text and a parser reads the same value.
 
 ### Detailed instructions
 
-- In `src/contracts/command.ts`, add and document `interface Output { readonly write: (text: string) => Effect.Effect<void>; readonly isTerminal: boolean; readonly color: boolean }`. In `Io`, replace `terminal`, `out` and `err` with `readonly columns: number`, `readonly out: Output` and `readonly err: Output`. `Terminal` stays `{ columns, color }`. The documentation comment of `Io` stands above `ErrorText` today: put it back above `Io`, and write it for the new shape.
-- Export the type `Output` from `src/index.ts`, and add it to the pinned list of gained types in `src/index.test.ts`.
-- In `src/adapters/process-io.ts`, rename the local interface `Output` (the stream of a process) to a name that does not clash, such as `HostStream`. `processIo` answers `columns` from stdout, 80 when stdout is not a terminal or has no number, and builds `out` and `err` each from its own stream: `isTerminal` is that stream's `isTTY === true`, and `color` is `isTerminal` while `env.NO_COLOR` is undefined. An empty NO_COLOR counts as set. Update the comments that say the terminal is read of stdout alone.
-- In `src/internal/runner/run.ts`, replace every `io.out(text)` and `io.err(text)` with `io.out.write(text)` and `io.err.write(text)`. The calls are in `defectOut`, `refusedOut`, `present`, `execute` (`progress`, `say`, the texts of a failure), `printContracts`, `envRefusedOut`, `guardThen`, the usage spec and usage flag, the topics, the displayed help and version, the preflight refusal and the notice. Search the file until none is left.
-- In `compose` of the same file, hand `render` the object `{ columns: io.columns, color: io.out.color }` and `notes` the object `{ columns: io.columns, color: io.err.color }`. Keep the two keys in that order and add none: the released case `output.strip.reduced` compares them with `JSON.stringify`. Type the hooks with `Terminal` in place of `Io["terminal"]`.
-- In `src/adapters/commander.ts`, `parseCall` uses only the columns of the terminal it is handed. Narrow its parameter type to what it uses, and pass the columns from `run.ts`.
-- In `src/internal/conformance/memory-io.ts`, keep the option `terminal?: Terminal`, which released cases pass, and add optional facts for each stream, such as `out?` and `err?` of `{ isTerminal, color }`. With `terminal` alone, both streams take its `color`, and `isTerminal` equals that `color`. With nothing given, there are 80 columns and neither stream is a terminal. The results `out()`, `err()` and `writes()` of the helper do not change.
-- In `src/internal/runner/testing/memory-io.ts`, keep `columns?` and `color?`, with `color` setting both streams the same way, and add the same optional facts for each stream.
-- In `src/internal/conformance/text-mode.test.ts`, the wrapper replaces `io.out` and `io.err` by functions. Make it replace the `write` of each: `out: { ...io.out, write: … }`.
-- In `src/adapters/process-io.test.ts`, give the fake process an `isTTY` for stderr, and rewrite the assertions on `io.terminal`, `io.out("a")` and `io.err("b")` for the new shape. The file may import only the Node modules it imports today.
-- These users build no `Io` of their own and should need no change: `argv-inputs.test.ts`, `cli-arguments.property.test.ts`, `json.test.ts` (it spreads the helper's `io`), `faulty-runners.test.ts`, `never-exits.test.ts` and `stdin-flag.test.ts`. Let the type checker confirm it.
-- Edit no released conformance case, and write no disable comment, type assertion or baseline entry.
+- Create `src/internal/control-characters.ts`. It holds the one definition of the set: U+0000 to U+001F except U+0009 and U+000A, U+007F to U+009F, U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069. Recognise a character by its code point in a scan. Do not write a regular expression that holds control characters: the lint rule `no-control-regex` refuses it, and no baseline entry may be added.
+- Export from it only what this phase uses, a function that takes the output of `JSON.stringify` and answers it with every raw control character as `\u` and four lower-case hexadecimal digits. Knip refuses an export that no shipped code uses, so the function that removes the characters comes in phase 03.
+- In `src/internal/messages.ts`, pass the result of `JSON.stringify` through it in `encodedText` and in `compact`. A raw control character can only stand inside a JSON string there. The layout, the order of the keys, the `$schema` key first and the last newline do not change. Say in the comments of both that the characters are escaped.
+- This covers the answer with and without `--json`, the record of `--out`, the contracts of `--json-schema` and the five message lines, because all of them are written by these two functions. Check it by searching `src/internal/runner/` for any other `JSON.stringify` whose result is written on a stream. The one in `outcome.ts` lays out an error's fields as text, and stays.
+- In `src/internal/conformance/cases.ts`, add an array of new cases for this spec, such as `controlCharacterCases`, and spread it in the final table after `...exitCodeCases` and before `...gainCases`. Add the case `json.control-characters`. With the text `a\u001b[2Kb\u009bc\u202ed\u007fe` it checks that an answer with a render under `--json`, and an answer without a render with and without `--json`, hold the escaped text, hold no raw control character and parse to the original. It checks the same on a `note`, an `error`, a `refused` and a `written` line, on the record of `--out` with a path that holds U+009B, and on the contracts of a command whose schema has a `description` that holds U+009B and U+007F.
+- Rules for a new case: write the characters as escapes in the source, never raw. Do not check the program's defect code. Do not use environment variables, stripped flags, `--` or attached dash values, which existing faulty runners break. Do not make a call depend on the result of another. Keep each function within 50 lines, and use no `Object(x)`, because the lint baseline counts them.
+- Create `src/internal/runner/control-character-faults.test.ts`. Its first fault is a runner that leaves the characters raw in JSON: a wrapper around the package's runner that turns the escapes of U+007F and above back into raw characters in what it writes. The test names the exact ids that `conformance` reports as failed for it. Write a faulty runner as `const x: Runner["run"] = (program, io) => …`, so that its parameter types are inferred.
+- New test files import neither `node:*` nor `fast-check`, which the baseline of `steme audit` accepts file by file. Use tables over every code unit instead.
+- Add no `summary` key to the contracts of a command (`src/internal/catalogue.ts`): the released case `catalogue.command` pins the entry. Prove the rule on the `description` of a schema, as the spec's criterion says, with the characters in the command's summary too.
 
 ### Planned files to create
 
-- (none)
+- `src/internal/control-characters.ts`
+- `src/internal/control-characters.test.ts`
+- `src/internal/messages.test.ts`
+- `src/internal/runner/json-control-characters.test.ts`
+- `src/internal/runner/control-character-faults.test.ts`
 
 ### Planned files to edit
 
-- `src/contracts/command.ts`
-- `src/index.ts`
-- `src/index.test.ts`
-- `src/adapters/process-io.ts`
-- `src/adapters/process-io.test.ts`
-- `src/adapters/commander.ts`
-- `src/internal/runner/run.ts`
-- `src/internal/conformance/memory-io.ts`
-- `src/internal/conformance/text-mode.test.ts`
-- `src/internal/runner/testing/memory-io.ts`
+- `src/internal/messages.ts`
+- `src/internal/conformance/cases.ts`
 
 ### Optional files that may be edited
 
-- `src/internal/runner/outcomes.test.ts`
-- `src/internal/runner/json.test.ts`
+- `src/internal/runner/faulty-runners.test.ts`
 
 ### Boundary contracts
 
-`Io` is a public type. After this phase it is `{ argv, stdin, stdinIsTerminal, readFile, writeFile, env, columns, out, err }`, where `out` and `err` are `Output { write, isTerminal, color }`. Phases 03 to 05 read `isTerminal` and `color` from the output they write to, and from nowhere else.
+`encodedText` and `messages` are public. Their signatures do not change, and their results parse to the same values as before. Only the bytes of strings that hold U+007F or a later control character change.
 
 ### Test strategy
 
-- processIo says of stdout and stderr, each on its own, whether it is a terminal and takes colours — small · table · the facts expected for stdout alone a terminal, stderr alone a terminal, and both with NO_COLOR set to the empty string · in-phase · ac-process-streams
-- processIo writes on the stream it was asked to write on, and reads the columns of stdout — small · example · the texts a fake process received on each stream, and 80 columns without a terminal · in-phase
-- render is told of stdout and notes of stderr — small · table · the terminal each hook recorded for streams that differ · in-phase · ac-per-stream
+- The escaped code units are exactly the set, each in its own form, over U+0000 to U+FFFF — small · table · the ranges of the spec's definition written out in the test, and JSON.parse giving back each character · in-phase
+- A JSON answer holds each character escaped, none raw, and parses to the original — small · table · the literal escaped text, and the original value · in-phase · ac-json-answer
+- The record of --out and the contracts of --json-schema hold no raw control character and keep their values — small · example · the path as given and the schema description as declared · in-phase · ac-json-others
+- Each of the five message lines holds no raw control character and parses to the original characters — small · table · the texts handed to the command, its error, its refusal and its defect · in-phase · ac-json-lines
+- encodedText and every function of messages escape the characters and keep the strings — small · table · the original strings, read back with JSON.parse · in-phase · ac-json-exports
+- JSON without these characters keeps its bytes, accents and emoji included — small · example · the literal output of 0.1.0, written out in the test · in-phase · ac-json-unchanged
+- The package's runner passes json.control-characters and every released case — medium · contract · a conformance report with no failed case · in-phase · ac-suite-passes
+- A runner that leaves the characters raw in JSON fails the suite — medium · contract · the exact failed ids, json.control-characters among them · in-phase · ac-suite-catches
 
 ### Implementation order
 
-1. Change the contract's types and the entry's exports.
-2. Change `processIo` and its tests.
-3. Change the runner and the Commander adapter.
-4. Change the two in-memory helpers and the text-mode wrapper.
-5. Add the test that the hooks are told of their own stream, beside the ones of `terminal` in `outcomes.test.ts`.
+1. Write the set and the escape, with the table test over every code unit.
+2. Use it in `encodedText` and `compact`, with their tests.
+3. Write the runner's tests for the answer, the record, the contracts and the lines.
+4. Add the conformance case, then the faulty runner that fails it.
 
 ### Excluded scope
 
-- Any change to what the runner writes.
-- The comments on `Document`, `Terminal`, `render`, `notes` and `document`, which phase 07 rewrites once every rule holds.
-- New conformance cases.
+- Text and documents, which phases 03 to 05 take.
+- The style sequences of a note, which phase 04 removes.
+- A `summary` key in the contracts.
 
 ### Verification
 
-Run `mise exec -- pnpm typecheck`, then `mise exec -- pnpm test`. Every released conformance case passes unedited. A search of `src/` finds no `io.terminal`, and no call of `io.out(` or `io.err(` on an `Io`.
+Run `mise exec -- pnpm test src/internal/messages.test.ts src/internal/control-characters.test.ts src/internal/runner src/internal/conformance`, then `mise exec -- pnpm check:full`. No baseline file changes except by shrinking.
 
 ### Expected handoff content
 
-Say what the options of the two in-memory helpers are called, since phases 03 to 05 use them. Explain every file edited outside the plan, and every planned file left alone.
+Name the exported function, the array that holds the new cases, and the helpers of the fault test file that later phases can reuse. Explain every deviation from the file plan, and say whether an existing faulty runner fails the new case too.
 
 ### Commit subject
 
-`feat(contract)!: each output stream of an Io says what it is`
+`feat(json): escape every control character in the runner's JSON`
 
 ### Commit body
 
-An Io has one output for each stream, with its write, whether it is a
-terminal and whether it takes colours. render is told of stdout, and
-notes of stderr. processIo reads each stream on its own.
+encodedText and messages write DEL, the C1 controls and the bidirectional
+controls as \u escapes, as JSON already does for the C0 controls. A parser
+reads the same value. The case json.control-characters holds every runner
+to it.
 
 ## Previous phase handoff
 
-(no previous phase)
+## What was delivered
+
+- src/contracts/command.ts exports a new interface Output { write, isTerminal, color }, also exported from src/index.ts, and Io now has columns, out: Output and err: Output in place of terminal and the out and err functions.
+- processIo in src/adapters/process-io.ts builds out and err each from its own stream, and takes columns from stdout, 80 when stdout is not a terminal or has no number.
+- src/internal/runner/run.ts writes through io.out.write and io.err.write, and tells render of stdout's color and notes of stderr's color.
+- Both in-memory Io helpers accept isTerminal and color facts for each stream.
+
+## Key decisions and why
+
+- The per-stream options are named out and err in src/internal/conformance/memory-io.ts, and outStream and errStream in src/internal/runner/testing/memory-io.ts. — The runner helper already uses out and err for the recorded writes of its MemoryIo and Call results, and released conformance cases still pass terminal to the suite helper.
+- parseCall's TerminalSpec in src/adapters/commander.ts holds columns only. — The adapter reads nothing else; whether a stream takes colours is not passed to Commander.
+
+## Exact locations (file paths and exported names)
+
+- src/contracts/command.ts — Io, Output, Terminal
+- src/adapters/process-io.ts — processIo, HostProcess
+- src/internal/conformance/memory-io.ts — memoryIo, MemoryIoOptions
+- src/internal/runner/testing/memory-io.ts — memoryIo, call, MemoryIoOptions
+
+## What a reader needs to know
+
+- In both helpers, a stream given no facts takes color (terminal.color or color, false by default) as both isTerminal and color, so a terminal without colours has to be given through out/err or outStream/errStream.
+- Nothing in the runner reads isTerminal yet, and what the runner writes is unchanged; the comments on Document, Terminal, render, notes and document are left for phase-07.
+- Lint ratchet traps met here: a new test.each inside an existing describe can trip max-lines-per-function, a mutable array parameter trips prefer-readonly-parameter-types, and a concise arrow returning push() as a void callback trips strict-void-return.
+- mise exec -- pnpm and running a python script needed an approval the headless session did not have; plain pnpm scripts ran.
+
+## Deviations and their justifications
+
+- (none)
+
+
+## Previous phase file reconciliation
+
+## PHAX File Reconciliation
+
+### Planned to edit
+- [x] src/contracts/command.ts
+- [x] src/index.ts
+- [x] src/index.test.ts
+- [x] src/adapters/process-io.ts
+- [x] src/adapters/process-io.test.ts
+- [x] src/adapters/commander.ts
+- [x] src/internal/runner/run.ts
+- [x] src/internal/conformance/memory-io.ts
+- [x] src/internal/conformance/text-mode.test.ts
+- [x] src/internal/runner/testing/memory-io.ts
+
+### Optional files touched
+- src/internal/runner/outcomes.test.ts
+
+**Summary:** No deviations from the planned file lists.
 
 ## Current phase
 
 {
-  "id": "phase-01",
+  "id": "phase-02",
   "model": "claude-sonnet-5-6",
   "effort": "medium",
-  "planMarkdownAnchor": "#phase-01-each-output-stream-says-what-it-is",
-  "plannedFilesToCreate": [],
+  "planMarkdownAnchor": "#phase-02-json-escapes-the-control-characters",
+  "plannedFilesToCreate": [
+    "src/internal/control-characters.ts",
+    "src/internal/control-characters.test.ts",
+    "src/internal/messages.test.ts",
+    "src/internal/runner/json-control-characters.test.ts",
+    "src/internal/runner/control-character-faults.test.ts"
+  ],
   "plannedFilesToEdit": [
-    "src/contracts/command.ts",
-    "src/index.ts",
-    "src/index.test.ts",
-    "src/adapters/process-io.ts",
-    "src/adapters/process-io.test.ts",
-    "src/adapters/commander.ts",
-    "src/internal/runner/run.ts",
-    "src/internal/conformance/memory-io.ts",
-    "src/internal/conformance/text-mode.test.ts",
-    "src/internal/runner/testing/memory-io.ts"
+    "src/internal/messages.ts",
+    "src/internal/conformance/cases.ts"
   ],
   "optionalFilesToEdit": [
-    "src/internal/runner/outcomes.test.ts",
-    "src/internal/runner/json.test.ts"
+    "src/internal/runner/faulty-runners.test.ts"
   ],
   "mode": "headless",
   "acceptance": null,
   "commit": {
-    "subject": "feat(contract)!: each output stream of an Io says what it is",
-    "body": "An Io has one output for each stream, with its write, whether it is a\nterminal and whether it takes colours. render is told of stdout, and\nnotes of stderr. processIo reads each stream on its own."
+    "subject": "feat(json): escape every control character in the runner's JSON",
+    "body": "encodedText and messages write DEL, the C1 controls and the bidirectional\ncontrols as \\u escapes, as JSON already does for the C0 controls. A parser\nreads the same value. The case json.control-characters holds every runner\nto it."
   },
-  "title": "Each output stream says what it is"
+  "title": "JSON escapes the control characters"
 }
 
 ## Protected paths
