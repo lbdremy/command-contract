@@ -26,6 +26,59 @@ export function withoutControls(text: string): string {
   return out;
 }
 
+const ESCAPE = 0x1b;
+
+/** What may stand between the bracket and the `m` of a style sequence. */
+const PARAMETERS = "0123456789;:";
+
+/** Where the style sequence that starts at `at` ends, or `at` when none starts there. A style
+ *  sequence is U+001B, `[`, any number of digits, semicolons and colons, then `m`. */
+function styleEnd(text: string, at: number): number {
+  if (text.codePointAt(at) !== ESCAPE || text[at + 1] !== "[") {
+    return at;
+  }
+  let end = at + 2;
+  while (end < text.length && PARAMETERS.includes(text.charAt(end))) {
+    end += 1;
+  }
+  return text[end] === "m" ? end + 1 : at;
+}
+
+/** The text read once, from its start: each style sequence of the text as given is kept or removed
+ *  whole, and so is each other control character. What a removal brings together is not read
+ *  again, so it never makes a sequence. */
+function sifted(
+  text: string,
+  kept: { readonly styles: boolean; readonly controls: boolean },
+): string {
+  let out = "";
+  let at = 0;
+  while (at < text.length) {
+    const end = styleEnd(text, at);
+    if (end > at) {
+      out += kept.styles ? text.slice(at, end) : "";
+      at = end;
+    } else {
+      out += kept.controls || !isControl(text.codePointAt(at) ?? 0) ? text.charAt(at) : "";
+      at += 1;
+    }
+  }
+  return out;
+}
+
+/** The text with its style sequences, and without any other control character. */
+export const withStylesAlone = (text: string): string =>
+  sifted(text, { styles: true, controls: false });
+
+/** The text without its style sequences, each removed whole, nor any other control character. */
+export const withoutStylesOrControls = (text: string): string =>
+  sifted(text, { styles: false, controls: false });
+
+/** The text without its style sequences, each removed whole; any other control character stays, for
+ *  JSON to escape. */
+export const withoutStyles = (text: string): string =>
+  sifted(text, { styles: false, controls: true });
+
 /** `\u` and four lower-case hexadecimal digits. */
 const escaped = (code: number): string => `\\u${code.toString(16).padStart(4, "0")}`;
 

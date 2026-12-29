@@ -103,6 +103,29 @@ describe("the output, reduced before render", () => {
   });
 });
 
+describe("an output without control characters", () => {
+  test("is decoded once: render, notes and the verdicts receive one value", async () => {
+    const hook = vi.fn<(value: unknown) => string>(() => "");
+    const holds = vi.fn<(value: unknown) => boolean>(() => false);
+    const command = defineCommand({
+      name: "show",
+      summary: "show one",
+      input: {},
+      exits: {},
+      output: strip(TodoView),
+      verdicts: { 4: holds },
+      run: () => Effect.succeed({ id: "t1", name: "one" }),
+      render: hook,
+      notes: hook,
+    });
+    await call(programOf([command]), { argv: ["show"] });
+    const exact = holds.mock.calls[0]?.[0];
+    expect(exact).toStrictEqual({ id: "t1", name: "one" });
+    expect(hook.mock.calls[0]?.[0]).toBe(exact);
+    expect(hook.mock.calls[1]?.[0]).toBe(exact);
+  });
+});
+
 class Gone extends Data.TaggedError("Gone")<object> {}
 class EmptyName extends Data.TaggedError("EmptyName")<object> {}
 class Big extends Data.TaggedError("Big")<{
