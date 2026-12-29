@@ -9,8 +9,8 @@ import { hostileProgram } from "./testing/hostile-program.ts";
 import { call } from "./testing/memory-io.ts";
 import type { Call, MemoryIoOptions } from "./testing/memory-io.ts";
 
-const HOSTILE = "a\u001B[2Kb\u009Bc\u202Ed\u007Fe";
-const CLEAN = "a[2Kbcde";
+const HOSTILE = "a\u001B[2Kb\u009Bc\u202Ed\u007Fe\u001B[31mf";
+const CLEAN = "a[2Kbcde[31mf";
 
 /** The spec's definition, written out, both ends included. */
 const DEFINITION = [
@@ -35,7 +35,8 @@ const CODE_UNITS = Array.from({ length: 0x1_00_00 }, (_, code) => code).filter(
 const controlsIn = (text: string): readonly number[] =>
   DEFINED.filter((code) => text.includes(String.fromCodePoint(code)));
 
-/** A place a text of the program comes from, and the call that writes it. */
+/** A place a text of the program comes from, and the call that writes it. What `notes` returns is
+ *  not among them: its colours are the program's own, and `colours.test.ts` holds them. */
 interface Place {
   readonly place: string;
   readonly argv: (text: string) => readonly string[];
@@ -55,7 +56,6 @@ const Port = Schema.Struct({ TOOL_PORT: Schema.Literal("80") });
 
 const places: readonly Place[] = [
   named("a render", 0, "rendered"),
-  named("notes", 0, "noted"),
   named("progress", 0, "progressing"),
   named("say", 0, "saying"),
   named("an error's sentence", 3, "sentence"),
@@ -95,7 +95,7 @@ const places: readonly Place[] = [
   },
   {
     place: "the notice",
-    argv: () => ["noted"],
+    argv: () => ["rendered"],
     extra: (text) => ({ notice: () => text }),
     code: 0,
   },
@@ -122,7 +122,11 @@ const places: readonly Place[] = [
 
 const callPlace = async (place: Place, text: string): Promise<Call> => {
   const program = { ...hostileProgram(text), ...place.extra?.(text) };
-  const result = await call(program, { argv: place.argv(text), env: place.env?.(text) ?? {} });
+  const result = await call(program, {
+    argv: place.argv(text),
+    env: place.env?.(text) ?? {},
+    color: true,
+  });
   return result;
 };
 
@@ -147,15 +151,18 @@ describe("a text of the program", () => {
     expect(missing).toStrictEqual(DEFINED);
   });
 
-  test.each(places)("$place writes no control character", async (place) => {
-    const result = await callPlace(place, HOSTILE);
-    const clean = await callPlace(place, CLEAN);
-    const written = result.out.join("") + result.err.join("");
-    expect(written).toContain("[2K");
-    expect(controlsIn(written)).toStrictEqual([]);
-    expect(result.code).toBe(place.code);
-    expect(clean.code).toBe(place.code);
-  });
+  test.each(places)(
+    "$place writes no control character on streams that take colours",
+    async (place) => {
+      const result = await callPlace(place, HOSTILE);
+      const clean = await callPlace(place, CLEAN);
+      const written = result.out.join("") + result.err.join("");
+      expect(written).toContain("[2K");
+      expect(controlsIn(written)).toStrictEqual([]);
+      expect(result.code).toBe(place.code);
+      expect(clean.code).toBe(place.code);
+    },
+  );
 
   test("only the control character of a sequence is removed, a carriage return among them", async () => {
     const result = await call(hostileProgram("one\r\n\u001B[31mtwo"), { argv: ["saying"] });
