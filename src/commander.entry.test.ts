@@ -6,7 +6,7 @@ const read = (path: string): string => readFileSync(new URL(path, import.meta.ur
 
 const INDEX = "./commander.entry.ts";
 
-const pinnedValues = ["processIo", "runner"];
+const pinnedValues = ["processIo", "runner", "writeDefect"];
 const pinnedTypes = ["HostProcess"];
 
 const withoutComments = (source: string): string =>

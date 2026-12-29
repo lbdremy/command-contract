@@ -5,3 +5,4 @@
 export { processIo } from "./adapters/process-io.ts";
 export type { HostProcess } from "./adapters/process-io.ts";
 export { runner } from "./internal/runner/run.ts";
+export { writeDefect } from "./internal/runner/write-defect.ts";
