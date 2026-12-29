@@ -22,9 +22,20 @@ drift. Once phax depends on the package, the package is the library's one home.
    brings is listed in phax's release notes.
 2. **No change of behaviour lands in phax's copy meanwhile**, except the two below. It goes to the package, then phax
    takes the version. Both exceptions must be in the package before phax takes it:
-   - the control characters removed from text, which phax has done since 2026-12-24 (`control-characters`);
+   - the control characters removed from text, which phax has done since 2026-12-24. The package now holds this
+     exception, `control-characters`;
    - the next steps, which phax builds first by the maintainer's decision of 2026-12-28 (`next-steps` in the roadmap).
 3. **The spec lives in phax,** where the change is made.
+
+## Where the package differs from phax's copy
+
+phax's release notes list these differences when phax takes the package:
+
+- A document that is redirected or piped keeps its exact bytes, while phax's copy cleans it. The package cleans a
+  document only when stdout is a terminal.
+- All the JSON that the runner writes escapes the control characters. phax's copy removes them from some of it and
+  leaves them raw in the rest.
+- `render` and `notes` may write colours, around values that are cleaned before they receive them.
 
 ## Open questions
 

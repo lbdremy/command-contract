@@ -60,7 +60,8 @@ export const messages = {
         digest: record.digest,
       })),
     }),
-  /** A call the runner would not run. `text` is what the text form writes, without its newline. */
+  /** A call the runner would not run. `text` is the text form's sentence, without its newline;
+   *  the line holds its control characters escaped, where the text form removes them. */
   refused: (line: {
     readonly source: RefusalSource;
     readonly path: readonly (string | number)[];
@@ -76,7 +77,7 @@ export const messages = {
       text: line.text,
       exit: line.exit,
     }),
-  /** What no command declared: a bug. `text` is what the text form writes, without its newline. */
+  /** What no command declared: a bug. `text` is as in `refused`. */
   defect: (line: { readonly text: string; readonly exit: number }): string =>
     compact({ kind: "defect", text: line.text, exit: line.exit }),
 } as const;

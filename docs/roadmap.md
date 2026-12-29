@@ -36,8 +36,8 @@ The rules of the queue:
 
 ## Then — before the programs take it
 
-- [ ] **`control-characters`** — `docs/briefs/control-characters.md`, spec. The runner removes from its text the
-      characters that a terminal acts on. phax's copy has done so since 2026-12-24, and the package does not.
+- [x] **`control-characters`** (2026-12-29) — `docs/briefs/control-characters.md`, spec. The runner removes from its
+      text the characters that a terminal acts on, as phax's copy has done since 2026-12-24.
 - [ ] **`next-steps`** — no brief yet, and it waits on phax. An error and an answer carry the commands to run next, as
       data. phax builds it first in its own copy (spec `next-steps-as-data`), so that its shape is tried on real
       commands before the package publishes it. The maintainer decided so on 2026-12-28.

@@ -79,7 +79,8 @@ export interface Tagged {
  *  with its `defect` (the runner refuses a program where they collide, before it runs anything). */
 export type ExitCode = number;
 
-/** What the runner knows of the terminal it prints to, read once, handed to every renderer. */
+/** What `render` or `notes` is told of the stream its text is written on: the width, and whether
+ *  that stream takes colours. `color` speaks of stdout for `render`, and of stderr for `notes`. */
 export interface Terminal {
   readonly columns: number;
   readonly color: boolean;
@@ -97,8 +98,9 @@ export type OutputRequired<O, A> = [O] extends [undefined]
   : unknown;
 
 /** A document a command answers: bytes that are the document itself, not a view of it. The runner
- *  writes them on stdout as they are, in both modes, and calls no `render`; `--out` writes the same
- *  bytes to a file. */
+ *  writes them on stdout, with or without `--json`, and calls no `render`. They keep their bytes
+ *  when stdout is no terminal, and in the file that `--out` writes. On a terminal the runner
+ *  removes their control characters. */
 export interface Document {
   /** The document's bytes; text is written as UTF-8. Nothing is added to them. */
   readonly bytes: Uint8Array | string;
@@ -150,12 +152,14 @@ export interface StdinDocument {
 export interface RunContext<I extends Inputs, P = unknown> {
   readonly input: Parsed<I>;
   /** A line for the person reading, written on
-   *  stderr at once — a `note` line under `--json` — while `run` runs, never the output itself. */
+   *  stderr at once — a `note` line under `--json` — while `run` runs, never the output itself.
+   *  The text is cleaned whole, its colours included; a `note` line drops its style sequences and
+   *  holds its other control characters escaped. */
   readonly progress: (text: string) => Effect.Effect<void>;
   /** A line for the person reading, written on
    *  stdout at once while `run` runs — before a prompt, before a session — and a `note` line on
    *  stderr under `--json`. Never the command's answer, which its render writes; an empty text
-   *  writes nothing. */
+   *  writes nothing. The text is cleaned as `progress` cleans its own. */
   readonly say: (text: string) => Effect.Effect<void>;
   /** The stdin document as read, beside its
    *  decoded form in `input.stdin`, when the command declares `stdin` and a document was read;
@@ -232,7 +236,9 @@ export interface CommandDef<
   /** The sentence a person reads for an
    *  error, by its tag, written on stderr without `--json` in place of the runner's own. Under
    *  `--json` the `error` line alone is written. The errors are inferred from `run`, in the
-   *  order a definition's keys are written: write `texts` after a `run` that reads its context. */
+   *  order a definition's keys are written: write `texts` after a `run` that reads its context.
+   *  The sentence receives the error with its exact values, and what it returns is cleaned
+   *  whole, its colours included. */
   readonly texts?: {
     readonly [K in E["_tag"]]?: (error: Extract<E, { readonly _tag: K }>) => ErrorText;
   };
@@ -245,16 +251,29 @@ export interface CommandDef<
   readonly run: (context: RunContext<I, P>) => Effect.Effect<Shown<O, A>, E, R>;
   /** A pure view: the reduced output in, text out. Without it, the runner prints the output's
    *  encoded form. The empty text writes nothing on
-   *  stdout, not even a newline; the notes are written as always. */
+   *  stdout, not even a newline; the notes are written as always.
+   *
+   *  The value it receives has no control character in its strings or keys. Of the text it
+   *  returns, the runner keeps the style sequences when stdout takes colours and removes them
+   *  whole otherwise; it removes every other control character. When the answer cannot be
+   *  cleaned, it receives the exact value and its colours are removed. That is the case of a
+   *  value without an output contract, `undefined` aside, of an encoded form holding more than
+   *  plain data, and of a cleaned form whose keys collide or that the contract does not
+   *  decode. */
   readonly render?: (value: Shown<O, A>, terminal: Terminal) => string;
   /** Lines for the standard error beside the output: a note for the person reading, never the
-   *  output itself. Empty says nothing; under `--json` each line is a `note` line. */
+   *  output itself. Empty says nothing; under `--json` each line is a `note` line.
+   *
+   *  It receives the value `render` receives, and its text is treated as `render`'s, with stderr
+   *  in the place of stdout. A `note` line drops its style sequences and holds its other control
+   *  characters escaped. Beside a document it receives the exact value and has no colours. */
   readonly notes?: (value: Shown<O, A>, terminal: Terminal) => string;
   /** Marks an answer that is a document: when it gives one, the runner writes its bytes and calls
    *  no `render`. A command answering documents writes this hook; the runner never recognises a
    *  document by itself. The hook is asked first, with the value `run` succeeded
    *  with, and a document is never encoded with the output contract; `notes` and the verdicts
-   *  then read that value as it is. */
+   *  then read that value as it is. The document's control characters are removed on a terminal
+   *  only, and never from the file that `--out` writes. */
   readonly document?: (value: Shown<O, A>) => Document | undefined;
   /** The command writes a document, so the runner owns its `--out <path>`: the document is written
    *  to the path and the written-file record is the answer. `--out -`, or no `--out`, answers the
@@ -534,7 +553,8 @@ export interface Program<R, P = any> {
 
 /** A declared error's text form: its sentence, written on stderr, or, for a command that had
  *  reached some text, the lines a person read on stdout before the command failed, joined by
- *  newlines and written there with one more, then its sentence on stderr. */
+ *  newlines and written there with one more, then its sentence on stderr. Both are cleaned
+ *  whole, their colours included. */
 export type ErrorText = string | { readonly out: string; readonly err: string };
 
 /** One stream the runner writes on, with what is known of it. */
