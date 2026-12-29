@@ -137,6 +137,26 @@ describe("the other JSON on stdout", () => {
   });
 });
 
+/** What the test reads of the program's contracts. */
+const Contracts = Schema.Struct({
+  commands: Schema.Array(
+    Schema.Struct({ name: Schema.Array(Schema.String), output: Schema.Unknown }),
+  ),
+});
+
+describe("the contracts of the whole program", () => {
+  test("hold no raw control character and keep a schema's description", async () => {
+    const result = await run("--json-schema");
+    const out = result.out.join("");
+    expect(rawIn(out)).toStrictEqual([]);
+    expect(out).toContain(String.raw`b\u009bc\u007fd`);
+    const { commands } = Schema.decodeUnknownSync(Contracts)(JSON.parse(out));
+    expect(commands.find((each) => each.name.join(" ") === "described")).toMatchObject({
+      output: { properties: { said: { description: "b\u009Bc\u007Fd" } } },
+    });
+  });
+});
+
 const lines = [
   { kind: "note", name: "noted", value: { text: HOSTILE } },
   { kind: "error", name: "failing", value: { fields: { id: HOSTILE } } },
