@@ -44,8 +44,8 @@ The rules of the queue:
 
 ## Then — the programs, one at a time
 
-- [ ] **`adopt-in-holdline`** — `docs/briefs/adopt-in-holdline.md`, spec in holdline. holdline depends on the
-      package and deletes `src/commands/`.
+- [x] **`adopt-in-holdline`** (2026-12-29) — `docs/briefs/adopt-in-holdline.md`, spec in holdline. holdline
+      depends on 0.1.0 and its `src/commands/` is deleted.
 - [ ] **`adopt-in-phax`** — `docs/briefs/adopt-in-phax.md`, spec in phax. phax depends on the package and deletes
       its command library.
 
