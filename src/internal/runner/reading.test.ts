@@ -103,7 +103,7 @@ describe("a refused call runs nothing and answers refused", () => {
 
   // `names` is what the message names; the empty text where it names nothing in particular.
   const refused: readonly {
-    readonly argv: ReadonlyArray<string>;
+    readonly argv: readonly string[];
     readonly names: string;
   }[] = [
     { argv: ["rename-todo", "t1", "--to", "one", "--force"], names: "--force" },

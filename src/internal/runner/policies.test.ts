@@ -36,7 +36,7 @@ describe("an undeclared option under strip is dropped alone", () => {
   });
   const program = programOf([tagTodo]);
 
-  const reaching: readonly { readonly argv: ReadonlyArray<string> }[] = [
+  const reaching: readonly { readonly argv: readonly string[] }[] = [
     { argv: ["tag-todo", "t1", "--to", "one", "--force"] },
     { argv: ["tag-todo", "t1", "--force=yes", "--to", "one"] },
     { argv: ["tag-todo", "--force", "t1", "--to", "one"] },
@@ -261,7 +261,7 @@ describe("a word that starts with - is an option, under every policy, but a lone
     }
   };
 
-  const refused: readonly { readonly argv: ReadonlyArray<string>; readonly named: string }[] = [
+  const refused: readonly { readonly argv: readonly string[]; readonly named: string }[] = [
     { argv: ["num", "-5"], named: "-5" },
     { argv: ["num", "t1", "-5"], named: "-5" },
     { argv: ["num", "t1", "-x"], named: "-x" },
@@ -284,7 +284,7 @@ describe("a word that starts with - is an option, under every policy, but a lone
     expect(runs.tag).not.toHaveBeenCalled();
   });
 
-  const stripped: readonly { readonly argv: ReadonlyArray<string> }[] = [
+  const stripped: readonly { readonly argv: readonly string[] }[] = [
     { argv: ["tag", "-5", "t1", "--to", "one"] },
     { argv: ["tag", "t1", "-5", "--to", "one"] },
     { argv: ["tag", "t1", "--to", "one", "-5"] },
@@ -360,7 +360,7 @@ describe("-- ends the options, and an attached value may start with -", () => {
   };
 
   const reaching: readonly {
-    readonly argv: ReadonlyArray<string>;
+    readonly argv: readonly string[];
     readonly name: keyof typeof runs;
     readonly input: unknown;
   }[] = [
@@ -383,7 +383,7 @@ describe("-- ends the options, and an attached value may start with -", () => {
     expect(runs[name]).toHaveBeenCalledWith(input);
   });
 
-  const refused: readonly { readonly argv: ReadonlyArray<string>; readonly named: string }[] = [
+  const refused: readonly { readonly argv: readonly string[]; readonly named: string }[] = [
     { argv: ["num", "--", "t1", "-x"], named: "too many arguments: -x" },
     { argv: ["num", "--", "t1", "--"], named: "too many arguments: --" },
     { argv: ["opts", "t1", "--to", "one", "--", "x"], named: "too many arguments: x" },

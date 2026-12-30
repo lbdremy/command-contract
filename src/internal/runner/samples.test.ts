@@ -14,7 +14,7 @@ const todos = defineProgram({
 const env = { TODOS_DB: "db" };
 
 /** Each argument vector, with the call it makes as one line, for the test's title. */
-const calls = (argvs: readonly ReadonlyArray<string>[]) =>
+const calls = (argvs: readonly (readonly string[])[]) =>
   argvs.map((argv) => ({ argv, line: argv.join(" ") }));
 
 // The sample's `rename` is only declared: a call that reaches its run dies.
@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe("the sample commands, run up to rename-todo's run", () => {
-  const refused: readonly ReadonlyArray<string>[] = [
+  const refused: readonly (readonly string[])[] = [
     ["rename-todo", "t1", "--to", "one", "--force"],
     ["rename-todo"],
     ["rename-todo", "t1", "t2", "--to", "one"],

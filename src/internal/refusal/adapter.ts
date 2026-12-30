@@ -313,7 +313,7 @@ function unionRefusals(issue: SchemaIssue.AnyOf, path: RefusalPath): readonly Re
   // What each entry accepts at each key: a tag's registered literals, a member's property types.
   // A member that is itself a union stands for each of its own members, as Effect 3's
   // flattened union had them.
-  const accepted: readonly ReadonlyArray<Accepts>[] = [
+  const accepted: readonly (readonly Accepts[])[] = [
     ...tagged.map(({ key, literals }) => [
       new Map([[key, (value: unknown) => literals.some((l) => l.literal === value)]]),
     ]),
@@ -439,7 +439,7 @@ function wholeUnionRefusal(
   ast: SchemaAST.Union,
   path: RefusalPath,
   actual: unknown,
-  refused: readonly ReadonlyArray<Refusal>[] = [],
+  refused: readonly (readonly Refusal[])[] = [],
 ): Refusal {
   const parts = dedupe(searchOrder(ast).map((member) => describeType(member).expected));
   const literal = ast.types.every(isLiteralAst);

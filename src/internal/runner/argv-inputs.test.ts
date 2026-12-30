@@ -41,7 +41,7 @@ const missingFrom = (spec: string, words: readonly string[]): readonly string[] 
  *  its group's path, or a root word (the format option may be attached: `--usage-format=kdl`). */
 const startsWithNamedWords = (
   value: ArgvCase,
-  retired: readonly ReadonlyArray<string>[],
+  retired: readonly (readonly string[])[],
   roots: ReadonlySet<string>,
 ): boolean => {
   if (value.origin === "known-retired") {
@@ -105,7 +105,9 @@ describe("the argv vocabulary", () => {
       }
     }
     for (const group of vocabulary.groups) {
-      for (const word of group.path) words.push(`cmd ${word}`);
+      for (const word of group.path) {
+        words.push(`cmd ${word}`);
+      }
     }
     for (const option of vocabulary.programOptions) {
       words.push(option.long);

@@ -6,7 +6,7 @@ import { call } from "./testing/memory-io.ts";
 import { makeTodos, programOf } from "./testing/todos.ts";
 
 /** Each argument vector, with the call it makes as one line, for the test's title. */
-const calls = (argvs: readonly ReadonlyArray<string>[]) =>
+const calls = (argvs: readonly (readonly string[])[]) =>
   argvs.map((argv) => ({ argv, line: argv.join(" ") }));
 
 describe("Commander's help and the version", () => {
@@ -86,7 +86,7 @@ function withTagTodo() {
 const env = { TODOS_DB: "db" };
 
 describe("the version, answered only as the whole call `--version`", () => {
-  const refused: readonly ReadonlyArray<string>[] = [
+  const refused: readonly (readonly string[])[] = [
     ["-V"],
     ["--version", "list-todos"],
     ["--version", "--help"],
@@ -116,7 +116,7 @@ describe("the version, answered only as the whole call `--version`", () => {
 });
 
 describe("help, answered alone or after a command's name", () => {
-  const answered: readonly ReadonlyArray<string>[] = [
+  const answered: readonly (readonly string[])[] = [
     ["list-todos", "--help"],
     ["list-todos", "-h"],
     ["rename-todo", "-h"],
@@ -131,7 +131,7 @@ describe("help, answered alone or after a command's name", () => {
     expect(runs()).toBe(0);
   });
 
-  const refused: readonly ReadonlyArray<string>[] = [
+  const refused: readonly (readonly string[])[] = [
     ["help"],
     ["help", "rename-todo"],
     ["--help", "rename-todo"],

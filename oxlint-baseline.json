@@ -3,13 +3,6 @@
   "$comment": "Written by holdline: the Oxlint findings and disable directives this repository accepts, each with its reason. Fix the code and run `holdline oxlint prune` to remove an entry; only the maintainer adds one, by hand, with its reason.",
   "entries": [
     {
-      "file": "examples/greet.ts",
-      "rule": "curly",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
       "file": "src/adapters/commander.ts",
       "rule": "complexity",
       "kind": "diagnostic",
@@ -305,13 +298,6 @@
     },
     {
       "file": "src/internal/conformance/cases.ts",
-      "rule": "typescript/array-type",
-      "kind": "diagnostic",
-      "count": 6,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/conformance/cases.ts",
       "rule": "typescript/explicit-function-return-type",
       "kind": "diagnostic",
       "count": 64,
@@ -550,13 +536,6 @@
     },
     {
       "file": "src/internal/refusal/adapter.ts",
-      "rule": "typescript/array-type",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/refusal/adapter.ts",
       "rule": "typescript/explicit-function-return-type",
       "kind": "diagnostic",
       "count": 2,
@@ -620,13 +599,6 @@
     },
     {
       "file": "src/internal/runner/argv-inputs.test.ts",
-      "rule": "curly",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/argv-inputs.test.ts",
       "rule": "max-lines-per-function",
       "kind": "diagnostic",
       "count": 1,
@@ -644,13 +616,6 @@
       "rule": "require-unicode-regexp",
       "kind": "diagnostic",
       "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/argv-inputs.test.ts",
-      "rule": "typescript/array-type",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {
@@ -767,21 +732,7 @@
     },
     {
       "file": "src/internal/runner/faulty-runners.test.ts",
-      "rule": "curly",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/faulty-runners.test.ts",
       "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/faulty-runners.test.ts",
-      "rule": "typescript/array-type",
       "kind": "diagnostic",
       "count": 1,
       "reason": "debt"
@@ -812,13 +763,6 @@
       "rule": "max-lines-per-function",
       "kind": "diagnostic",
       "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/groups.test.ts",
-      "rule": "typescript/array-type",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {
@@ -854,13 +798,6 @@
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/help.test.ts",
-      "rule": "typescript/array-type",
-      "kind": "diagnostic",
-      "count": 4,
       "reason": "debt"
     },
     {
@@ -903,13 +840,6 @@
       "rule": "require-unicode-regexp",
       "kind": "diagnostic",
       "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/json.test.ts",
-      "rule": "typescript/array-type",
-      "kind": "diagnostic",
-      "count": 2,
       "reason": "debt"
     },
     {
@@ -987,13 +917,6 @@
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/never-exits.test.ts",
-      "rule": "typescript/array-type",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {
@@ -1082,13 +1005,6 @@
     },
     {
       "file": "src/internal/runner/policies.test.ts",
-      "rule": "typescript/array-type",
-      "kind": "diagnostic",
-      "count": 5,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/policies.test.ts",
       "rule": "typescript/explicit-function-return-type",
       "kind": "diagnostic",
       "count": 6,
@@ -1146,13 +1062,6 @@
     {
       "file": "src/internal/runner/reading.test.ts",
       "rule": "oxc/no-map-spread",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/reading.test.ts",
-      "rule": "typescript/array-type",
       "kind": "diagnostic",
       "count": 1,
       "reason": "debt"
@@ -1334,13 +1243,6 @@
     },
     {
       "file": "src/internal/runner/samples.test.ts",
-      "rule": "typescript/array-type",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/samples.test.ts",
       "rule": "typescript/explicit-function-return-type",
       "kind": "diagnostic",
       "count": 1,
@@ -1461,13 +1363,6 @@
     {
       "file": "src/internal/runner/undeclared.test.ts",
       "rule": "max-lines-per-function",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/undeclared.test.ts",
-      "rule": "typescript/array-type",
       "kind": "diagnostic",
       "count": 1,
       "reason": "debt"
@@ -1767,20 +1662,6 @@
       "reason": "debt"
     },
     {
-      "file": "src/internal/written.test.ts",
-      "rule": "require-await",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/written.test.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
       "file": "src/internal/written.ts",
       "rule": "no-redeclare",
       "kind": "diagnostic",
@@ -1792,13 +1673,6 @@
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/written.ts",
-      "rule": "typescript/promise-function-async",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {

@@ -19,7 +19,7 @@ const none: Words = {
 describe("the reading step", () => {
   const table: readonly {
     readonly name: string;
-    readonly words: ReadonlyArray<string>;
+    readonly words: readonly string[];
     readonly read: Partial<Words>;
   }[] = [
     {

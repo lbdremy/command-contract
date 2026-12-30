@@ -43,7 +43,9 @@ function wordAfterIsTheValue<R>(program: Program<R>, io: Io): Effect.Effect<Exit
     if (!word.startsWith("--") || word === "--help") {
       kept.push(word);
     } else if (word.includes("=")) {
-      if (declared.has(word.slice(0, word.indexOf("=")))) kept.push(word);
+      if (declared.has(word.slice(0, word.indexOf("=")))) {
+        kept.push(word);
+      }
     } else if (declared.has(word)) {
       kept.push(word);
       if (takesNext) {
@@ -122,7 +124,7 @@ function detachesValue<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, 
   return commander.run(program, { ...io, argv });
 }
 
-const faulty: readonly (readonly [string, Runner, ReadonlyArray<string>])[] = [
+const faulty: readonly (readonly [string, Runner, readonly string[]])[] = [
   ["strip as reject", { run: stripAsReject }, ["flags.strip.undeclared-dropped-alone"]],
   [
     "the word after is the option's value",
