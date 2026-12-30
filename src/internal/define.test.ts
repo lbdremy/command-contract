@@ -31,7 +31,7 @@ describe("definitions are the values they are given", () => {
     expect(defineCommand(command)).toBe(command);
   });
 
-  test("defineProgram answers its argument", () => {
+  test("defineProgram answers what it is given, in an object of its own", () => {
     const p = {
       name: "tool",
       version: "1.0.0",
@@ -39,7 +39,9 @@ describe("definitions are the values they are given", () => {
       exitLabels: { 0: "done" },
       commands: [],
     };
-    expect(defineProgram(p)).toBe(p);
+    const defined = defineProgram(p);
+    expect(defined).toStrictEqual(p);
+    expect(defined).not.toBe(p);
   });
 
   test("reject and strip pair the contract with its policy", () => {
