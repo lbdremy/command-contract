@@ -3,7 +3,7 @@ import * as Schema from "effect/Schema";
 import { describe, expect, test, vi } from "vitest";
 import { runner } from "../../commander.entry.ts";
 import { defineCommand, document, DocumentOutput, reject, strip } from "../../index.ts";
-import type { ExitCode } from "../../index.ts";
+import type { Command, ExitCode } from "../../index.ts";
 import { TodoNotFound } from "../testing/rename-todo.ts";
 import { call, memoryIo } from "./testing/memory-io.ts";
 import { makeTodos, programOf } from "./testing/todos.ts";
@@ -184,7 +184,7 @@ describe("--json", () => {
       argv: refusal.argv,
       env,
     });
-    expect(Reflect.get(Object(found[0]), "text")).toBe(plain.err.join("").replace(/\n$/, ""));
+    expect(Reflect.get(new Object(found[0]), "text")).toBe(plain.err.join("").replace(/\n$/u, ""));
   });
 
   test("names an environment variable that does not decode by its name", async () => {
@@ -267,7 +267,7 @@ describe("--json", () => {
     expect(lines(json.err)).toStrictEqual([
       {
         kind: "defect",
-        text: text.err.join("").replace(/\n$/, ""),
+        text: text.err.join("").replace(/\n$/u, ""),
         exit: 70,
       },
     ]);
@@ -298,7 +298,7 @@ class NotFound extends Data.TaggedError("NotFound")<{
 }> {}
 
 /** A command whose run fails with `error`, mapped to 5. */
-const failingBroken = (error: Broken) =>
+const failingBroken = (error: Broken): Command =>
   defineCommand({
     name: "fails",
     summary: "fails",
@@ -308,7 +308,7 @@ const failingBroken = (error: Broken) =>
   });
 
 /** A command whose run fails with `error`, mapped to 5. */
-const failingWrites = (error: Writes) =>
+const failingWrites = (error: Writes): Command =>
   defineCommand({
     name: "fails",
     summary: "fails",
@@ -326,7 +326,7 @@ describe("a declared error's fields under --json", () => {
     const [only, ...rest] = lines(result.err);
     expect(rest).toStrictEqual([]);
     expect(only).toMatchObject({ kind: "defect", exit: 70 });
-    expect(Reflect.get(Object(only), "text")).toContain("Broken");
+    expect(Reflect.get(new Object(only), "text")).toContain("Broken");
   });
 
   test("is a defect when `written` is not an array of written-file records", async () => {
@@ -350,7 +350,7 @@ const FORMAT = "https://example.test/schemas/doc/1.0.0.json";
 const BYTES = `{\n  "$schema": "${FORMAT}",\n  "k": 1\n}\n`;
 
 /** A command that answers a document, optionally one it writes, with notes beside it. */
-function emitting(options: { readonly writes: boolean }) {
+function emitting(options: { readonly writes: boolean }): Command {
   const output = strip(Schema.Struct({ ...DocumentOutput.fields, k: Schema.Number }));
   const base = {
     name: "emit",
@@ -395,7 +395,7 @@ describe("a document and --out", () => {
     expect(result.fileWrites()).toStrictEqual({ "a.json": BYTES });
     const record: unknown = JSON.parse(result.out.join(""));
     expect(record).toMatchObject({ path: "a.json", format: FORMAT });
-    expect(Reflect.get(Object(record), "digest")).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(Reflect.get(new Object(record), "digest")).toMatch(/^sha256:[0-9a-f]{64}$/u);
     expect(lines(result.err)).toStrictEqual([{ kind: "note", text: "done" }]);
   });
 
@@ -431,7 +431,7 @@ describe("a document and --out", () => {
     });
     const io = {
       ...memory.io,
-      writeFile: () => Effect.fail("no such directory"),
+      writeFile: (): Effect.Effect<never, string> => Effect.fail("no such directory"),
     };
     const run: Effect.Effect<ExitCode> = runner.run(programOf([emitting({ writes: true })]), io);
     const code = await Effect.runPromise(run);
@@ -495,7 +495,7 @@ describe("--json and the gains", () => {
   class Stalled extends Data.TaggedError("Stalled")<{ readonly step: number }> {}
 
   /** Reports two steps (the second on two lines), then fails with `Stalled` when told to. */
-  const stepping = (fails: boolean) =>
+  const stepping = (fails: boolean): Command =>
     defineCommand({
       name: "steps",
       summary: "steps",

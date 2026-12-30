@@ -15,11 +15,11 @@ import {
   strip,
   usageSpec,
 } from "../../index.ts";
-import type { Command, Group, StdinDocument } from "../../index.ts";
+import type { Command, Group, Program, StdinDocument } from "../../index.ts";
 import { labelsOf } from "./testing/labels.ts";
 import { call } from "./testing/memory-io.ts";
 
-const programOf = (...entries: readonly (Command | Group)[]) =>
+const programOf = (...entries: readonly (Command | Group)[]): Program<never> =>
   defineProgram({
     name: "prog",
     version: "1.0.0",
@@ -41,7 +41,7 @@ const Yes = Schema.optionalKey(Schema.Boolean).annotateKey({
   [AliasAnnotationId]: "y",
 });
 
-function prune() {
+function prune(): { readonly command: Command; readonly seen: unknown[] } {
   const seen: unknown[] = [];
   const command = defineCommand({
     name: "prune",
@@ -81,14 +81,14 @@ describe("a short alias", () => {
 
   test('shows -y, --yes in help and writes flag "--yes -y" in the usage spec', async () => {
     const help = await call(programOf(prune().command), { argv: ["prune", "--help"] });
-    expect(help.out.join("")).toMatch(/-y, --yes\s+Proceed without confirmation/);
+    expect(help.out.join("")).toMatch(/-y, --yes\s+Proceed without confirmation/u);
     expect(usageSpec(programOf(prune().command))).toContain(
       'flag "--yes -y" help="Proceed without confirmation"',
     );
   });
 });
 
-const read = (contract: Schema.Top) =>
+const read = (contract: Schema.Top): Command =>
   defineCommand({
     name: "decide",
     summary: "Decide",
@@ -108,7 +108,7 @@ describe("a stdin flag's help", () => {
     );
     const help = await call(programOf(command), { argv: ["decide", "--help"] });
     expect(help.out.join("")).toMatch(
-      /--verdicts <file\|->\s+Decide from a verdicts file, or - for stdin/,
+      /--verdicts <file\|->\s+Decide from a verdicts file, or - for stdin/u,
     );
     expect(usageSpec(programOf(command))).toContain(
       'help="Decide from a verdicts file, or - for stdin"',
@@ -122,7 +122,7 @@ describe("a stdin flag's help", () => {
   });
 });
 
-function author() {
+function author(): Command {
   return defineCommand({
     name: "author",
     summary: "Author a spec",
@@ -165,7 +165,11 @@ describe("say", () => {
 
 const Verdicts = Schema.Struct({ verdicts: Schema.Array(Schema.String) });
 
-function decide() {
+function decide(): {
+  readonly command: Command;
+  readonly documents: (StdinDocument | undefined)[];
+  readonly runs: unknown[];
+} {
   const documents: (StdinDocument | undefined)[] = [];
   const runs: unknown[] = [];
   const command = defineCommand({
@@ -304,9 +308,9 @@ describe("a document's check", () => {
 describe("a group's retired words", () => {
   const SENTENCE = `unknown transition "archive" — the completion transition is: prog artifact complete <path>`;
 
-  function artifact() {
+  function artifact(): { readonly group: Group; readonly ran: string[] } {
     const ran: string[] = [];
-    const leaf = (name: string) =>
+    const leaf = (name: string): Command =>
       defineCommand({
         name,
         summary: `The ${name} command`,
