@@ -1,0 +1,1052 @@
+diff --git a/src/internal/conformance/case-ids.test.ts b/src/internal/conformance/case-ids.test.ts
+index d51093c..e90a49f 100644
+--- a/src/internal/conformance/case-ids.test.ts
++++ b/src/internal/conformance/case-ids.test.ts
+@@ -61,7 +61,7 @@ describe("the conformance case ids", () => {
+ 
+   test("are dotted lower-case words", () => {
+     for (const id of ids) {
+-      expect(id).toMatch(/^[a-z]+(\.[a-z-]+)*$/);
++      expect(id).toMatch(/^[a-z]+(?:\.[a-z-]+)*$/u);
+     }
+   });
+ 
+diff --git a/src/internal/conformance/cases.ts b/src/internal/conformance/cases.ts
+index 5a0409a..e8f00dd 100644
+--- a/src/internal/conformance/cases.ts
++++ b/src/internal/conformance/cases.ts
+@@ -100,46 +100,46 @@ const NumberFromString = Schema.String.pipe(
+   }),
+ );
+ 
+-const pair = () => recording("pair", { args: reject(Schema.Tuple([Str, Str])) });
+-const opt = () =>
++const pair = (): Recording => recording("pair", { args: reject(Schema.Tuple([Str, Str])) });
++const opt = (): Recording =>
+   recording("opt", {
+     args: reject(Schema.Tuple([Str, Schema.optionalKey(Str)])),
+   });
+-const oneReject = () => recording("one", { args: reject(Schema.Tuple([Str])) });
+-const oneStrip = () => recording("one", { args: strip(Schema.Tuple([Str])) });
+-const bare = () => recording("bare", {});
+-const move = () =>
++const oneReject = (): Recording => recording("one", { args: reject(Schema.Tuple([Str])) });
++const oneStrip = (): Recording => recording("one", { args: strip(Schema.Tuple([Str])) });
++const bare = (): Recording => recording("bare", {});
++const move = (): Recording =>
+   recording("move", {
+     args: reject(Schema.Tuple([Str])),
+     flags: reject(Schema.Struct({ to: Str })),
+   });
+-const opts = () =>
++const opts = (): Recording =>
+   recording("opts", {
+     flags: reject(Schema.Struct({ to: Str, dryRun: Switch })),
+   });
+-const sw = () =>
++const sw = (): Recording =>
+   recording("sw", {
+     args: reject(Schema.Tuple([Str])),
+     flags: reject(Schema.Struct({ dryRun: Switch })),
+   });
+-const tag = () =>
++const tag = (): Recording =>
+   recording("tag", {
+     args: reject(Schema.Tuple([Str])),
+     flags: strip(Schema.Struct({ to: Str })),
+   });
+-const count = () =>
++const count = (): Recording =>
+   recording("count", {
+     flags: reject(Schema.Struct({ count: NumberFromString })),
+   });
+-const inStrip = () => recording("in-strip", { stdin: strip(Todos) });
+-const inReject = () => recording("in-reject", { stdin: reject(Todos) });
++const inStrip = (): Recording => recording("in-strip", { stdin: strip(Todos) });
++const inReject = (): Recording => recording("in-reject", { stdin: reject(Todos) });
+ /** The variable the env commands read, described as every command variable must be. */
+ const TodosDb = Str.annotate({ description: "The todos database" });
+-const envStrip = () =>
++const envStrip = (): Recording =>
+   recording("env-strip", {
+     env: strip(Schema.Struct({ TODOS_DB: TodosDb })),
+   });
+-const envReject = () =>
++const envReject = (): Recording =>
+   recording("env-reject", {
+     env: reject(Schema.Struct({ TODOS_DB: TodosDb })),
+   });
+@@ -157,7 +157,16 @@ const finding = (name: string): Command =>
+ 
+ const Full = { id: "t1", name: "one", archived: false };
+ 
+-function showing(name: string, policy: typeof strip | typeof reject) {
++/** A command, and what its `render` was asked for. */
++interface Rendering {
++  readonly command: Command;
++  readonly renders: unknown[];
++}
++
++function showing(
++  name: string,
++  policy: typeof strip | typeof reject,
++): { readonly command: Command; readonly received: unknown[] } {
+   const received: unknown[] = [];
+   const command = defineCommand({
+     name,
+@@ -201,7 +210,7 @@ function labelsOf(entries: readonly Labelled[]): Readonly<Record<number, string>
+   return labels;
+ }
+ 
+-const program = (...commands: readonly (Command | Group)[]) =>
++const program = (...commands: readonly (Command | Group)[]): Program<never> =>
+   defineProgram({
+     name: "suite",
+     version: "9.9.9",
+@@ -217,7 +226,7 @@ const programWith = (
+     readonly options?: NonNullable<Program<never>["options"]>;
+   },
+   ...commands: readonly (Command | Group)[]
+-) =>
++): Program<never> =>
+   defineProgram({
+     name: "suite",
+     version: "9.9.9",
+@@ -281,12 +290,19 @@ function callProgram(
+   );
+ }
+ 
++/** A run observed while it goes: its code, what was read at each step, and its writes in order. */
++interface Stepped {
++  readonly code: ExitCode;
++  readonly seenAtStep: readonly string[];
++  readonly writes: Called["streams"];
++}
++
+ // ---------------------------------------------------------------- the checks
+ 
+ type Check = string | undefined;
+ 
+ function verdict(...checks: readonly Check[]): Verdict {
+-  const why = checks.filter((check): check is string => check !== undefined);
++  const why = checks.filter((check) => check !== undefined);
+   return why.length === 0 ? { held: true } : { held: false, why: why.join("; ") };
+ }
+ 
+@@ -301,7 +317,7 @@ function is(label: string, expected: unknown, actual: unknown): Check {
+ const ended = (called: Called, code: ExitCode): Check => is("exit code", code, called.code);
+ 
+ /** The word is one of `text`'s words, not a part of one. */
+-const names = (text: string, word: string): boolean => text.split(/[\s:'",`=]+/).includes(word);
++const names = (text: string, word: string): boolean => text.split(/[\s:'",`=]+/u).includes(word);
+ 
+ const naming = (called: Called, word: string): Check =>
+   names(called.err, word) ? undefined : `err should name ${word}, got ${show(called.err)}`;
+@@ -498,11 +514,11 @@ const DOC_JSON = JSON.stringify({ todos: ["a"] });
+ const DOC_VALUE = { todos: ["a"] };
+ 
+ /** No flag bound: the document is always read. */
+-const unbound = () => recording("unbound", { stdin: reject(Doc) });
++const unbound = (): Recording => recording("unbound", { stdin: reject(Doc) });
+ /** A flag bound, the document optional. */
+-const bound = () => recording("bound", { stdin: reject(Doc, { flag: "request" }) });
++const bound = (): Recording => recording("bound", { stdin: reject(Doc, { flag: "request" }) });
+ /** A flag bound, the document required. */
+-const required = () =>
++const required = (): Recording =>
+   recording("required", {
+     stdin: reject(Doc, { flag: "request", required: true }),
+   });
+@@ -566,7 +582,7 @@ const Item = Schema.Struct({ id: Str, name: Str, $schema: Str });
+ const ITEM_FORMAT = "https://example.test/schemas/item/1.0.0.json";
+ 
+ /** A command that answers `Full` and counts the renders it is asked for. */
+-function itemized(name: string) {
++function itemized(name: string): Rendering {
+   const renders: unknown[] = [];
+   const command = defineCommand({
+     name,
+@@ -595,7 +611,7 @@ const BESIDE = {
+ } as const;
+ 
+ /** A command that answers a document and does not write it to a file. */
+-function documenting(name: string) {
++function documenting(name: string): Rendering {
+   const renders: unknown[] = [];
+   const command = defineCommand({
+     name,
+@@ -614,7 +630,7 @@ function documenting(name: string) {
+ }
+ 
+ /** The same, a command that writes a document: the runner owns its `--out`. */
+-function writing(name: string, flags: Inputs = {}) {
++function writing(name: string, flags: Inputs = {}): Command {
+   return defineCommand({
+     name,
+     summary: `the ${name} command`,
+@@ -661,7 +677,7 @@ const keysOf = (value: unknown): readonly string[] =>
+ /** Gain (the variables a command reads): a catalogue entry's `env`, or a word saying it has
+  *  none, so that an absent key never reads as `null` once in an array. */
+ const envOfEntry = (entry: unknown): unknown =>
+-  Reflect.has(Object(entry), "env") ? Reflect.get(Object(entry), "env") : "no env key";
++  Reflect.has(new Object(entry), "env") ? Reflect.get(new Object(entry), "env") : "no env key";
+ 
+ /** The `--json` cases of the table. */
+ const jsonCases: readonly Case[] = [
+@@ -718,7 +734,7 @@ const jsonCases: readonly Case[] = [
+         // The contract lists `$schema` last; the written object has it first.
+         const item = itemized("item");
+         const called = yield* call(runner, [item.command], ["item", "--json"]);
+-        const keys = (() => {
++        const keys = ((): readonly string[] => {
+           try {
+             return keysOf(JSON.parse(called.out));
+           } catch {
+@@ -789,18 +805,18 @@ const jsonCases: readonly Case[] = [
+         const json = yield* call(runner, [recorded.command], ["count", "--count", "x", "--json"]);
+         const found = parsedLines(json.err);
+         const only = found[0];
+-        const expected = Reflect.has(Object(only), "expected")
+-          ? Reflect.get(Object(only), "expected")
++        const expected = Reflect.has(new Object(only), "expected")
++          ? Reflect.get(new Object(only), "expected")
+           : undefined;
+         return verdict(
+           ended(json, REFUSED),
+           outEmpty(json),
+           is("line count", 1, found.length),
+-          is("kind", "refused", Reflect.get(Object(only), "kind")),
+-          is("source", "flags", Reflect.get(Object(only), "source")),
+-          is("path", ["--count"], Reflect.get(Object(only), "path")),
+-          is("exit", REFUSED, Reflect.get(Object(only), "exit")),
+-          is("text", text.err.slice(0, -1), Reflect.get(Object(only), "text")),
++          is("kind", "refused", Reflect.get(new Object(only), "kind")),
++          is("source", "flags", Reflect.get(new Object(only), "source")),
++          is("path", ["--count"], Reflect.get(new Object(only), "path")),
++          is("exit", REFUSED, Reflect.get(new Object(only), "exit")),
++          is("text", text.err.slice(0, -1), Reflect.get(new Object(only), "text")),
+           is("expected", 'Expected number, actual "x"', expected),
+           is("keys", ["kind", "source", "path", "expected", "text", "exit"], keysOf(only)),
+           ran([recorded]),
+@@ -823,14 +839,14 @@ const jsonCases: readonly Case[] = [
+           // The exact defect code is `defect.code`'s: here, a defect, and the line says its code.
+           ...defect(json),
+           is("line count", 1, found.length),
+-          is("kind", "defect", Reflect.get(Object(only), "kind")),
+-          (() => {
+-            const exit: unknown = Reflect.get(Object(only), "exit");
++          is("kind", "defect", Reflect.get(new Object(only), "kind")),
++          ((): Check => {
++            const exit: unknown = Reflect.get(new Object(only), "exit");
+             return typeof exit === "number" && ![0, REFUSED, MAPPED].includes(exit)
+               ? undefined
+               : `the line's exit should be a defect code, got ${show(exit)}`;
+           })(),
+-          is("text", text.err.slice(0, -1), Reflect.get(Object(only), "text")),
++          is("text", text.err.slice(0, -1), Reflect.get(new Object(only), "text")),
+           is("keys", ["kind", "text", "exit"], keysOf(only)),
+         );
+       }),
+@@ -881,31 +897,31 @@ const jsonCases: readonly Case[] = [
+           ["--json-schema"],
+         );
+         const catalogue: unknown = got.parsed;
+-        const commands: unknown = Reflect.get(Object(catalogue), "commands");
++        const commands: unknown = Reflect.get(new Object(catalogue), "commands");
+         const listed = Array.isArray(commands)
+-          ? commands.map((each: unknown) => Reflect.get(Object(each), "name"))
++          ? commands.map((each: unknown) => Reflect.get(new Object(each), "name"))
+           : commands;
+         return verdict(
+           ended(got.called, 0),
+           is("err", "", got.called.err),
+-          is("program", "suite", Reflect.get(Object(catalogue), "program")),
+-          is("version", "9.9.9", Reflect.get(Object(catalogue), "version")),
++          is("program", "suite", Reflect.get(new Object(catalogue), "program")),
++          is("version", "9.9.9", Reflect.get(new Object(catalogue), "version")),
+           is(
+             "exits",
+             { refused: REFUSED, defect: DEFECT },
+-            Reflect.get(Object(catalogue), "exits"),
++            Reflect.get(new Object(catalogue), "exits"),
+           ),
+           is("commands", [["pair"], ["count"], ["in-reject"]], listed),
+           // Gain (the variables a command reads): every entry says `env`, null when it reads none.
+           is(
+             "env of each entry",
+             [null, null, null],
+-            Array.isArray(commands) ? commands.map(envOfEntry) : commands,
++            Array.isArray(commands) ? commands.map((entry) => envOfEntry(entry)) : commands,
+           ),
+           is(
+             "message kinds",
+             ["defect", "error", "note", "refused", "written"],
+-            keysOf(Reflect.get(Object(catalogue), "messages")).toSorted(),
++            keysOf(Reflect.get(new Object(catalogue), "messages")).toSorted(),
+           ),
+           is("stdin reads", 0, got.called.reads),
+           ran(recordings),
+@@ -921,10 +937,10 @@ const jsonCases: readonly Case[] = [
+         const commands = recordings.map((r) => r.command);
+         const whole = yield* printed(runner, commands, ["--json-schema"]);
+         const one = yield* printed(runner, commands, ["count", "--json-schema"]);
+-        const entries: unknown = Reflect.get(Object(whole.parsed), "commands");
++        const entries: unknown = Reflect.get(new Object(whole.parsed), "commands");
+         const entry = Array.isArray(entries)
+           ? entries.find(
+-              (each: unknown) => show(Reflect.get(Object(each), "name")) === show(["count"]),
++              (each: unknown) => show(Reflect.get(new Object(each), "name")) === show(["count"]),
+             )
+           : undefined;
+         return verdict(
+@@ -1055,7 +1071,7 @@ const NO_DEBT = 4;
+ const NO_ENTRY = 5;
+ 
+ /** A group `debt` of two commands, each with its own input and code, and what their runs received. */
+-function debt() {
++function debt(): { readonly group: Group; readonly runs: unknown[] } {
+   const runs: unknown[] = [];
+   const accept = defineCommand({
+     name: "accept",
+@@ -1195,11 +1211,11 @@ const groupCases: readonly Case[] = [
+         const whole = yield* printed(runner, commands, ["--json-schema"]);
+         const one = yield* printed(runner, commands, ["debt", "accept", "--json-schema"]);
+         const spec = yield* call(runner, commands, ["--usage-spec"]);
+-        const entries: unknown = Reflect.get(Object(whole.parsed), "commands");
++        const entries: unknown = Reflect.get(new Object(whole.parsed), "commands");
+         const accept = Array.isArray(entries)
+           ? entries.find(
+               (each: unknown) =>
+-                show(Reflect.get(Object(each), "name")) === show(["debt", "accept"]),
++                show(Reflect.get(new Object(each), "name")) === show(["debt", "accept"]),
+             )
+           : undefined;
+         return verdict(
+@@ -1217,7 +1233,7 @@ const groupCases: readonly Case[] = [
+             "catalogue names",
+             [["debt", "accept"], ["debt", "withdraw"], ["bare"]],
+             Array.isArray(entries)
+-              ? entries.map((each: unknown) => Reflect.get(Object(each), "name"))
++              ? entries.map((each: unknown) => Reflect.get(new Object(each), "name"))
+               : entries,
+           ),
+           ended(one.called, 0),
+@@ -1345,7 +1361,7 @@ const groupCases: readonly Case[] = [
+ 
+ /** Gain (groups holding groups): a group `outer` holding a command `top` and a group `inner`,
+  *  which holds a command `leaf` taking one argument. */
+-function nested() {
++function nested(): { readonly group: Group; readonly top: Recording; readonly leaf: Recording } {
+   const top = recording("top", {});
+   const leaf = recording("leaf", { args: reject(Schema.Tuple([Str])) });
+   const inner = defineGroup({
+@@ -1374,7 +1390,7 @@ const PlanPath = Schema.String.annotate({
+ 
+ /** Gain (verdict codes): a lint whose report answers 1 when it holds an error. */
+ const Report = Schema.Struct({ errors: Schema.Number });
+-const linting = () =>
++const linting = (): Command =>
+   defineCommand({
+     name: "lint",
+     summary: "lints a thing",
+@@ -1390,7 +1406,7 @@ const linting = () =>
+ const BRIEF = "# Brief\n\nNot { JSON.\n";
+ 
+ /** Gain (options for every command): what each run received, its input and the program's options. */
+-function observed(name: string, input: Inputs) {
++function observed(name: string, input: Inputs): Recording {
+   const seen: unknown[] = [];
+   const command = defineCommand({
+     name,
+@@ -1473,11 +1489,11 @@ const gainCases: readonly Case[] = [
+           ["outer", "inner", "leaf", "--json-schema"],
+         );
+         const spec = yield* call(runner, [nested().group], ["--usage-spec"]);
+-        const entries: unknown = Reflect.get(Object(whole.parsed), "commands");
++        const entries: unknown = Reflect.get(new Object(whole.parsed), "commands");
+         const entry = Array.isArray(entries)
+           ? entries.find(
+               (each: unknown) =>
+-                show(Reflect.get(Object(each), "name")) === show(["outer", "inner", "leaf"]),
++                show(Reflect.get(new Object(each), "name")) === show(["outer", "inner", "leaf"]),
+             )
+           : undefined;
+         const lines = linesOf(spec.out);
+@@ -1497,7 +1513,7 @@ const gainCases: readonly Case[] = [
+               ["outer", "inner", "leaf"],
+             ],
+             Array.isArray(entries)
+-              ? entries.map((each: unknown) => Reflect.get(Object(each), "name"))
++              ? entries.map((each: unknown) => Reflect.get(new Object(each), "name"))
+               : entries,
+           ),
+           ended(one.called, 0),
+@@ -1565,7 +1581,7 @@ const gainCases: readonly Case[] = [
+           is("err with --json", "", json.err),
+           ended(clean, 0),
+           has(clean.out, "0 errors"),
+-          is("verdicts of the entry", [1], Reflect.get(Object(entry.parsed), "verdicts")),
++          is("verdicts of the entry", [1], Reflect.get(new Object(entry.parsed), "verdicts")),
+         );
+       }),
+   },
+@@ -1612,7 +1628,7 @@ const gainCases: readonly Case[] = [
+       Effect.gen(function* () {
+         const piped = recording("piped", { stdin: strip(Schema.String, { text: true }) });
+         const fromStdin = yield* call(runner, [piped.command], ["piped"], { stdin: BRIEF });
+-        const briefed = () =>
++        const briefed = (): Recording =>
+           recording("brief", { stdin: reject(Schema.String, { flag: "brief", text: true }) });
+         const byFile = briefed();
+         const file = yield* call(runner, [byFile.command], ["brief", "--brief=brief.md"], {
+@@ -1717,7 +1733,7 @@ const gainCases: readonly Case[] = [
+           is(
+             "the entry's stdin flag",
+             "--verdicts <file|->",
+-            Reflect.get(Object(Reflect.get(Object(entry.parsed), "stdin")), "flag"),
++            Reflect.get(new Object(Reflect.get(new Object(entry.parsed), "stdin")), "flag"),
+           ),
+           has(spec.out, `flag "--verdicts <file|->"`),
+         );
+@@ -1729,7 +1745,7 @@ const gainCases: readonly Case[] = [
+     id: "notes.progress-streamed",
+     check: (runner) =>
+       Effect.gen(function* () {
+-        const progressed = (seenAtStep: string[], err: () => string) =>
++        const progressed = (seenAtStep: string[], err: () => string): Command =>
+           defineCommand({
+             name: "steps",
+             summary: "reports two steps, then answers",
+@@ -1744,7 +1760,7 @@ const gainCases: readonly Case[] = [
+                 return { id: "t1", name: "one", $schema: ITEM_FORMAT };
+               }),
+           });
+-        const run = (argv: readonly string[]) =>
++        const run = (argv: readonly string[]): Effect.Effect<Stepped & { readonly out: string }> =>
+           Effect.gen(function* () {
+             const memory = memoryIo({ argv });
+             const seenAtStep: string[] = [];
+@@ -2007,7 +2023,7 @@ const gainCases: readonly Case[] = [
+ // ---------------------------------------------------------------- the gains of inspection commands
+ 
+ /** Gain (a group's long help and examples): the `debt` group, documented. */
+-function documentedDebt() {
++function documentedDebt(): { readonly group: Group; readonly runs: unknown[] } {
+   const { group, runs } = debt();
+   return {
+     group: defineGroup({
+@@ -2025,11 +2041,12 @@ function documentedDebt() {
+  *  schema, required. */
+ const FilePath = Schema.String.annotate({ identifier: "path", description: "A file to read" });
+ const PlanFile = Schema.String.annotate({ identifier: "plan", description: "A plan" });
+-const files = () => recording("files", { args: reject(Schema.Array(FilePath)) });
+-const overlap = () => recording("overlap", { args: reject(Schema.NonEmptyArray(PlanFile)) });
++const files = (): Recording => recording("files", { args: reject(Schema.Array(FilePath)) });
++const overlap = (): Recording =>
++  recording("overlap", { args: reject(Schema.NonEmptyArray(PlanFile)) });
+ 
+ /** Gain (a command that prompts): `init` asks a person unless `--yes` is given. */
+-function prompting(unprompted?: string) {
++function prompting(unprompted?: string): Recording {
+   const seen: unknown[] = [];
+   const command = defineCommand({
+     name: "init",
+@@ -2054,13 +2071,13 @@ function inputOfEntry(parsed: unknown): {
+   readonly properties: Readonly<Record<string, unknown>>;
+   readonly required: unknown;
+ } {
+-  const input: unknown = Reflect.get(Object(parsed), "input");
+-  const properties: Readonly<Record<string, unknown>> = Object(
+-    Reflect.get(Object(input), "properties"),
++  const input: unknown = Reflect.get(new Object(parsed), "input");
++  const properties: Readonly<Record<string, unknown>> = Object.fromEntries(
++    Object.entries(new Object(Reflect.get(new Object(input), "properties"))),
+   );
+   return {
+     properties,
+-    required: Reflect.get(Object(input), "required"),
++    required: Reflect.get(new Object(input), "required"),
+   };
+ }
+ 
+@@ -2139,7 +2156,7 @@ const inspectionGainCases: readonly Case[] = [
+         }
+         const empty = overlap();
+         const none = yield* call(runner, [empty.command], ["overlap"]);
+-        const both = () => [files().command, overlap().command];
++        const both = (): readonly Command[] => [files().command, overlap().command];
+         const filesHelp = yield* call(runner, both(), ["files", "--help"]);
+         const overlapHelp = yield* call(runner, both(), ["overlap", "--help"]);
+         const filesEntry = yield* printed(runner, both(), ["files", "--json-schema"]);
+@@ -2160,18 +2177,18 @@ const inspectionGainCases: readonly Case[] = [
+           is(
+             "files' path property type",
+             "array",
+-            Reflect.get(Object(optional.properties["path"]), "type"),
++            Reflect.get(new Object(optional.properties["path"]), "type"),
+           ),
+           is("files' required", [], optional.required),
+           is(
+             "overlap's plan property type",
+             "array",
+-            Reflect.get(Object(needed.properties["plan"]), "type"),
++            Reflect.get(new Object(needed.properties["plan"]), "type"),
+           ),
+           is(
+             "overlap's plan minItems",
+             1,
+-            Reflect.get(Object(needed.properties["plan"]), "minItems"),
++            Reflect.get(new Object(needed.properties["plan"]), "minItems"),
+           ),
+           is("overlap's required", ["plan"], needed.required),
+           has(spec.out, `arg "[path]..." help="A file to read"`),
+@@ -2284,10 +2301,10 @@ const Yes = Schema.optionalKey(Schema.Boolean).annotateKey({
+   description: "Proceed without asking",
+   [AliasAnnotationId]: "y",
+ });
+-const pruning = () => recording("prune", { flags: reject(Schema.Struct({ yes: Yes })) });
++const pruning = (): Recording => recording("prune", { flags: reject(Schema.Struct({ yes: Yes })) });
+ 
+ /** Gain (the document as read): what run received beside its input. */
+-function asRead(name: string, input: Inputs) {
++function asRead(name: string, input: Inputs): Recording {
+   const seen: unknown[] = [];
+   const command = defineCommand({
+     name,
+@@ -2307,7 +2324,7 @@ function asRead(name: string, input: Inputs) {
+ 
+ /** Gain (a document's check): `decide`, whose check refuses a todo named `bad`, and dies on one
+  *  named `boom`. What each check and each run received is kept. */
+-function checking() {
++function checking(): Recording & { readonly checked: unknown[] } {
+   const checked: unknown[] = [];
+   const seen: unknown[] = [];
+   const command = defineCommand({
+@@ -2349,7 +2366,11 @@ function checking() {
+  *  group `outer` holding a group `inner` that retires `obsolete`. */
+ const ARCHIVE_SENTENCE = `unknown transition "archive" — the completion transition is: suite artifact complete <path>`;
+ const OLD_SENTENCE = "suite outer inner obsolete is retired: use suite outer inner leaf";
+-function retiring() {
++function retiring(): {
++  readonly groups: readonly Group[];
++  readonly status: Recording;
++  readonly leaf: Recording;
++} {
+   const status = recording("status", {});
+   const leaf = recording("leaf", {});
+   const artifact = defineGroup({
+@@ -2422,7 +2443,7 @@ const lifecycleGainCases: readonly Case[] = [
+           is(
+             "the entry's alias",
+             "-y",
+-            Reflect.get(Object(inputOfEntry(entry.parsed).properties["yes"]), "x-alias"),
++            Reflect.get(new Object(inputOfEntry(entry.parsed).properties["yes"]), "x-alias"),
+           ),
+           has(spec.out, `flag "--yes -y" help="Proceed without asking"`),
+           ...defect(shared),
+@@ -2440,7 +2461,7 @@ const lifecycleGainCases: readonly Case[] = [
+     id: "progress.say-on-stdout",
+     check: (runner) =>
+       Effect.gen(function* () {
+-        const saying = (seenAtStep: string[], out: () => string) =>
++        const saying = (seenAtStep: string[], out: () => string): Command =>
+           defineCommand({
+             name: "author",
+             summary: "says what it does, then answers",
+@@ -2456,7 +2477,7 @@ const lifecycleGainCases: readonly Case[] = [
+               }),
+             render: (item) => `wrote ${item.name}`,
+           });
+-        const run = (argv: readonly string[]) =>
++        const run = (argv: readonly string[]): Effect.Effect<Stepped> =>
+           Effect.gen(function* () {
+             const memory = memoryIo({ argv });
+             const seenAtStep: string[] = [];
+@@ -2501,7 +2522,7 @@ const lifecycleGainCases: readonly Case[] = [
+     id: "stdin.document-as-read",
+     check: (runner) =>
+       Effect.gen(function* () {
+-        const verdicts = () =>
++        const verdicts = (): Recording =>
+           asRead("decide", {
+             stdin: reject(Doc, { flag: "verdicts", valueRequired: true }),
+           });
+@@ -2696,7 +2717,7 @@ const Hold = Schema.optionalKey(Schema.Union([Schema.Literal(true), Schema.Strin
+   description: "Hold the run at a phase",
+   [OptionalValueAnnotationId]: true,
+ });
+-const holding = () =>
++const holding = (): Recording =>
+   recording("run", {
+     args: reject(Schema.Tuple([Schema.optionalKey(Str)])),
+     flags: reject(Schema.Struct({ hold: Hold })),
+@@ -2704,7 +2725,7 @@ const holding = () =>
+ 
+ /** Gain (a command's retired options): `resume`, which retired `--skip-check`. */
+ const SKIP_CHECK_SENTENCE = "--skip-check is no longer read: write --skip-review";
+-const resuming = () => {
++const resuming = (): Recording => {
+   const recorded = recording("resume", {
+     args: reject(Schema.Tuple([Str])),
+     flags: reject(Schema.Struct({ skipAcceptance: Switch })),
+@@ -2716,7 +2737,7 @@ const resuming = () => {
+ };
+ 
+ /** Gain (an empty render): `quiet`, whose render answers nothing and whose notes say a line. */
+-const quiet = () =>
++const quiet = (): Command =>
+   defineCommand({
+     name: "quiet",
+     summary: "answers nothing on stdout",
+@@ -2729,7 +2750,7 @@ const quiet = () =>
+   });
+ 
+ /** Gain (a handed-over exit): `enter`, which hands the terminal to a process exiting `code`. */
+-const entering = (code: ExitCode) =>
++const entering = (code: ExitCode): Command =>
+   defineCommand({
+     name: "enter",
+     summary: "hands the terminal over",
+@@ -2869,8 +2890,8 @@ const runSessionGainCases: readonly Case[] = [
+             "the note line",
+             [{ kind: "note", text: "a note" }],
+             parsedLines(json.err).map((each) => ({
+-              kind: Reflect.get(Object(each), "kind"),
+-              text: Reflect.get(Object(each), "text"),
++              kind: Reflect.get(new Object(each), "kind"),
++              text: Reflect.get(new Object(each), "text"),
+             })),
+           ),
+         );
+@@ -2903,7 +2924,7 @@ const runSessionGainCases: readonly Case[] = [
+         return verdict(
+           ...checks,
+           ...refusal(json),
+-          is("handsOver in the entry", true, Reflect.get(Object(entry.parsed), "handsOver")),
++          is("handsOver in the entry", true, Reflect.get(new Object(entry.parsed), "handsOver")),
+           ...defect(stopped),
+           naming(stopped, "enter"),
+           ran([ok]),
+@@ -2926,7 +2947,7 @@ const programOf = (
+     readonly options?: NonNullable<Program<never>["options"]>;
+   },
+   ...commands: readonly (Command | Group)[]
+-) =>
++): Program<never> =>
+   defineProgram({
+     name: "suite",
+     version: "9.9.9",
+@@ -2941,7 +2962,10 @@ const GUARDED = 1;
+ const GUARD_SENTENCE = "suite run is not allowed here";
+ 
+ /** Gain (the program's guard): a guard refusing `run`, and each call it was asked about. */
+-function guarding() {
++function guarding(): {
++  readonly guard: NonNullable<Program<never>["guard"]>;
++  readonly asked: unknown[];
++} {
+   const asked: unknown[] = [];
+   const guard: NonNullable<Program<never>["guard"]> = (called) => {
+     asked.push(called);
+@@ -2950,7 +2974,7 @@ function guarding() {
+   return { guard, asked };
+ }
+ 
+-const guardedRun = () =>
++const guardedRun = (): Recording =>
+   recording("run", {
+     args: reject(Schema.Tuple([Str])),
+     flags: reject(Schema.Struct({ dryRun: Switch })),
+@@ -2971,7 +2995,7 @@ const SUITE_USAGE: ProgramUsage = {
+ };
+ 
+ /** Gain (root help): the suite's whole program, as root help writes it. */
+-const helped = () =>
++const helped = (): Program<never> =>
+   programOf(
+     {
+       summary: "A suite of commands",
+@@ -3233,7 +3257,8 @@ const programGainCases: readonly Case[] = [
+     id: "usage.plain-groups",
+     check: (runner) =>
+       Effect.gen(function* () {
+-        const plain = () => programOf({ usage: { flag: "usage", groups: "plain" } }, debt().group);
++        const plain = (): Program<never> =>
++          programOf({ usage: { flag: "usage", groups: "plain" } }, debt().group);
+         const spec = yield* callProgram(runner, plain(), ["--usage"]);
+         const byDefault = yield* callProgram(
+           runner,
+@@ -3328,7 +3353,7 @@ const envProgram = (
+     "env" | "preflight" | "envFree" | "guard" | "notice" | "usage" | "options"
+   >,
+   ...commands: readonly (Command | Group)[]
+-) =>
++): Program<never> =>
+   defineProgram({
+     name: "suite",
+     version: "9.9.9",
+@@ -3338,10 +3363,21 @@ const envProgram = (
+     ...extra,
+   });
+ 
++/** What `hooked` answers: the hooks, and what each kept. */
++interface Hooked {
++  readonly order: string[];
++  readonly guarded: GuardedCall[];
++  readonly noticed: GuardedCall[];
++  readonly preflighted: PreflightCall[];
++  readonly guard: (called: GuardedCall) => undefined;
++  readonly notice: (called: GuardedCall) => undefined;
++  readonly preflight: (called: PreflightCall) => Effect.Effect<void, PreflightRefused>;
++}
++
+ /** The program's guard, notice and preflight, each keeping what it was handed, and the order the
+  *  hooks were asked in, shared with the commands that write it too. The preflight refuses with
+  *  `refuse` when one is given. */
+-function hooked(refuse?: PreflightRefused) {
++function hooked(refuse?: PreflightRefused): Hooked {
+   const order: string[] = [];
+   const guarded: GuardedCall[] = [];
+   const noticed: GuardedCall[] = [];
+@@ -3349,12 +3385,10 @@ function hooked(refuse?: PreflightRefused) {
+   const guard = (called: GuardedCall): undefined => {
+     order.push("guard");
+     guarded.push(called);
+-    return;
+   };
+   const notice = (called: GuardedCall): undefined => {
+     order.push("notice");
+     noticed.push(called);
+-    return;
+   };
+   const preflight = (called: PreflightCall): Effect.Effect<void, PreflightRefused> =>
+     Effect.suspend(() => {
+@@ -3367,7 +3401,12 @@ function hooked(refuse?: PreflightRefused) {
+ 
+ /** A command whose check (refusing when `checkRefuses`) and run write themselves into `order`,
+  *  and whose run keeps the program's variables it was handed, as handed. */
+-function envCommand(name: string, input: Inputs, order: string[], checkRefuses = false) {
++function envCommand(
++  name: string,
++  input: Inputs,
++  order: string[],
++  checkRefuses = false,
++): { readonly command: Command; readonly programEnvs: unknown[] } {
+   const programEnvs: unknown[] = [];
+   const command = defineCommand({
+     name,
+@@ -3405,7 +3444,7 @@ function envCommand(name: string, input: Inputs, order: string[], checkRefuses =
+ function shelling(
+   name = "open",
+   env: NonNullable<Inputs["env"]> | null = strip(Schema.Struct({ TOOL_SHELL: ToolShell })),
+-) {
++): { readonly command: Command; readonly flags: unknown[] } {
+   const flags: unknown[] = [];
+   const command = defineCommand({
+     name,
+@@ -3444,9 +3483,9 @@ const environmentTail = (name: string, line: string, called: Called): Check =>
+ /** The encoded JSON Schema of one field, as Effect writes it. */
+ const fieldSchema = (field: Schema.Struct.Fields[string]): unknown =>
+   Reflect.get(
+-    Object(
++    new Object(
+       Reflect.get(
+-        Object(Schema.toJsonSchemaDocument(Schema.Struct({ x: field })).schema),
++        new Object(Schema.toJsonSchemaDocument(Schema.Struct({ x: field })).schema),
+         "properties",
+       ),
+     ),
+@@ -3456,7 +3495,7 @@ const fieldSchema = (field: Schema.Struct.Fields[string]): unknown =>
+ /** What the guard, the preflight, the notice and run were each handed, against `record`. */
+ const places = (
+   label: string,
+-  asked: ReturnType<typeof hooked>,
++  asked: Hooked,
+   programEnvs: readonly unknown[],
+   record: unknown,
+ ): readonly Check[] => [
+@@ -3468,7 +3507,7 @@ const places = (
+ 
+ /** `env.program-refused`: `open`, reading every source of its own, in a program whose
+  *  `TOOL_HOME` is refused by the program's refusal when `mapped`, else by the library's. */
+-function opening(mapped: boolean) {
++function opening(mapped: boolean): { readonly hooks: Hooked; readonly program: Program<never> } {
+   const hooks = hooked();
+   const opened = envCommand(
+     "open",
+@@ -3493,7 +3532,10 @@ function opening(mapped: boolean) {
+ 
+ /** `program.preflight-order`: `decide`, reading a document, whose check refuses when
+  *  `checkRefuses`, in a program whose preflight refuses with `refuse` when one is given. */
+-function deciding(refuse: PreflightRefused | undefined, checkRefuses: boolean) {
++function deciding(
++  refuse: PreflightRefused | undefined,
++  checkRefuses: boolean,
++): { readonly hooks: Hooked; readonly program: Program<never> } {
+   const hooks = hooked(refuse);
+   const decided = envCommand(
+     "decide",
+@@ -3523,7 +3565,12 @@ interface Cleared {
+  *  is handed the key, in a program whose preflight succeeds with `cleared`; or, when `cleared` is
+  *  null, in a program without a preflight, whose `decide` expects nothing of one. Each hook and
+  *  run writes itself into `order`. */
+-function valuing(cleared: Cleared | null) {
++function valuing(cleared: Cleared | null): {
++  readonly order: string[];
++  readonly handed: unknown[];
++  readonly keyed: boolean[];
++  readonly program: Program<never>;
++} {
+   const order: string[] = [];
+   const handed: unknown[] = [];
+   const keyed: boolean[] = [];
+@@ -3605,13 +3652,13 @@ function parsedOut(called: Called): unknown {
+ 
+ /** A property of a JSON Schema object, by name. */
+ const propertyOf = (schema: unknown, name: string): unknown =>
+-  Reflect.get(Object(Reflect.get(Object(schema), "properties")), name);
++  Reflect.get(new Object(Reflect.get(new Object(schema), "properties")), name);
+ 
+ /** A catalogue's entry by its command's name. */
+ const entryNamed = (catalogued: unknown, name: string): unknown => {
+-  const entries: unknown = Reflect.get(Object(catalogued), "commands");
++  const entries: unknown = Reflect.get(new Object(catalogued), "commands");
+   return Array.isArray(entries)
+-    ? entries.find((each: unknown) => show(Reflect.get(Object(each), "name")) === show([name]))
++    ? entries.find((each: unknown) => show(Reflect.get(new Object(each), "name")) === show([name]))
+     : undefined;
+ };
+ 
+@@ -3759,10 +3806,10 @@ const environmentGainCases: readonly Case[] = [
+             "the refused line without the program's refusal",
+             { kind: "refused", source: "env", path: ["TOOL_HOME"], exit: REFUSED },
+             {
+-              kind: Reflect.get(Object(only), "kind"),
+-              source: Reflect.get(Object(only), "source"),
+-              path: Reflect.get(Object(only), "path"),
+-              exit: Reflect.get(Object(only), "exit"),
++              kind: Reflect.get(new Object(only), "kind"),
++              source: Reflect.get(new Object(only), "source"),
++              path: Reflect.get(new Object(only), "path"),
++              exit: Reflect.get(new Object(only), "exit"),
+             },
+           ),
+           is("hooks asked with --json, without the program's refusal", [], libraryJson.hooks.order),
+@@ -3959,12 +4006,12 @@ const environmentGainCases: readonly Case[] = [
+     check: (runner) =>
+       Effect.gen(function* () {
+         const order: string[] = [];
+-        const commands = () => [
++        const commands = (): readonly Command[] => [
+           shelling().command,
+           envCommand("plain", {}, order).command,
+           envCommand("free", {}, order).command,
+         ];
+-        const made = () =>
++        const made = (): Program<never> =>
+           envProgram(
+             { env: homeEnv(true), envFree: [["free"]], options: ProgramOptions },
+             ...commands(),
+@@ -3984,20 +4031,24 @@ const environmentGainCases: readonly Case[] = [
+         const plain = envOf("plain");
+         return verdict(
+           ...checks,
+-          is("open's env dialect", DIALECT, Reflect.get(Object(opened), "$schema")),
+-          is("open's env type", "object", Reflect.get(Object(opened), "type")),
++          is("open's env dialect", DIALECT, Reflect.get(new Object(opened), "$schema")),
++          is("open's env type", "object", Reflect.get(new Object(opened), "type")),
+           is(
+             "open's variables, the program's first",
+             ["TOOL_HOME", "TOOL_SHELL"],
+-            keysOf(Reflect.get(Object(opened), "properties")),
++            keysOf(Reflect.get(new Object(opened), "properties")),
+           ),
+           is("open's TOOL_HOME", fieldSchema(ToolHome), propertyOf(opened, "TOOL_HOME")),
+           is("open's TOOL_SHELL", fieldSchema(ToolShell), propertyOf(opened, "TOOL_SHELL")),
+-          is("open's required", [], Reflect.get(Object(opened), "required")),
+-          is("plain's env dialect", DIALECT, Reflect.get(Object(plain), "$schema")),
+-          is("plain's variables", ["TOOL_HOME"], keysOf(Reflect.get(Object(plain), "properties"))),
++          is("open's required", [], Reflect.get(new Object(opened), "required")),
++          is("plain's env dialect", DIALECT, Reflect.get(new Object(plain), "$schema")),
++          is(
++            "plain's variables",
++            ["TOOL_HOME"],
++            keysOf(Reflect.get(new Object(plain), "properties")),
++          ),
+           is("plain's TOOL_HOME", fieldSchema(ToolHome), propertyOf(plain, "TOOL_HOME")),
+-          is("plain's required", [], Reflect.get(Object(plain), "required")),
++          is("plain's required", [], Reflect.get(new Object(plain), "required")),
+           is("free's env", null, envOf("free")),
+         );
+       }),
+@@ -4012,7 +4063,7 @@ const environmentGainCases: readonly Case[] = [
+     check: (runner) =>
+       Effect.gen(function* () {
+         const order: string[] = [];
+-        const made = () =>
++        const made = (): Program<never> =>
+           envProgram(
+             { env: homeAndLogEnv(), envFree: [["free"]] },
+             shelling().command,
+@@ -5231,7 +5282,7 @@ function decideWithValuedStdin(): Recording {
+ }
+ 
+ /** `usage.program-flag`: a program that names its usage flag and format option. */
+-function programWithUsageFlag() {
++function programWithUsageFlag(): Program<never> {
+   return programWith({ usage: { flag: "usage", format: "usage-format" } }, bare().command);
+ }
+ 
+@@ -5706,7 +5757,7 @@ export const cases: readonly Case[] = [
+         return verdict(
+           ended(called, 0),
+           is("runs", 1, recorded.seen.length),
+-          is("document run received", undefined, Reflect.get(Object(received), "stdin")),
++          is("document run received", undefined, Reflect.get(new Object(received), "stdin")),
+           is("stdin evaluations", 0, called.reads),
+           is("files read", [], called.files),
+         );
+diff --git a/src/internal/conformance/contract-only.test.ts b/src/internal/conformance/contract-only.test.ts
+index 2715fd3..745f332 100644
+--- a/src/internal/conformance/contract-only.test.ts
++++ b/src/internal/conformance/contract-only.test.ts
+@@ -15,7 +15,13 @@ const CONTRACT_ONLY: readonly string[] = [
+ const report = await Effect.runPromise(conformance(runner));
+ 
+ /** The case's id, whether it held and why not; `held` is `undefined` when no case has the id. */
+-const verdictOf = (id: string) => {
++interface Found {
++  readonly id: string;
++  readonly held: boolean | undefined;
++  readonly why: string | undefined;
++}
++
++const verdictOf = (id: string): Found => {
+   const entry = report.cases.find((each) => each.id === id);
+   return { id, held: entry?.held, why: entry?.why };
+ };
+diff --git a/src/internal/conformance/environment.test.ts b/src/internal/conformance/environment.test.ts
+index 5489a45..70c15e7 100644
+--- a/src/internal/conformance/environment.test.ts
++++ b/src/internal/conformance/environment.test.ts
+@@ -9,7 +9,12 @@ import { conformance } from "../../conformance.entry.ts";
+ const report = await Effect.runPromise(conformance(runner));
+ 
+ /** Whether the case held and why not; `held` is `undefined` when no case has the id. */
+-const verdictOf = (id: string) => {
++interface Found {
++  readonly held: boolean | undefined;
++  readonly why: string | undefined;
++}
++
++const verdictOf = (id: string): Found => {
+   const entry = report.cases.find((each) => each.id === id);
+   return { held: entry?.held, why: entry?.why };
+ };
+diff --git a/src/internal/conformance/text-mode.test.ts b/src/internal/conformance/text-mode.test.ts
+index 8fb1700..150e6a2 100644
+--- a/src/internal/conformance/text-mode.test.ts
++++ b/src/internal/conformance/text-mode.test.ts
+@@ -46,36 +46,35 @@ const rendersText = <R>(command: Command<R> | undefined): boolean =>
+ 
+ /** Commander's runner, each call recorded; with `text`, `--json` is taken out of the call. */
+ function recordingRunner(text: boolean, calls: Call[]): Runner {
+-  return {
+-    run: (program, io) => {
+-      const json = io.argv.includes(JSON_FLAG);
+-      const argv = text ? io.argv.filter((each) => each !== JSON_FLAG) : io.argv;
+-      const renders = rendersText(commandCalled(program, argv));
+-      let out = "";
+-      let err = "";
+-      const outWritten = (each: string) =>
++  const run: Runner["run"] = (program, io) => {
++    const json = io.argv.includes(JSON_FLAG);
++    const argv = text ? io.argv.filter((each) => each !== JSON_FLAG) : io.argv;
++    const renders = rendersText(commandCalled(program, argv));
++    let out = "";
++    let err = "";
++    const outWritten = (each: string): Effect.Effect<void> =>
++      Effect.sync(() => {
++        out += each;
++      }).pipe(Effect.andThen(io.out.write(each)));
++    const errWritten = (each: string): Effect.Effect<void> =>
++      Effect.sync(() => {
++        err += each;
++      }).pipe(Effect.andThen(io.err.write(each)));
++    const recorded = {
++      ...io,
++      argv,
++      out: { ...io.out, write: outWritten },
++      err: { ...io.err, write: errWritten },
++    };
++    return runner.run(program, recorded).pipe(
++      Effect.tap((code) =>
+         Effect.sync(() => {
+-          out += each;
+-        }).pipe(Effect.andThen(io.out.write(each)));
+-      const errWritten = (each: string) =>
+-        Effect.sync(() => {
+-          err += each;
+-        }).pipe(Effect.andThen(io.err.write(each)));
+-      const recorded = {
+-        ...io,
+-        argv,
+-        out: { ...io.out, write: outWritten },
+-        err: { ...io.err, write: errWritten },
+-      };
+-      return runner.run(program, recorded).pipe(
+-        Effect.tap((code) =>
+-          Effect.sync(() => {
+-            calls.push({ json, code, out, err, rendersText: renders });
+-          }),
+-        ),
+-      );
+-    },
++          calls.push({ json, code, out, err, rendersText: renders });
++        }),
++      ),
++    );
+   };
++  return { run };
+ }
+ 
+ /** The refused line `--json` itself answers: the call is refused because of the flag. */
+@@ -135,7 +134,10 @@ interface Paired {
+   readonly refusedForJson: number;
+ }
+ 
+-async function paired(id: string, check: (runner: Runner) => Effect.Effect<unknown>) {
++async function paired(
++  id: string,
++  check: (runner: Runner) => Effect.Effect<unknown>,
++): Promise<Paired> {
+   const asWritten = await callsOf(check, false);
+   const withoutJson = await callsOf(check, true);
+   const jsonCalls = asWritten
+@@ -155,7 +157,12 @@ async function paired(id: string, check: (runner: Runner) => Effect.Effect<unkno
+   return result;
+ }
+ 
+-const all = await Promise.all(cases.map(async ({ id, check }) => paired(id, check)));
++const all = await Promise.all(
++  cases.map(async ({ id, check }) => {
++    const result = await paired(id, check);
++    return result;
++  }),
++);
+ const answeredCases = all.filter((each) => each.codes.length > 0);
+ 
+ describe("a conformance case's command run without --json", () => {
+diff --git a/src/internal/messages.ts b/src/internal/messages.ts
+index fcc66a6..01f6ddf 100644
+--- a/src/internal/messages.ts
++++ b/src/internal/messages.ts
+@@ -92,7 +92,7 @@ const object = (
+   additionalProperties: false,
+ });
+ 
+-const kind = (name: string) => ({ const: name });
++const kind = (name: string): { const: string } => ({ const: name });
+ const string = { type: "string" } as const;
+ const integer = { type: "integer" } as const;
+ const record = {

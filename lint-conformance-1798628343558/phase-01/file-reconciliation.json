@@ -1,0 +1,25 @@
+{
+  "$schema": "https://docs.phax.run/schemas/phase-file-reconciliation/0.47.0.json",
+  "phaseId": "phase-01",
+  "createdAsPlanned": [],
+  "editedAsPlanned": [
+    "src/internal/conformance/cases.ts",
+    "src/internal/conformance/text-mode.test.ts",
+    "src/internal/conformance/environment.test.ts",
+    "src/internal/conformance/contract-only.test.ts",
+    "src/internal/conformance/case-ids.test.ts",
+    "src/internal/messages.ts"
+  ],
+  "missingPlannedCreate": [],
+  "missingPlannedEdit": [],
+  "createdButPlannedEdit": [],
+  "editedButPlannedCreate": [],
+  "unplannedCreated": [],
+  "unplannedEdited": [],
+  "optionalTouched": [],
+  "deletions": [],
+  "renames": [],
+  "deviations": [],
+  "reviewCorrections": [],
+  "hasDeviations": false
+}

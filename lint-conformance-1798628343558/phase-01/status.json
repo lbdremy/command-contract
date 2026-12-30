@@ -1,0 +1,17 @@
+{
+  "$schema": "https://docs.phax.run/schemas/phase-status/0.33.0.json",
+  "phaseId": "phase-01",
+  "phaseIndex": 0,
+  "state": "committed",
+  "model": "claude-sonnet-5-6",
+  "effort": "medium",
+  "createdAt": "2026-12-30T10:59:03.664Z",
+  "updatedAt": "2026-12-30T11:02:51.248Z",
+  "branchName": "phax/lint-conformance--phase-01",
+  "base": "f8860962616e429d197bdeecbc11df6138822685",
+  "worktreePath": "/Volumes/Work/.phax/worktrees/command-contract.lint-conformance/phase-01",
+  "claudeSessionId": "d5347982-551c-44e0-bb2b-d78c3d227299",
+  "commitHash": "b3735924417a0b09f82c0e0f45c968eca94b6ff2",
+  "mode": "headless",
+  "stop": null
+}
