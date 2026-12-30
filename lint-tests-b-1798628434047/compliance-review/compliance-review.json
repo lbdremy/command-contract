@@ -1,0 +1,59 @@
+{
+  "$schema": "https://docs.phax.run/schemas/compliance-review/0.40.0.json",
+  "verdict": "conformant",
+  "summary": "phase-01 delivered what the plan asked. All eight listed test files were edited and no other source file. Every entry for a named finding left oxlint-baseline.json, with removed counts matching the findings the plan listed. The diff adds no `as`, `!`, `any`, disable comment or `@ts-` comment, removes no test and changes no expected behaviour. The commit subject and body match the plan. The baseline was pruned by a separate gate commit (`chore(phax): prune-lint after phase-01`), as the plan expects. This review read the diff and commit log only; it did not run the gate, the tests or Oxlint.",
+  "perPhase": [
+    {
+      "phaseId": "phase-01",
+      "verdict": "conformant",
+      "findings": [
+        {
+          "id": "C1",
+          "dimension": "objective",
+          "severity": "info",
+          "message": "Every named finding has a corresponding code fix, and the matching baseline entries are gone: explicit return types, the `u` flags, the unnamed capture group made non-capturing, and the map spread in reading.test.ts."
+        },
+        {
+          "id": "C2",
+          "dimension": "objective",
+          "severity": "info",
+          "message": "For oxc/no-map-spread in reading.test.ts, the plan suggested a small named function or concat. The fix instead destructures `argv` and `names` in the existing map arrow and lists the properties. The resulting rows have the same fields, so this is a difference of technique only."
+        },
+        {
+          "id": "C3",
+          "dimension": "excluded-scope",
+          "severity": "info",
+          "message": "Only the eight listed files were edited by the phase commit. No protected file was hand-edited: the oxlint-baseline.json change is in the gate's own prune-lint commit and only removes entries."
+        },
+        {
+          "id": "C4",
+          "dimension": "files",
+          "severity": "info",
+          "message": "Planned and touched files match exactly, so there is no file deviation to justify."
+        },
+        {
+          "id": "C5",
+          "dimension": "tests",
+          "severity": "info",
+          "message": "The plan promised no new tests. It required that none be removed or weakened, and the diff shows none. The two edited regex expectations in argv-inputs.test.ts only add `u` and make the group non-capturing."
+        },
+        {
+          "id": "C6",
+          "dimension": "commit",
+          "severity": "info",
+          "message": "The subject `refactor(tests-b): pay the small lint debt` and the body match the planned commit."
+        },
+        {
+          "id": "C7",
+          "dimension": "handoff",
+          "severity": "info",
+          "message": "The handoff has all five sections. 'Exact locations' is '(none)', which fits because the new interfaces are file-local and nothing new is exported. It reports no finding left unfixed, which agrees with the baseline diff."
+        }
+      ]
+    }
+  ],
+  "unplannedChanges": [],
+  "unmetPromises": [],
+  "attentionPoints": [],
+  "pointers": []
+}
