@@ -1,0 +1,566 @@
+{
+  "$schema": "https://docs.phax.run/schemas/spec-document/0.32.0.json",
+  "kind": "spec",
+  "title": "The contract's types deeply readonly and free of any",
+  "ground": [
+    {
+      "path": "docs/briefs/readonly-contract.md",
+      "note": "The brief: the cause of the debt, two settled points, three open questions, and the tests' imports out of scope."
+    },
+    {
+      "path": "src/contracts/command.ts",
+      "note": "Every public shape. `Command` fills four of `CommandDef`'s parameters with `any`; `Group`, `Program`, `CodesOf`, `Services` and `Parsed` name `any` too. `Source.contract` and `CommandDef.errors` hold Effect's `Schema.Top`, and `Io.stdin` holds an `Effect`. The file imports from `effect`, `src/internal/define.ts` and `src/internal/written.ts`."
+    },
+    {
+      "path": "src/internal/define.ts",
+      "note": "`Refused` and `PreflightRefused`, built on `Data.TaggedError` from `effect`; their `source` is a `RefusalSource`, which `src/internal/messages.ts` defines. `defineGroup`, `defineProgram` and their helpers take commands of any services through `any`."
+    },
+    {
+      "path": "src/internal/written.ts",
+      "note": "`Written` is a schema and its type, not a class. The function `written` beside it computes a digest."
+    },
+    {
+      "path": "src/internal/define-codes.test.ts",
+      "note": "Type assertions on what the definitions infer: the codes of a command and of a group, the labels a program must declare, the errors `exits` must name."
+    },
+    {
+      "path": "src/internal/runner/run.ts",
+      "note": "The runner reads `command.input` as `Inputs` and the hooks as functions of `unknown`, which only `any` allows today. It recognises the two refusals with `instanceof`."
+    },
+    {
+      "path": "src/internal/shapes.ts",
+      "note": "27 recorded readonly findings. By reading, 4 are parameters typed `Command`; the other 23 are typed by Effect's schema and AST types, directly or through a local interface."
+    },
+    {
+      "path": "src/internal/refusal/adapter.ts",
+      "note": "43 recorded readonly findings, in a file that names no type of the contract: it walks Effect's issues and AST."
+    },
+    {
+      "path": "node_modules/effect/dist/Effect.d.ts",
+      "note": "`Effect` and its `Variance` declare properties without `readonly`, so the lint rule reads as mutable any type that holds an `Effect` as data."
+    },
+    {
+      "path": "node_modules/effect/dist/SchemaAST.d.ts",
+      "note": "An AST node's `context.constructorDefault` is an `Effect`, so every schema is mutable to the rule, and so is every type that holds one."
+    },
+    {
+      "path": "node_modules/effect/dist/Schema.d.ts",
+      "note": "`Schema.TaggedError` makes a tagged, yieldable error class from a schema, from `effect/Schema` alone."
+    },
+    {
+      "path": "oxlint-baseline.json",
+      "note": "300 `prefer-readonly-parameter-types` findings, 92 of them in `run.ts`, and 85 `no-unsafe-*` findings."
+    },
+    {
+      "path": "steme.baseline.json",
+      "note": "The entries this change concerns: `no-any` twice, the contract's three imports (`effect`, `define.ts`, `written.ts`) and the declarations option. An import entry names one file, so a second contracts file importing `effect` would be a new finding."
+    },
+    {
+      "path": ".oxlintrc.json",
+      "note": "The override that allows `any` in the two files. The readonly rule already treats methods as readonly and ignores inferred types. Type assertions are forbidden everywhere."
+    },
+    {
+      "path": "tsconfig.json",
+      "note": "`isolatedDeclarations` is false. `tsconfig.test.json` extends it, and each has a baseline with an entry for the option."
+    },
+    {
+      "path": "scripts/package/verify.sh",
+      "note": "Type-checks a strict project against the packed declarations, today by importing three names only."
+    }
+  ],
+  "context": "A program declares its commands with `defineCommand`, `defineGroup` and `defineProgram`. The runner, the usage spec and the catalogue then read them back as `Command` and `Program`, two types that hide what each command's input, output and errors are.\n\n`Command<R>` hides them with `any`. A runner can therefore read `command.input` as it likes, and call `render` with a value whose type it does not know. `.oxlintrc.json` allows `any` in the two files that need it, and says that no `unknown` admits commands of every kind under their variance.\n\nThe contract also names three things defined in `src/internal/`: the classes `Refused` and `PreflightRefused`, and the `Written` record. It names Effect's `Effect` type in the signatures of its hooks and in `Io`.\n\nThe repository's checks record all of this as debt in four baselines, which may only shrink. Oxlint's holds 300 parameters that are not deeply readonly and 85 unsafe uses of an `any`. The boundary audit's holds the two files with `any` and the contract's three imports. The two compiler baselines hold `isolatedDeclarations`, which is off.\n\nNot all of the 300 come from the contract. Effect's own types are mutable to the rule, because `Effect` declares properties without `readonly` and a schema's AST can hold an `Effect`. At least 66 findings are on parameters typed by Effect: the 43 of `src/internal/refusal/adapter.ts` and 23 of the 27 of `src/internal/shapes.ts`.\n\nThis has a consequence that the brief does not state. `Program` and `Command` hold schemas, in their sources and in `errors`. Adding `readonly` to the contract's own properties, which nearly all have it already, will not make them deeply readonly.\n\nThese points come from reading the code and the baselines. Nothing was compiled or linted for this spec, and the text of the library standard could not be read.",
+  "problem": "The debt grows with each feature. Every new function that takes a `Program` or a `Command` adds a finding, whoever writes it and however well. The topics, the exit codes and the command variables added 16 on 2026-12-11. A baseline that must grow for correct code stops telling a reader what is wrong.\n\nThe `any`s also hide mistakes. Code that reads `command.input.flgas` compiles, in this package and in a runner that someone else writes against the contract. The type checker is silent exactly where a runner needs it.\n\nFinally, the contract depends on the implementation it is meant to be free of: reading `src/contracts/` is not enough to know what a refusal or a written file is.",
+  "productGoal": {
+    "statement": "Code that takes a program or a command, in this package or in a runner written elsewhere, is checked by the compiler and adds no debt. The contract stands on its own files. Programs built with the define functions compile and behave as they did on 0.2.0. The baselines lose every finding that the contract's types caused, because the types changed and not the checks.",
+    "guidingRule": "A new function that takes a Program or a Command adds nothing to a baseline, and a program written for 0.2.0 does not notice."
+  },
+  "terminology": [
+    {
+      "term": "contract type",
+      "definition": "One of `Source`, `Inputs`, `CommandDef`, `Command`, `Grouping`, `Group`, `ProgramEnv`, `Program`, `GuardedCall`, `PreflightCall`, `RunContext`, `Output` and `Io`. `Document` is not one, since it holds a `Uint8Array`, nor are the two refusal classes, since they are errors."
+    },
+    {
+      "term": "deeply readonly",
+      "definition": "What `typescript/prefer-readonly-parameter-types` accepts for a parameter, with the options `.oxlintrc.json` gives it at commit f2d7b62."
+    },
+    {
+      "term": "contract finding",
+      "definition": "A recorded finding whose cause is a contract type: a parameter that is not deeply readonly because its type is or holds one (the runner's `Located`, `Ready` and `Host` included), or a `no-unsafe-*` finding on a value read from a `Command` or a `Program`."
+    },
+    {
+      "term": "foreign finding",
+      "definition": "A recorded readonly finding on a parameter that is mutable because of a type the package does not own and no contract type holds, such as an Effect AST node, a schema issue, a `Uint8Array` or a commander object."
+    },
+    {
+      "term": "readonly view",
+      "definition": "A type of the package that says what it reads of an Effect value, is deeply readonly, and accepts the Effect value as it is."
+    },
+    {
+      "term": "command as read",
+      "definition": "A command whose own input, output and errors are no longer known by type: what `Command<R>` stands for in a runner."
+    },
+    {
+      "term": "dependent",
+      "definition": "Code outside this package that imports one of its three entries: a program, or a runner."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "readonly",
+      "title": "The contract types are deeply readonly",
+      "pattern": "ubiquitous",
+      "statement": "The package SHALL declare every contract type deeply readonly."
+    },
+    {
+      "id": "no-any",
+      "title": "No any in the contract",
+      "pattern": "ubiquitous",
+      "statement": "The package SHALL name `any` in no type of its contract and of its define functions."
+    },
+    {
+      "id": "typed-reads",
+      "title": "A command as read is checked",
+      "pattern": "event",
+      "statement": "WHEN code reads a property of a `Command` or a `Program` that the contract does not declare, THE type checker SHALL refuse it."
+    },
+    {
+      "id": "debt-paid",
+      "title": "The contract findings leave the baselines",
+      "pattern": "ubiquitous",
+      "statement": "The baselines SHALL hold no contract finding."
+    },
+    {
+      "id": "not-loosened",
+      "title": "No check is loosened",
+      "pattern": "ubiquitous",
+      "statement": "The repository's checks SHALL be at least as strict as at commit f2d7b62, with no baseline entry added, no count raised, no rule option relaxed and no disable comment."
+    },
+    {
+      "id": "own-files",
+      "title": "The contract stands on its own files",
+      "pattern": "ubiquitous",
+      "statement": "The contracts SHALL import nothing from the package's internal code."
+    },
+    {
+      "id": "inference",
+      "title": "The definitions infer what they infer today",
+      "pattern": "event",
+      "statement": "WHEN a command, a group or a program is defined with the define functions, THE package SHALL infer the same input, services, preflight value and codes as 0.2.0."
+    },
+    {
+      "id": "type-refusals",
+      "title": "The types still refuse what they refuse today",
+      "pattern": "unwanted",
+      "statement": "IF a definition is one that the types of 0.2.0 refuse THEN the package SHALL refuse it by its types."
+    },
+    {
+      "id": "dependents",
+      "title": "A program written for 0.2.0 compiles",
+      "pattern": "event",
+      "statement": "WHEN a program that builds its commands with the define functions and compiles on 0.2.0 is type-checked against the new version, THE package SHALL accept it with no change."
+    },
+    {
+      "id": "told",
+      "title": "A change to make is told",
+      "pattern": "optional",
+      "statement": "WHERE a dependent that compiles on 0.2.0 has to change its code, THE release notes SHALL name the case and show what to write instead."
+    },
+    {
+      "id": "same-run",
+      "title": "A program runs as before",
+      "pattern": "ubiquitous",
+      "statement": "The package SHALL give every call of a program that respects the types the output, the exit code and the exported names of 0.2.0."
+    },
+    {
+      "id": "refusal-fields",
+      "title": "A refusal is built from valid fields",
+      "pattern": "unwanted",
+      "statement": "IF a hook builds a `Refused` or a `PreflightRefused` with a field that is not of its declared type THEN the runner SHALL answer the call as a defect."
+    },
+    {
+      "id": "declarations",
+      "title": "Every exported value states its type",
+      "pattern": "ubiquitous",
+      "statement": "The package SHALL compile with `isolatedDeclarations` on, its tests included."
+    }
+  ],
+  "surface": [
+    {
+      "surface": "package: Command, as a runner reads it",
+      "summary": "Code that reads a command back from a program is type-checked, so a misspelt property is an error instead of a silent any.",
+      "binding": "indicative",
+      "before": "const runner: Runner = {\n  run: (program, io) => {\n    for (const command of program.commands) {\n      command.input.flgas.contract; // compiles: input is any\n    }\n    // ...\n  },\n};",
+      "after": "const runner: Runner = {\n  run: (program, io) => {\n    for (const command of program.commands) {\n      command.input.flgas.contract;\n      //            ^ error: 'flgas' does not exist on type 'Inputs'\n      command.input.flags?.contract; // the contract, or undefined\n    }\n    // ...\n  },\n};"
+    },
+    {
+      "surface": "package: Command, as an annotation",
+      "summary": "A command annotated as a plain Command no longer gives its hooks unchecked values, so define it with defineCommand to have them typed.",
+      "binding": "indicative",
+      "before": "const greet: Command = {\n  name: \"greet\",\n  summary: \"greet someone\",\n  input: { args: reject(Schema.Tuple([Schema.String])) },\n  output: strip(Schema.String),\n  exits: {},\n  run: ({ input }) => Effect.succeed(input.args[0]), // input is any\n};",
+      "after": "const greet = defineCommand({\n  name: \"greet\",\n  summary: \"greet someone\",\n  input: { args: reject(Schema.Tuple([Schema.String])) },\n  output: strip(Schema.String),\n  exits: {},\n  run: ({ input }) => Effect.succeed(input.args[0]), // a string\n});"
+    },
+    {
+      "surface": "package: Program and Command, as parameters",
+      "summary": "A function of yours that takes a Program or a Command passes a lint rule that asks for deeply readonly parameters.",
+      "binding": "normative",
+      "before": "function names(program: Program<unknown>): readonly string[] {\n  // prefer-readonly-parameter-types: the parameter should be a read only type\n  return program.commands.map((command) => command.name);\n}",
+      "after": "function names(program: Program<unknown>): readonly string[] {\n  // no finding\n  return program.commands.map((command) => command.name);\n}"
+    },
+    {
+      "surface": "package: Refused and PreflightRefused",
+      "summary": "You build and import the two refusals as before, and one built with a wrong field is now reported as a bug of the program.",
+      "binding": "normative",
+      "before": "// `source` comes from untyped code and holds \"flag\"\nnew Refused({ source, path: [\"id\"], expected: \"a known id\", text: \"no such id\" });\n// the call is refused with the program's `refused` code, and its line says \"source\":\"flag\"",
+      "after": "// `source` comes from untyped code and holds \"flag\"\nnew Refused({ source, path: [\"id\"], expected: \"a known id\", text: \"no such id\" });\n// the construction fails, and the call ends with the program's `defect` code"
+    },
+    {
+      "surface": "config: .oxlintrc.json",
+      "summary": "The lint configuration no longer allows any in two files, so any is refused everywhere in the package.",
+      "binding": "normative",
+      "before": "{\n  \"files\": [\"src/contracts/command.ts\", \"src/internal/define.ts\"],\n  \"rules\": { \"typescript/no-explicit-any\": \"off\" }\n}",
+      "after": "// no override names typescript/no-explicit-any"
+    },
+    {
+      "surface": "config: tsconfig.json",
+      "summary": "The compiler refuses an exported value that does not state its type.",
+      "binding": "normative",
+      "before": "\"isolatedDeclarations\": false,",
+      "after": "\"isolatedDeclarations\": true,"
+    },
+    {
+      "surface": "file: steme.baseline.json",
+      "summary": "A reader of the boundary audit's debt no longer finds the contract's any, its imports from internal code or the missing declarations option.",
+      "binding": "normative",
+      "before": ".#typescript.config@tsconfig.build.json                      isolated\n.#contracts@src/contracts/command.ts                         no-any\n.#contracts@src/contracts/command.ts>npm:effect              only-allowed\n.#contracts@src/contracts/command.ts>src/internal/define.ts  only-allowed\n.#contracts@src/contracts/command.ts>src/internal/written.ts only-allowed\n.#internal.logic@src/internal/define.ts                      no-any",
+      "after": ".#contracts@src/contracts/command.ts>npm:effect              only-allowed"
+    }
+  ],
+  "nonGoals": [
+    "The tests' imports of Node's modules and of fast-check, which the boundary audit records as debt.",
+    "The foreign findings, such as those on Effect's AST and schema issues in `src/internal/refusal/adapter.ts` and `src/internal/shapes.ts`. They stay recorded, and the brief's count of 300 does not reach zero.",
+    "The other debt of the baselines: long files and functions, regular expressions, missing return types, `skipLibCheck`, and the `no-unsafe-*` findings that no command or program causes.",
+    "Allowing Effect's types in the options of the readonly rule, or `effect` in the contracts through the standard. Both would pay the debt by loosening a check.",
+    "Freezing a program at run time: readonly is a matter of types only.",
+    "New features of the contract, new conformance cases, and any change to a released one.",
+    "Releasing the version, and moving holdline or phax to it."
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "readonly-parameters",
+      "name": "A function taking a contract type has no finding",
+      "given": "a source file with one function per contract type, each taking that type as its only parameter (`Program<unknown>`, `Command<unknown>`, `Io` and the others)",
+      "when": "Oxlint runs on it with the repository's configuration",
+      "then": "it reports no `typescript/prefer-readonly-parameter-types` finding",
+      "refs": [
+        "readonly"
+      ]
+    },
+    {
+      "id": "readonly-debt",
+      "name": "What stays recorded is foreign",
+      "given": "the changed code",
+      "when": "`pnpm lint:prune` has run and the remaining `typescript/prefer-readonly-parameter-types` findings are listed",
+      "then": "none is on a parameter whose type is or holds a contract type, `src/internal/shapes.ts` has at most 23, and `pnpm lint` passes",
+      "refs": [
+        "readonly",
+        "debt-paid"
+      ]
+    },
+    {
+      "id": "any-closed",
+      "name": "any is refused everywhere",
+      "given": "`.oxlintrc.json` without its override for `typescript/no-explicit-any`",
+      "when": "`pnpm lint` runs",
+      "then": "it passes, and `oxlint-baseline.json` has no entry for that rule",
+      "refs": [
+        "no-any",
+        "not-loosened"
+      ]
+    },
+    {
+      "id": "typo-refused",
+      "name": "A misspelt property does not compile",
+      "given": "a `Program<never>` and code that reads `flgas` on the `input` of one of its commands, and `comands` on the program",
+      "when": "it is type-checked",
+      "then": "both reads are errors, while the reads of `input.flags` and `commands` compile",
+      "refs": [
+        "typed-reads"
+      ]
+    },
+    {
+      "id": "unsafe-debt",
+      "name": "Reading a command is not unsafe",
+      "given": "the changed code",
+      "when": "`pnpm lint:prune` has run and the remaining `no-unsafe-*` findings are listed",
+      "then": "none is on a value read from a `Command` or a `Program`, in `run.ts`, `usage.ts`, `catalogue.ts`, the conformance suite and the tests",
+      "refs": [
+        "debt-paid",
+        "typed-reads"
+      ]
+    },
+    {
+      "id": "baselines-shrink",
+      "name": "The baselines only shrink",
+      "given": "the four holdline baselines, `steme.baseline.json` and the tools' configuration at commit f2d7b62",
+      "when": "they are compared with those of the change",
+      "then": "no entry is new, no count is higher, no rule or compiler option is looser, the code has no disable comment, and `pnpm check:full` passes",
+      "refs": [
+        "not-loosened"
+      ]
+    },
+    {
+      "id": "audit",
+      "name": "The audit's entries are paid",
+      "given": "a machine where steme is installed",
+      "when": "`steme audit` runs on the change",
+      "then": "it adds nothing past the baseline, and of the six entries shown in the surface only the one for `npm:effect` is left",
+      "refs": [
+        "debt-paid",
+        "own-files",
+        "no-any",
+        "declarations"
+      ]
+    },
+    {
+      "id": "contracts-alone",
+      "name": "The contracts name no internal file",
+      "given": "the files of `src/contracts/`",
+      "when": "a test reads their imports",
+      "then": "none leads to `src/internal/`, and `Refused`, `PreflightRefused`, `Written` and `RefusalSource` are defined in `src/contracts/`",
+      "refs": [
+        "own-files"
+      ]
+    },
+    {
+      "id": "inferred",
+      "name": "The type assertions hold unchanged",
+      "given": "the type assertions of `src/internal/define-codes.test.ts` as they are at commit f2d7b62, and new ones on the input a `run` receives, the services of a program with two commands that need different ones, and the preflight value of `defineCommand.expecting`",
+      "when": "they are type-checked against 0.2.0 and then against the change",
+      "then": "all of them hold on both",
+      "refs": [
+        "inference"
+      ]
+    },
+    {
+      "id": "still-refused",
+      "name": "What did not compile still does not",
+      "given": "a program that misses the label of a code, a command whose `exits` misses an error or names a stray one, a command that answers a value without an `output`, and a program without the preflight that one of its commands expects",
+      "when": "each is type-checked",
+      "then": "each is an error",
+      "refs": [
+        "type-refusals"
+      ]
+    },
+    {
+      "id": "dependent-compiles",
+      "name": "A dependent compiles from the packed package",
+      "given": "a strict project that installs the packed package and holds `examples/greet.ts` and a program with a nested group, an environment, a guard, a preflight, a check and an `Io` built by hand, all of which compile on 0.2.0",
+      "when": "it is type-checked with `skipLibCheck` off",
+      "then": "it compiles with no change to its source",
+      "refs": [
+        "dependents"
+      ]
+    },
+    {
+      "id": "notes",
+      "name": "The release notes show the changes to make",
+      "given": "the notes of the next version",
+      "when": "a reader looks for what may no longer compile",
+      "then": "they find a command annotated as a plain `Command` whose hooks read their values, a runner that reads a command's input, and a schema read back from a program and handed to Effect, each with what to write instead when it needs a change",
+      "refs": [
+        "told"
+      ]
+    },
+    {
+      "id": "suite",
+      "name": "The runner behaves as before",
+      "given": "the released conformance cases and the runner's tests at commit f2d7b62",
+      "when": "they run on the change",
+      "then": "all of them pass with no expected output or exit code edited, and the root entry exports the same names",
+      "refs": [
+        "same-run"
+      ]
+    },
+    {
+      "id": "valid-refusal",
+      "name": "A valid refusal is written as before",
+      "given": "a command whose check fails with a `Refused`, and a program whose preflight fails with a `PreflightRefused` that has its own exit code",
+      "when": "each is called with and without `--json`",
+      "then": "stderr and the exit code are those of 0.2.0, byte for byte",
+      "refs": [
+        "same-run"
+      ]
+    },
+    {
+      "id": "wrong-refusal",
+      "name": "A refusal with a wrong field is a defect",
+      "given": "a check that builds a `Refused` whose `source` is `flag`, a value past the types, and a preflight that does the same with `PreflightRefused`",
+      "when": "each is called without `--json`",
+      "then": "stderr starts with `defect: `, the call exits with the program's `defect` code, and `run` is not called",
+      "refs": [
+        "refusal-fields"
+      ]
+    },
+    {
+      "id": "isolated",
+      "name": "The declarations option is on",
+      "given": "`isolatedDeclarations` set to true in `tsconfig.json` and not overridden in `tsconfig.test.json`",
+      "when": "`pnpm typecheck` and `pnpm tsconfig:check` run",
+      "then": "both pass, and neither compiler baseline has an entry for the option",
+      "refs": [
+        "declarations"
+      ]
+    }
+  ],
+  "openQuestions": [
+    {
+      "id": "q-any",
+      "question": "What replaces the `any`s of a command as read? Defaults on the generics are not enough alone: the same parameter types what a hook receives and what the command answers, and no single default admits every command in both places.",
+      "options": [
+        {
+          "id": "own-type",
+          "label": "`Command` gets a type of its own, where what a hook receives is closed to the reader and what a command answers is `unknown`. The runner opens it in one place.",
+          "abandons": "The plain `Command` annotation on a hand-written command whose hooks read their values: it stops compiling, and its author has to use `defineCommand`."
+        },
+        {
+          "id": "runner-only",
+          "label": "The public types keep their `any`, and the package reads commands through one function that answers `unknown`.",
+          "abandons": "The protection of a runner written elsewhere, which keeps reading `any`, and the two `no-any` entries, which stay."
+        },
+        {
+          "id": "keep-any",
+          "label": "The `any`s stay as they are.",
+          "abandons": "Half of what the change is for: the unsafe reads and the two `no-any` entries stay, and each feature adds to them."
+        }
+      ],
+      "recommendation": "own-type",
+      "rationale": "The loss falls on a rare way of writing a command, which the README already warns against because it hides the codes, and the release notes can show the one-line fix. It was not compiled for this spec. The risk to check first is the brief's: that `defineProgram` still infers the services, the preflight value and the codes. The repository forbids type assertions, so opening a command in the runner needs another way, such as the overloads `define.ts` already uses. If this cannot be done, the question comes back to the maintainer. The body is written on `own-type`."
+    },
+    {
+      "id": "q-schema-view",
+      "question": "`Program` and `Command` hold Effect schemas, and `Io` holds an `Effect`, which the readonly rule reads as mutable. How do they become deeply readonly?",
+      "options": [
+        {
+          "id": "readonly-view",
+          "label": "The contract holds a readonly view of these values: a type of the package that accepts any schema and says what the package reads of it.",
+          "abandons": "Effect's own type on what is read back: a dependent that takes a schema out of a `Program` and hands it to Effect may have to rebuild it, and the package has a type to keep in step with Effect's."
+        },
+        {
+          "id": "effect-types",
+          "label": "The contract keeps naming Effect's types.",
+          "abandons": "The goal of the brief: `Program` and `Command` stay mutable to the rule, so most of the findings stay and every new function adds one."
+        }
+      ],
+      "recommendation": "readonly-view",
+      "rationale": "Without it, no change of the contract's own properties pays the readonly findings. The loss touches code that reads schemas back, which is a runner's work and not a program's, and what a source is declared with keeps its exact type in `defineCommand`. It was not compiled for this spec. The body is written on `readonly-view`."
+    },
+    {
+      "id": "q-effect-type",
+      "question": "The contract's hooks return an `Effect`, and the library standard lets contracts import `effect/Schema` only. What becomes of that recorded import?",
+      "options": [
+        {
+          "id": "keep-entry",
+          "label": "The contract keeps importing the type, and the entry stays in the audit's baseline with its reason.",
+          "abandons": "A contract with no recorded debt: one entry of `steme.baseline.json` stays, with no date to pay it."
+        },
+        {
+          "id": "hooks-in-internal",
+          "label": "The types that name `Effect` move to internal code, and the entry re-exports them.",
+          "abandons": "The contract as one readable place: `CommandDef`, `Program`, `Io` and `Runner` would leave it, which is nearly all of it."
+        },
+        {
+          "id": "through-schema",
+          "label": "The contract obtains the type from what a function of `effect/Schema` returns.",
+          "abandons": "Readability: every hook's type goes through an indirection whose only purpose is to satisfy the audit."
+        }
+      ],
+      "recommendation": "keep-entry",
+      "rationale": "The import is true to what the contract is: its hooks return effects. The two other options hide that without changing it. If the rule is wrong for this package, the place to say so is the standard, in a change of its own. The entry names `src/contracts/command.ts`, so no other contracts file may import `effect`. The body is written on `keep-entry`."
+    },
+    {
+      "id": "q-refusal-class",
+      "question": "`Refused` and `PreflightRefused` are built with `Data.TaggedError`, from `effect`, which a contracts file may not import. How do they move into the contracts?",
+      "options": [
+        {
+          "id": "schema-error",
+          "label": "They are built with `Schema.TaggedError`, from `effect/Schema`, with the same names and fields.",
+          "abandons": "A refusal that is written whatever its fields hold: one built with a value past the types becomes a defect, and the person no longer reads its sentence."
+        },
+        {
+          "id": "shape-only",
+          "label": "The contract declares the shape of each refusal, and the classes stay in internal code.",
+          "abandons": "The type's promise that a refusal is recognised: a plain object of that shape compiles as a failure of `check`, and the runner, which looks for the class, answers it as a defect."
+        }
+      ],
+      "recommendation": "schema-error",
+      "rationale": "Its loss needs a value that the types already refuse, and calling such a value a bug is what the runner does everywhere else. The loss of `shape-only` reaches code that compiles. The body is written on `schema-error`."
+    },
+    {
+      "id": "q-isolated",
+      "question": "Is `isolatedDeclarations` turned on in the same change, which asks every exported value to state its type?",
+      "options": [
+        {
+          "id": "same-change",
+          "label": "Yes, in the shipped code and in the tests' helpers.",
+          "abandons": "A change about the contract alone: the schemas and commands that test helpers export get long hand-written types, which a reviewer has to read too."
+        },
+        {
+          "id": "own-change",
+          "label": "No, in a change of its own after this one.",
+          "abandons": "Writing the moved declarations once: the refusal classes and `defineCommand` are annotated again later, and three baseline entries stay until then."
+        }
+      ],
+      "recommendation": "same-change",
+      "rationale": "In the shipped code, the values that lack a type are mostly the ones this change rewrites: the two refusal classes and `defineCommand`. The rest is in test helpers, and is mechanical. If the maintainer prefers a smaller review, `own-change` costs little, and the requirement, its criterion and the `tsconfig.json` surface leave this spec. The body is written on `same-change`."
+    },
+    {
+      "id": "q-order",
+      "question": "Which part is done first, the types or the move of the refusals and of `Written`?",
+      "options": [
+        {
+          "id": "types-first",
+          "label": "The types first.",
+          "abandons": "An early, safe step: the simple move waits behind the part that may not work, and then edits a file that has just been rewritten."
+        },
+        {
+          "id": "classes-first",
+          "label": "The move first.",
+          "abandons": "Early knowledge: whether `any` and the schemas can be replaced at all is learnt only after other work is done."
+        }
+      ],
+      "recommendation": "types-first",
+      "rationale": "The two type questions above rest on reasoning that nobody has compiled. If one fails, the scope of the change is decided again, and it is better to learn that before anything else is built."
+    }
+  ],
+  "arbitratedQuestions": [],
+  "planningNote": {
+    "settled": [
+      "The debt is paid in the code, never by loosening a check. An entry leaves a baseline when its findings are gone.",
+      "A dependent's code still compiles. Any change a dependent must make is in the release notes.",
+      "The tests' imports of Node's modules and of fast-check are out of scope."
+    ],
+    "open": [
+      "How the runner opens a command as read without a type assertion.",
+      "What the readonly view of a schema and of an effect declares, and its name. It has to accept every schema a program can declare today, and let the package decode, encode and write JSON Schemas from it.",
+      "How the contracts are split into files."
+    ],
+    "constraints": [
+      "The body is written on the recommendations. A different decision on a question revises the requirements, the surface and the criteria that rest on it.",
+      "Prove the type work first, on `defineProgram`'s inference and on `run.ts`, before the rest is built, unless q-order is decided otherwise. If it cannot be done as decided, stop and bring the question back; do not add an entry.",
+      "`RefusalSource`, which both refusals name, moves into the contracts with them. The function `written` stays in internal code.",
+      "A moved finding is a new finding for its new file. Two classes in one contracts file would add a `max-classes-per-file` finding there, and the same holds for `max-lines` and every other rule.",
+      "Check that a `Refused` built with `Schema.TaggedError` keeps its tag, its enumerable fields, its `instanceof` and its use as an `Effect` failure, and that its constructor does refuse a wrong field.",
+      "The conformance suite stays free of Node and of a test runner, and no released case changes what it checks.",
+      "The entries that this change pays in `steme.baseline.json` are removed, and `steme audit` is run where steme is installed.",
+      "`scripts/package/verify.sh` is where a dependent is type-checked against the packed declarations.",
+      "The comments that explain the `any`s, in the two files and in `.oxlintrc.json`, leave with them. `AGENTS.md` is updated where its layout table no longer describes the contracts.",
+      "The roadmap item `readonly-contract` is ticked in the same change."
+    ]
+  },
+  "docsPage": {
+    "kind": "page",
+    "page": "docs/releases/next.md",
+    "reader": "The author of a program or of a runner written with 0.2.0, who wants to know whether their code still compiles and what to change if it does not.",
+    "example": "- **A plain `Command` no longer hides its values behind `any`.** If you define your commands with `defineCommand`, you have nothing to do. If you annotate a command as `Command` and its `run` or `render` reads the values it receives, it no longer compiles. Pass the same object to `defineCommand` instead, which types these values:\n\n      const greet = defineCommand({ name: \"greet\", /* the same definition */ });\n\n- **A refusal with a wrong field is a defect.** `new Refused({ ... })` and `new PreflightRefused({ ... })` now check their fields. If one comes from untyped code and is wrong, the call ends with your program's `defect` code instead of `refused`."
+  }
+}
