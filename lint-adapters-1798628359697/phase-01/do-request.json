@@ -1,0 +1,13 @@
+{
+  "$schema": "https://docs.phax.run/schemas/do-request/0.51.0.json",
+  "input": "task-file",
+  "requester": {
+    "kind": "operator",
+    "name": "Rémy Loubradou",
+    "email": "remyloubradou@gmail.com"
+  },
+  "model": "claude-sonnet-5-6",
+  "effort": "high",
+  "modelSource": "catalog",
+  "effortSource": "task"
+}
