@@ -27,8 +27,8 @@ const firstLine = (err: readonly string[]): unknown => {
 /** The names of the properties of a catalogue entry's input. */
 const inputPropertyNames = (out: readonly string[]): readonly string[] => {
   const parsed: unknown = JSON.parse(out.join(""));
-  const input: unknown = Reflect.get(Object(parsed), "input");
-  return Object.keys(Object(Reflect.get(Object(input), "properties")));
+  const input: unknown = Reflect.get(new Object(parsed), "input");
+  return Object.keys(new Object(Reflect.get(new Object(input), "properties")));
 };
 
 describe("an undeclared option under strip is dropped alone", () => {
