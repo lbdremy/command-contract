@@ -38,8 +38,8 @@ The rules of the queue:
 
 - [x] **`control-characters`** (2026-12-29) — `docs/briefs/control-characters.md`, spec. The runner removes from its
       text the characters that a terminal acts on, as phax's copy has done since 2026-12-24.
-- [ ] **0.2.0** — direct, with the maintainer for the tag. It releases `control-characters`. holdline then takes it,
-      directly too, and reports its own crashes with `writeDefect`: until then it runs on 0.1.0 and is not protected.
+- [x] **0.2.0** (2026-12-29) — direct, with the maintainer for the tag. It releases `control-characters`. holdline took
+      it in its 0.4.0, and reports its own crashes with `writeDefect`.
 - [ ] **`next-steps`** — no brief yet, and it waits on phax. An error and an answer carry the commands to run next, as
       data. phax builds it first in its own copy (spec `next-steps-as-data`), so that its shape is tried on real
       commands before the package publishes it. The maintainer decided so on 2026-12-28.
@@ -48,8 +48,6 @@ The rules of the queue:
 
 - [x] **`adopt-in-holdline`** (2026-12-29) — `docs/briefs/adopt-in-holdline.md`, spec in holdline. holdline
       depends on 0.1.0 and its `src/commands/` is deleted.
-- [ ] **`adopt-in-phax`** — `docs/briefs/adopt-in-phax.md`, spec in phax. phax depends on the package and deletes
-      its command library.
 
 ## Then — the debt
 

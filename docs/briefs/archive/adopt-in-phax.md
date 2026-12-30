@@ -1,6 +1,8 @@
 `adopt-in-phax`: phax depends on `@lbdremy/command-contract` and deletes its command library, its command line
 unchanged.
 
+**Status:** not taken. The maintainer set it aside on 2026-12-29, and phax keeps its own command library.
+
 ## Why
 
 phax is where the library was written. While phax keeps its own, a change has to be made in two places, and the two
