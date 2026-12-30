@@ -25,37 +25,9 @@
     },
     {
       "file": "src/adapters/commander.ts",
-      "rule": "no-nested-ternary",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/adapters/commander.ts",
-      "rule": "prefer-named-capture-group",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/adapters/commander.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/adapters/commander.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/adapters/commander.ts",
-      "rule": "unicorn/no-nested-ternary",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {
@@ -67,63 +39,7 @@
     },
     {
       "file": "src/adapters/process-io.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/adapters/process-io.test.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/adapters/process-io.test.ts",
-      "rule": "unicorn/import-style",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/adapters/process-io.ts",
-      "rule": "require-await",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/adapters/process-io.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/adapters/process-io.ts",
-      "rule": "typescript/method-signature-style",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/adapters/process-io.ts",
-      "rule": "unicorn/import-style",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/commander.entry.test.ts",
-      "rule": "prefer-named-capture-group",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/commander.entry.test.ts",
-      "rule": "require-unicode-regexp",
       "kind": "diagnostic",
       "count": 3,
       "reason": "debt"
@@ -152,20 +68,6 @@
     {
       "file": "src/contracts/command.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/index.test.ts",
-      "rule": "prefer-named-capture-group",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/index.test.ts",
-      "rule": "require-unicode-regexp",
       "kind": "diagnostic",
       "count": 3,
       "reason": "debt"
@@ -522,23 +424,9 @@
     },
     {
       "file": "src/internal/refusal/adapter.ts",
-      "rule": "no-nested-ternary",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/refusal/adapter.ts",
       "rule": "no-use-before-define",
       "kind": "diagnostic",
       "count": 107,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/refusal/adapter.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 2,
       "reason": "debt"
     },
     {
@@ -556,27 +444,6 @@
       "reason": "debt"
     },
     {
-      "file": "src/internal/refusal/adapter.ts",
-      "rule": "unicorn/no-array-callback-reference",
-      "kind": "diagnostic",
-      "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/refusal/adapter.ts",
-      "rule": "unicorn/no-nested-ternary",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/refusal/adapter.ts",
-      "rule": "unicorn/no-useless-undefined",
-      "kind": "diagnostic",
-      "count": 4,
-      "reason": "debt"
-    },
-    {
       "file": "src/internal/refusal/render.test.ts",
       "rule": "max-params",
       "kind": "diagnostic",
@@ -586,13 +453,6 @@
     {
       "file": "src/internal/refusal/render.ts",
       "rule": "no-use-before-define",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/refusal/render.ts",
-      "rule": "unicorn/no-array-callback-reference",
       "kind": "diagnostic",
       "count": 1,
       "reason": "debt"
@@ -1432,13 +1292,6 @@
     },
     {
       "file": "src/internal/shapes.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/shapes.ts",
       "rule": "typescript/no-namespace",
       "kind": "diagnostic",
       "count": 1,
@@ -1449,13 +1302,6 @@
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 27,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/shapes.ts",
-      "rule": "unicorn/no-array-callback-reference",
-      "kind": "diagnostic",
-      "count": 3,
       "reason": "debt"
     },
     {
