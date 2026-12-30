@@ -21,7 +21,10 @@ feature: the topics, the exit codes and the command variables raised it by 16 on
 
 ## Settled (do not reopen)
 
-1. **Paid in the code, never by loosening a check.** An entry leaves a baseline when its findings are gone.
+1. **Paid in the code, never by loosening a check.** An entry leaves a baseline when its findings are gone. One
+   exception, which the maintainer decided on 2026-12-30: `.oxlintrc.json` tells the readonly rule that Effect's
+   `Effect` type is immutable. It is, and only its declaration misses the word, in seven places. That line paid 261 of
+   the 299 readonly findings, so the contract keeps naming Effect's types and needs no type of its own around them.
 2. **A dependent's code still compiles.** Readonly parameters accept what dependents pass today; any change a
    dependent must make is in the release notes.
 

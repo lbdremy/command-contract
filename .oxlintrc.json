@@ -50,9 +50,16 @@
     "vitest/require-test-timeout": "off",
     // Library types (Effect's, Node's) are not deeply readonly; methods and inferred types are
     // taken as they are, every parameter the package writes still has to be readonly.
+    // `allow` names one type, Effect's own `Effect`: nothing ever modifies one, but its declaration
+    // leaves out seven `readonly`, so the rule reads it as mutable, and with it every schema, which
+    // can hold one, and every command and program. Remove it once Effect declares them readonly.
     "typescript/prefer-readonly-parameter-types": [
       "error",
-      { "treatMethodsAsReadonly": true, "ignoreInferredTypes": true }
+      {
+        "treatMethodsAsReadonly": true,
+        "ignoreInferredTypes": true,
+        "allow": [{ "from": "package", "package": "effect", "name": ["Effect"] }]
+      }
     ],
     // ESM under NodeNext: a relative import names its `.ts` file, which the build rewrites to `.js`;
     // a package never names one.
