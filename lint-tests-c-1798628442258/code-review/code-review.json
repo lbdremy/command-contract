@@ -1,0 +1,16 @@
+{
+  "$schema": "https://docs.phax.run/schemas/code-review/0.40.0.json",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "info",
+      "file": "src/internal/testing/rename-todo.ts",
+      "line": 41,
+      "message": "The new defect says \"rename is only declared\", but this change is what gave `rename` a definition: it is no longer an ambient `declare const`, it is a stub that dies on purpose. Someone whose test reaches the sample's run by mistake reads this message first, and it sends them looking for a missing definition. The header comment of the same file was updated (\"`rename` only dies\"), but this message and the comment at src/internal/runner/samples.test.ts:22 (\"The sample's `rename` is only declared: a call that reaches its run dies\") keep the old wording, so the two files now describe the stub differently. No behaviour is affected: samples.test.ts asserts that the run is not called in its refusal and help cases, and process-io.test.ts only reads the command's arguments.",
+      "lens": "docs",
+      "escape": "untestable",
+      "criterion": null,
+      "suggestion": "Say what the stub is in both places. Message: \"the sample's rename has no implementation: a test that runs rename-todo provides its own\". Comment at samples.test.ts:22: \"The sample's `rename` only dies: no test here may reach its run.\""
+    }
+  ]
+}
