@@ -1,0 +1,830 @@
+diff --git a/src/internal/runner/catalogue.test.ts b/src/internal/runner/catalogue.test.ts
+index 2e274ba..f7b1aef 100644
+--- a/src/internal/runner/catalogue.test.ts
++++ b/src/internal/runner/catalogue.test.ts
+@@ -57,7 +57,7 @@ describe("the program's contracts", () => {
+     const { code, value, err } = await parsed(todos.program, ["--json-schema"]);
+     expect(code).toBe(0);
+     expect(err).toBe("");
+-    expect(Object.keys(Object(value))).toStrictEqual([
++    expect(Object.keys(new Object(value))).toStrictEqual([
+       "program",
+       "version",
+       "exits",
+@@ -69,7 +69,7 @@ describe("the program's contracts", () => {
+       version: "1.0.0",
+       exits: { refused: 2, defect: 70 },
+     });
+-    expect(Reflect.get(Object(value), "commands")).toMatchObject([
++    expect(Reflect.get(new Object(value), "commands")).toMatchObject([
+       { name: ["rename-todo"] },
+       { name: ["list-todos"] },
+     ]);
+@@ -84,20 +84,20 @@ describe("the program's contracts", () => {
+ 
+   test("publishes the shape of each message line, once", async () => {
+     const { value } = await parsed(makeTodos().program, ["--json-schema"]);
+-    const messages: unknown = Reflect.get(Object(value), "messages");
+-    expect(Object.keys(Object(messages))).toStrictEqual([
++    const messages: unknown = Reflect.get(new Object(value), "messages");
++    expect(Object.keys(new Object(messages))).toStrictEqual([
+       "note",
+       "written",
+       "error",
+       "refused",
+       "defect",
+     ]);
+-    for (const schema of Object.values(Object(messages))) {
+-      expect(Reflect.get(Object(schema), "$schema")).toBe(DIALECT);
++    for (const schema of Object.values(new Object(messages))) {
++      expect(Reflect.get(new Object(schema), "$schema")).toBe(DIALECT);
+     }
+-    expect(Reflect.get(Object(Reflect.get(Object(messages), "refused")), "required")).toStrictEqual(
+-      ["kind", "source", "path", "expected", "text", "exit"],
+-    );
++    expect(
++      Reflect.get(new Object(Reflect.get(new Object(messages), "refused")), "required"),
++    ).toStrictEqual(["kind", "source", "path", "expected", "text", "exit"]);
+   });
+ 
+   test("is refused for an unknown command, which runs and reads nothing", async () => {
+@@ -123,7 +123,10 @@ describe("a command's contracts", () => {
+     const todos = makeTodos();
+     const whole = await parsed(todos.program, ["--json-schema"]);
+     const one = await parsed(todos.program, ["rename-todo", "--json-schema"]);
+-    const first: unknown = Reflect.get(Object(Reflect.get(Object(whole.value), "commands")), 0);
++    const first: unknown = Reflect.get(
++      new Object(Reflect.get(new Object(whole.value), "commands")),
++      0,
++    );
+     expect(one.code).toBe(0);
+     expect(one.err).toBe("");
+     expect(one.value).toStrictEqual(first);
+@@ -148,14 +151,15 @@ describe("a command's contracts", () => {
+       required: ["arg0", "limit"],
+       additionalProperties: false,
+     });
+-    expect(Object.keys(Object(entry?.input["properties"]))).toStrictEqual([
++    expect(Object.keys(new Object(entry?.input["properties"]))).toStrictEqual([
+       "arg0",
+       "arg1",
+       "dry-run",
+       "limit",
+     ]);
+     // `limit` is a number on the command line: its encoded side is a string.
+-    expect(Reflect.get(Object(Object(entry?.input["properties"])["limit"]), "type")).toBe("string");
++    const limit: unknown = Reflect.get(new Object(entry?.input["properties"]), "limit");
++    expect(Reflect.get(new Object(limit), "type")).toBe("string");
+   });
+ 
+   test("describes the stdin read: its flag as written, whether it is required, its schema", () => {
+@@ -238,9 +242,9 @@ describe("a command's contracts", () => {
+     });
+     const stopped = commandContract(programOf([partial]), "partial")?.errors[0];
+     expect(stopped?.fields).toMatchObject({ required: ["diagnostics"] });
+-    expect(Object.keys(Object(Reflect.get(Object(stopped?.fields), "properties")))).toStrictEqual([
+-      "diagnostics",
+-    ]);
++    expect(
++      Object.keys(new Object(Reflect.get(new Object(stopped?.fields), "properties"))),
++    ).toStrictEqual(["diagnostics"]);
+   });
+ 
+   test("opens an object whose command strips what it does not declare", () => {
+diff --git a/src/internal/runner/groups.test.ts b/src/internal/runner/groups.test.ts
+index 39390a7..c046e82 100644
+--- a/src/internal/runner/groups.test.ts
++++ b/src/internal/runner/groups.test.ts
+@@ -1,8 +1,9 @@
+ import { Data, Effect } from "effect";
+ import * as Schema from "effect/Schema";
+ import { describe, expect, test, vi } from "vitest";
++import type { Mock } from "vitest";
+ import { defineCommand, defineGroup, defineProgram, reject, strip } from "../../index.ts";
+-import type { Command, Group } from "../../index.ts";
++import type { Command, Group, Program } from "../../index.ts";
+ import { labelsOf } from "./testing/labels.ts";
+ import { call } from "./testing/memory-io.ts";
+ 
+@@ -10,8 +11,16 @@ class NoDebt extends Data.TaggedError("NoDebt")<{ readonly id: string }> {}
+ 
+ const NO_DEBT = 4;
+ 
++interface DebtGroup {
++  readonly group: Group;
++  readonly accept: Command;
++  readonly list: Command;
++  readonly acceptRun: Mock<(input: unknown) => void>;
++  readonly listRun: Mock<() => void>;
++}
++
+ /** A group `debt` of `accept` and `list`, each with its own input and codes. */
+-function debtGroup() {
++function debtGroup(): DebtGroup {
+   const acceptRun = vi.fn<(input: unknown) => void>();
+   const listRun = vi.fn<() => void>();
+   const accept = defineCommand({
+@@ -54,7 +63,7 @@ function debtGroup() {
+   return { group, accept, list, acceptRun, listRun };
+ }
+ 
+-const programOf = (...entries: readonly (Command | Group)[]) =>
++const programOf = (...entries: readonly (Command | Group)[]): Program<never> =>
+   defineProgram({
+     name: "app",
+     version: "1.0.0",
+@@ -77,7 +86,7 @@ function catalogueOf(out: readonly string[]): {
+ } {
+   const parsed: unknown = JSON.parse(out.join(""));
+   const commands = Schema.decodeUnknownSync(Schema.Array(Schema.Unknown))(
+-    Reflect.get(Object(parsed), "commands"),
++    Reflect.get(new Object(parsed), "commands"),
+   );
+   const named = Schema.decodeUnknownSync(
+     Schema.Array(Schema.Struct({ name: Schema.Array(Schema.String) })),
+@@ -272,32 +281,36 @@ describe("a command group", () => {
+   });
+ });
+ 
++/** `plans` holds `lint` and the group `debt`, which holds its two commands. */
++function nested(): {
++  readonly group: Group;
++  readonly debt: DebtGroup;
++  readonly lintRun: Mock<() => void>;
++} {
++  const debt = debtGroup();
++  const lintRun = vi.fn<() => void>();
++  const lint = defineCommand({
++    name: "lint",
++    summary: "Lint the plans",
++    input: {},
++    output: strip(Schema.String),
++    exits: {},
++    run: () => {
++      lintRun();
++      return Effect.succeed("clean");
++    },
++    render: (text) => text,
++  });
++  const group = defineGroup({
++    name: "plans",
++    summary: "Work with plans",
++    commands: [lint, debt.group],
++  });
++  return { group, debt, lintRun };
++}
++
+ // A group holds groups beside its commands.
+ describe("a group nested in a group", () => {
+-  /** `plans` holds `lint` and the group `debt`, which holds its two commands. */
+-  function nested() {
+-    const debt = debtGroup();
+-    const lintRun = vi.fn<() => void>();
+-    const lint = defineCommand({
+-      name: "lint",
+-      summary: "Lint the plans",
+-      input: {},
+-      output: strip(Schema.String),
+-      exits: {},
+-      run: () => {
+-        lintRun();
+-        return Effect.succeed("clean");
+-      },
+-      render: (text) => text,
+-    });
+-    const group = defineGroup({
+-      name: "plans",
+-      summary: "Work with plans",
+-      commands: [lint, debt.group],
+-    });
+-    return { group, debt, lintRun };
+-  }
+-
+   test("runs a command under its chain of groups, with its own input and codes", async () => {
+     const tree = nested();
+     const program = programOf(tree.group);
+@@ -397,19 +410,20 @@ function inOrder(text: string, parts: readonly string[]): boolean {
+   return true;
+ }
+ 
++/** The `debt` group, with a long help and examples. */
++function documented(): Group {
++  const { group } = debtGroup();
++  return defineGroup({
++    name: group.name,
++    summary: group.summary,
++    help: "Debt is a failing condition accepted for now.",
++    examples: ["app debt accept 1 --why flaky", "app debt list"],
++    commands: group.commands,
++  });
++}
++
+ // A group's long help and examples.
+ describe("a group with a long help and examples", () => {
+-  const documented = () => {
+-    const { group } = debtGroup();
+-    return defineGroup({
+-      name: group.name,
+-      summary: group.summary,
+-      help: "Debt is a failing condition accepted for now.",
+-      examples: ["app debt accept 1 --why flaky", "app debt list"],
+-      commands: group.commands,
+-    });
+-  };
+-
+   const ORDER = [
+     "Accept debt, or list it",
+     "Debt is a failing condition accepted for now.",
+diff --git a/src/internal/runner/json.test.ts b/src/internal/runner/json.test.ts
+index 38b0a57..f598c72 100644
+--- a/src/internal/runner/json.test.ts
++++ b/src/internal/runner/json.test.ts
+@@ -3,7 +3,7 @@ import * as Schema from "effect/Schema";
+ import { describe, expect, test, vi } from "vitest";
+ import { runner } from "../../commander.entry.ts";
+ import { defineCommand, document, DocumentOutput, reject, strip } from "../../index.ts";
+-import type { ExitCode } from "../../index.ts";
++import type { Command, ExitCode } from "../../index.ts";
+ import { TodoNotFound } from "../testing/rename-todo.ts";
+ import { call, memoryIo } from "./testing/memory-io.ts";
+ import { makeTodos, programOf } from "./testing/todos.ts";
+@@ -184,7 +184,7 @@ describe("--json", () => {
+       argv: refusal.argv,
+       env,
+     });
+-    expect(Reflect.get(Object(found[0]), "text")).toBe(plain.err.join("").replace(/\n$/, ""));
++    expect(Reflect.get(new Object(found[0]), "text")).toBe(plain.err.join("").replace(/\n$/u, ""));
+   });
+ 
+   test("names an environment variable that does not decode by its name", async () => {
+@@ -267,7 +267,7 @@ describe("--json", () => {
+     expect(lines(json.err)).toStrictEqual([
+       {
+         kind: "defect",
+-        text: text.err.join("").replace(/\n$/, ""),
++        text: text.err.join("").replace(/\n$/u, ""),
+         exit: 70,
+       },
+     ]);
+@@ -298,7 +298,7 @@ class NotFound extends Data.TaggedError("NotFound")<{
+ }> {}
+ 
+ /** A command whose run fails with `error`, mapped to 5. */
+-const failingBroken = (error: Broken) =>
++const failingBroken = (error: Broken): Command =>
+   defineCommand({
+     name: "fails",
+     summary: "fails",
+@@ -308,7 +308,7 @@ const failingBroken = (error: Broken) =>
+   });
+ 
+ /** A command whose run fails with `error`, mapped to 5. */
+-const failingWrites = (error: Writes) =>
++const failingWrites = (error: Writes): Command =>
+   defineCommand({
+     name: "fails",
+     summary: "fails",
+@@ -326,7 +326,7 @@ describe("a declared error's fields under --json", () => {
+     const [only, ...rest] = lines(result.err);
+     expect(rest).toStrictEqual([]);
+     expect(only).toMatchObject({ kind: "defect", exit: 70 });
+-    expect(Reflect.get(Object(only), "text")).toContain("Broken");
++    expect(Reflect.get(new Object(only), "text")).toContain("Broken");
+   });
+ 
+   test("is a defect when `written` is not an array of written-file records", async () => {
+@@ -350,7 +350,7 @@ const FORMAT = "https://example.test/schemas/doc/1.0.0.json";
+ const BYTES = `{\n  "$schema": "${FORMAT}",\n  "k": 1\n}\n`;
+ 
+ /** A command that answers a document, optionally one it writes, with notes beside it. */
+-function emitting(options: { readonly writes: boolean }) {
++function emitting(options: { readonly writes: boolean }): Command {
+   const output = strip(Schema.Struct({ ...DocumentOutput.fields, k: Schema.Number }));
+   const base = {
+     name: "emit",
+@@ -395,7 +395,7 @@ describe("a document and --out", () => {
+     expect(result.fileWrites()).toStrictEqual({ "a.json": BYTES });
+     const record: unknown = JSON.parse(result.out.join(""));
+     expect(record).toMatchObject({ path: "a.json", format: FORMAT });
+-    expect(Reflect.get(Object(record), "digest")).toMatch(/^sha256:[0-9a-f]{64}$/);
++    expect(Reflect.get(new Object(record), "digest")).toMatch(/^sha256:[0-9a-f]{64}$/u);
+     expect(lines(result.err)).toStrictEqual([{ kind: "note", text: "done" }]);
+   });
+ 
+@@ -431,7 +431,7 @@ describe("a document and --out", () => {
+     });
+     const io = {
+       ...memory.io,
+-      writeFile: () => Effect.fail("no such directory"),
++      writeFile: (): Effect.Effect<never, string> => Effect.fail("no such directory"),
+     };
+     const run: Effect.Effect<ExitCode> = runner.run(programOf([emitting({ writes: true })]), io);
+     const code = await Effect.runPromise(run);
+@@ -495,7 +495,7 @@ describe("--json and the gains", () => {
+   class Stalled extends Data.TaggedError("Stalled")<{ readonly step: number }> {}
+ 
+   /** Reports two steps (the second on two lines), then fails with `Stalled` when told to. */
+-  const stepping = (fails: boolean) =>
++  const stepping = (fails: boolean): Command =>
+     defineCommand({
+       name: "steps",
+       summary: "steps",
+diff --git a/src/internal/runner/lifecycle-gains.test.ts b/src/internal/runner/lifecycle-gains.test.ts
+index 97e085a..1055930 100644
+--- a/src/internal/runner/lifecycle-gains.test.ts
++++ b/src/internal/runner/lifecycle-gains.test.ts
+@@ -15,11 +15,11 @@ import {
+   strip,
+   usageSpec,
+ } from "../../index.ts";
+-import type { Command, Group, StdinDocument } from "../../index.ts";
++import type { Command, Group, Program, StdinDocument } from "../../index.ts";
+ import { labelsOf } from "./testing/labels.ts";
+ import { call } from "./testing/memory-io.ts";
+ 
+-const programOf = (...entries: readonly (Command | Group)[]) =>
++const programOf = (...entries: readonly (Command | Group)[]): Program<never> =>
+   defineProgram({
+     name: "prog",
+     version: "1.0.0",
+@@ -41,7 +41,7 @@ const Yes = Schema.optionalKey(Schema.Boolean).annotateKey({
+   [AliasAnnotationId]: "y",
+ });
+ 
+-function prune() {
++function prune(): { readonly command: Command; readonly seen: unknown[] } {
+   const seen: unknown[] = [];
+   const command = defineCommand({
+     name: "prune",
+@@ -81,14 +81,14 @@ describe("a short alias", () => {
+ 
+   test('shows -y, --yes in help and writes flag "--yes -y" in the usage spec', async () => {
+     const help = await call(programOf(prune().command), { argv: ["prune", "--help"] });
+-    expect(help.out.join("")).toMatch(/-y, --yes\s+Proceed without confirmation/);
++    expect(help.out.join("")).toMatch(/-y, --yes\s+Proceed without confirmation/u);
+     expect(usageSpec(programOf(prune().command))).toContain(
+       'flag "--yes -y" help="Proceed without confirmation"',
+     );
+   });
+ });
+ 
+-const read = (contract: Schema.Top) =>
++const read = (contract: Schema.Top): Command =>
+   defineCommand({
+     name: "decide",
+     summary: "Decide",
+@@ -108,7 +108,7 @@ describe("a stdin flag's help", () => {
+     );
+     const help = await call(programOf(command), { argv: ["decide", "--help"] });
+     expect(help.out.join("")).toMatch(
+-      /--verdicts <file\|->\s+Decide from a verdicts file, or - for stdin/,
++      /--verdicts <file\|->\s+Decide from a verdicts file, or - for stdin/u,
+     );
+     expect(usageSpec(programOf(command))).toContain(
+       'help="Decide from a verdicts file, or - for stdin"',
+@@ -122,7 +122,7 @@ describe("a stdin flag's help", () => {
+   });
+ });
+ 
+-function author() {
++function author(): Command {
+   return defineCommand({
+     name: "author",
+     summary: "Author a spec",
+@@ -165,7 +165,11 @@ describe("say", () => {
+ 
+ const Verdicts = Schema.Struct({ verdicts: Schema.Array(Schema.String) });
+ 
+-function decide() {
++function decide(): {
++  readonly command: Command;
++  readonly documents: (StdinDocument | undefined)[];
++  readonly runs: unknown[];
++} {
+   const documents: (StdinDocument | undefined)[] = [];
+   const runs: unknown[] = [];
+   const command = defineCommand({
+@@ -304,9 +308,9 @@ describe("a document's check", () => {
+ describe("a group's retired words", () => {
+   const SENTENCE = `unknown transition "archive" — the completion transition is: prog artifact complete <path>`;
+ 
+-  function artifact() {
++  function artifact(): { readonly group: Group; readonly ran: string[] } {
+     const ran: string[] = [];
+-    const leaf = (name: string) =>
++    const leaf = (name: string): Command =>
+       defineCommand({
+         name,
+         summary: `The ${name} command`,
+diff --git a/src/internal/runner/outcomes.test.ts b/src/internal/runner/outcomes.test.ts
+index b14b340..7e5e289 100644
+--- a/src/internal/runner/outcomes.test.ts
++++ b/src/internal/runner/outcomes.test.ts
+@@ -2,7 +2,7 @@ import { Data, Effect } from "effect";
+ import * as Schema from "effect/Schema";
+ import { describe, expect, test, vi } from "vitest";
+ import { defineCommand, defineProgram, reject, strip } from "../../index.ts";
+-import type { Terminal } from "../../index.ts";
++import type { Command, Terminal } from "../../index.ts";
+ import { TodoArchived, TodoNotFound, TodoView } from "../testing/rename-todo.ts";
+ import { call } from "./testing/memory-io.ts";
+ import { makeTodos, programOf } from "./testing/todos.ts";
+@@ -150,13 +150,13 @@ describe("errors to their codes, defects to the defect code", () => {
+   });
+ 
+   const defects: readonly (readonly [string, RenameRun, (value: RenameValue) => string])[] = [
+-    ["an unmapped tag", failingPastTypes(new Gone()), (t) => t.id],
+-    ["an untagged failure", failingPastTypes("boom"), (t) => t.id],
+-    ["a die", failing(Effect.die(new Error("died"))), (t) => t.id],
++    ["an unmapped tag", failingPastTypes(new Gone()), (t): string => t.id],
++    ["an untagged failure", failingPastTypes("boom"), (t): string => t.id],
++    ["a die", failing(Effect.die(new Error("died"))), (t): string => t.id],
+     [
+       "a throwing render",
+-      () => Effect.succeed({ id: "t1", name: "one" }),
+-      () => {
++      (): Effect.Effect<RenameValue> => Effect.succeed({ id: "t1", name: "one" }),
++      (): never => {
+         throw new Error("render broke");
+       },
+     ],
+@@ -165,7 +165,7 @@ describe("errors to their codes, defects to the defect code", () => {
+     const todos = makeTodos({ run, render });
+     const result = await call(todos.program, { argv: rename, env });
+     expect(result.out).toStrictEqual([]);
+-    expect(result.err.join("")).toMatch(/^defect: /);
++    expect(result.err.join("")).toMatch(/^defect: /u);
+     expect(result.code).toBe(70);
+   });
+ 
+@@ -196,7 +196,7 @@ describe("errors to their codes, defects to the defect code", () => {
+       render: () => "",
+     });
+     const result = await call(programOf([command]), { argv: ["loop"] });
+-    expect(result.err.join("")).toMatch(/^Big /);
++    expect(result.err.join("")).toMatch(/^Big /u);
+     expect(result.code).toBe(6);
+   });
+ 
+@@ -270,7 +270,9 @@ describe("the calls that reach rename-todo's run", () => {
+ // Codes a successful output answers with.
+ describe("a verdict code", () => {
+   const Report = Schema.Struct({ errors: Schema.Number, warnings: Schema.Number });
+-  function lint(verdicts: Readonly<Record<number, (report: typeof Report.Type) => boolean>>) {
++  function lint(
++    verdicts: Readonly<Record<number, (report: typeof Report.Type) => boolean>>,
++  ): Command {
+     return defineCommand({
+       name: "lint",
+       summary: "lint",
+@@ -303,7 +305,7 @@ describe("a verdict code", () => {
+     const result = await call(programOf([broken]), { argv: ["lint", "1", "0"] });
+     expect(result.code).toBe(70);
+     expect(result.out).toStrictEqual([]);
+-    expect(result.err.join("")).toMatch(/^defect: /);
++    expect(result.err.join("")).toMatch(/^defect: /u);
+   });
+ 
+   test.each([
+@@ -329,7 +331,7 @@ describe("a verdict code", () => {
+ });
+ 
+ // A sentence for a person.
+-const sentenced = (say: (error: TodoNotFound) => string) =>
++const sentenced = (say: (error: TodoNotFound) => string): Command =>
+   defineCommand({
+     name: "find",
+     summary: "find",
+@@ -373,7 +375,7 @@ describe("a declared error's text", () => {
+       { argv: ["find"] },
+     );
+     expect(result.code).toBe(70);
+-    expect(result.err.join("")).toMatch(/^defect: /);
++    expect(result.err.join("")).toMatch(/^defect: /u);
+   });
+ });
+ 
+diff --git a/src/internal/runner/policies.test.ts b/src/internal/runner/policies.test.ts
+index bdc612d..94b6d8f 100644
+--- a/src/internal/runner/policies.test.ts
++++ b/src/internal/runner/policies.test.ts
+@@ -1,11 +1,22 @@
+ import { Effect } from "effect";
+ import * as Schema from "effect/Schema";
+ import { describe, expect, test, vi } from "vitest";
++import type { Mock } from "vitest";
+ import { defineCommand, defineGroup, defineProgram, reject, strip } from "../../index.ts";
++import type { Program } from "../../index.ts";
+ import { call } from "./testing/memory-io.ts";
+ import { programOf } from "./testing/todos.ts";
+ 
+-const spy = () => vi.fn<(input: unknown) => Effect.Effect<string>>(() => Effect.succeed("done"));
++type Spy = Mock<(input: unknown) => Effect.Effect<string>>;
++
++const spy = (): Spy =>
++  vi.fn<(input: unknown) => Effect.Effect<string>>(() => Effect.succeed("done"));
++
++/** A program, and the spy its command's run calls. */
++interface Spied {
++  readonly run: Spy;
++  readonly program: Program<never>;
++}
+ 
+ /** The first line of stderr, parsed. */
+ const firstLine = (err: readonly string[]): unknown => {
+@@ -68,7 +79,7 @@ describe("env decodes the whole environment", () => {
+   const TodosDb = Schema.Struct({
+     TODOS_DB: Schema.String.annotate({ description: "The todos database" }),
+   });
+-  const makeEnvCommand = (policy: typeof reject | typeof strip) => {
++  const makeEnvCommand = (policy: typeof reject | typeof strip): Spied => {
+     const run = spy();
+     const command = defineCommand({
+       name: "env-todo",
+@@ -156,7 +167,7 @@ describe("the other policies, as declared", () => {
+       summary: "read no stdin",
+       input: {},
+       exits: {},
+-      run: () => runs.none(undefined),
++      run: ({ input }) => runs.none(input),
+       output: strip(Schema.String),
+       render: (text) => text,
+     }),
+@@ -255,7 +266,7 @@ describe("a word that starts with - is an option, under every policy, but a lone
+       render: (text) => text,
+     }),
+   ]);
+-  const clear = () => {
++  const clear = (): void => {
+     for (const run of Object.values(runs)) {
+       run.mockClear();
+     }
+@@ -353,7 +364,7 @@ describe("-- ends the options, and an attached value may start with -", () => {
+       render: (text) => text,
+     }),
+   ]);
+-  const clear = () => {
++  const clear = (): void => {
+     for (const run of Object.values(runs)) {
+       run.mockClear();
+     }
+@@ -403,7 +414,7 @@ describe("-- ends the options, and an attached value may start with -", () => {
+ });
+ 
+ // Read wherever they stand.
+-function traced() {
++function traced(): { readonly program: Program<never>; readonly seen: unknown[] } {
+   const seen: unknown[] = [];
+   const show = defineCommand({
+     name: "show",
+@@ -488,28 +499,29 @@ describe("the program's options", () => {
+   });
+ });
+ 
++/** A program whose one command takes the negated switch `--no-probe`. */
++function probing(): Spied {
++  const run = spy();
++  const command = defineCommand({
++    name: "estimate",
++    summary: "estimate",
++    input: {
++      flags: reject(
++        Schema.Struct({
++          noProbe: Schema.optionalKey(Schema.Boolean.annotate({ description: "Skip the probe" })),
++          dryRun: Schema.optionalKey(Schema.Boolean),
++        }),
++      ),
++    },
++    output: strip(Schema.String),
++    exits: {},
++    run: ({ input }) => run(input),
++  });
++  return { program: programOf([command]), run };
++}
++
+ // Fix: a negated switch, `--no-probe`, which Commander keeps under its positive attribute.
+ describe("a negated switch", () => {
+-  const probing = () => {
+-    const run = spy();
+-    const command = defineCommand({
+-      name: "estimate",
+-      summary: "estimate",
+-      input: {
+-        flags: reject(
+-          Schema.Struct({
+-            noProbe: Schema.optionalKey(Schema.Boolean.annotate({ description: "Skip the probe" })),
+-            dryRun: Schema.optionalKey(Schema.Boolean),
+-          }),
+-        ),
+-      },
+-      output: strip(Schema.String),
+-      exits: {},
+-      run: ({ input }) => run(input),
+-    });
+-    return { program: programOf([command]), run };
+-  };
+-
+   test("reaches run as true when given", async () => {
+     const { program, run } = probing();
+     const result = await call(program, { argv: ["estimate", "--no-probe"] });
+diff --git a/src/internal/runner/stdin-flag.test.ts b/src/internal/runner/stdin-flag.test.ts
+index 6113437..452e710 100644
+--- a/src/internal/runner/stdin-flag.test.ts
++++ b/src/internal/runner/stdin-flag.test.ts
+@@ -3,6 +3,7 @@ import * as Schema from "effect/Schema";
+ import { describe, expect, test } from "vitest";
+ import { runner } from "../../commander.entry.ts";
+ import { defineCommand, reject, strip } from "../../index.ts";
++import type { Program } from "../../index.ts";
+ import { call, memoryIo } from "./testing/memory-io.ts";
+ import { programOf } from "./testing/todos.ts";
+ 
+@@ -11,8 +12,14 @@ const Request = Schema.Struct({ todos: Schema.Array(Schema.String) }).annotate({
+ });
+ const document = JSON.stringify({ todos: ["a"] });
+ 
++/** A program, and the inputs its command's runs received. */
++interface Seen {
++  readonly program: Program<never>;
++  readonly seen: unknown[];
++}
++
+ /** A command reading its stdin bound to `--request`; `seen` holds the input each run received. */
+-function make(binding: { readonly required?: boolean } = {}) {
++function make(binding: { readonly required?: boolean } = {}): Seen {
+   const seen: unknown[] = [];
+   const command = defineCommand({
+     name: "audit",
+@@ -105,7 +112,7 @@ describe("a stdin read bound to a flag", () => {
+     });
+     expect(result.code).toBe(0);
+     expect(seen).toHaveLength(1);
+-    expect(Reflect.get(Object(seen[0]), "stdin")).toBeUndefined();
++    expect(Reflect.get(new Object(seen[0]), "stdin")).toBeUndefined();
+     expect(result.stdinReads()).toBe(0);
+   });
+ 
+@@ -251,28 +258,29 @@ describe("the refusals of a stdin read", () => {
+   });
+ });
+ 
++/** A command whose `--verdicts` requires a value; `seen` holds the input each run received. */
++function valued(): Seen {
++  const seen: unknown[] = [];
++  const command = defineCommand({
++    name: "decide",
++    summary: "decide",
++    input: {
++      flags: reject(Schema.Struct({ dryRun: Schema.optionalKey(Schema.Boolean) })),
++      stdin: reject(Request, { flag: "verdicts", required: true, valueRequired: true }),
++    },
++    output: strip(Schema.String),
++    exits: {},
++    run: ({ input }) =>
++      Effect.sync(() => {
++        seen.push(input);
++        return "ok";
++      }),
++  });
++  return { program: programOf([command]), seen };
++}
++
+ // `--<flag> <file|->`, spaced or attached.
+ describe("a stdin flag whose value is required", () => {
+-  function valued() {
+-    const seen: unknown[] = [];
+-    const command = defineCommand({
+-      name: "decide",
+-      summary: "decide",
+-      input: {
+-        flags: reject(Schema.Struct({ dryRun: Schema.optionalKey(Schema.Boolean) })),
+-        stdin: reject(Request, { flag: "verdicts", required: true, valueRequired: true }),
+-      },
+-      output: strip(Schema.String),
+-      exits: {},
+-      run: ({ input }) =>
+-        Effect.sync(() => {
+-          seen.push(input);
+-          return "ok";
+-        }),
+-    });
+-    return { program: programOf([command]), seen };
+-  }
+-
+   test("reads the file named after a space, and leaves the next words as they are", async () => {
+     const { program, seen } = valued();
+     const result = await call(program, {
+@@ -319,7 +327,7 @@ describe("a stdin flag whose value is required", () => {
+ });
+ 
+ // The text is handed to its contract as read.
+-function briefed() {
++function briefed(): Seen {
+   const seen: unknown[] = [];
+   const command = defineCommand({
+     name: "new",
+@@ -348,7 +356,10 @@ describe("a text document on a stdin flag", () => {
+   test("calls a file that is no UTF-8 text by what it is", async () => {
+     const { program, seen } = briefed();
+     const memory = memoryIo({ argv: ["new", "--brief=brief.md"] });
+-    const io = { ...memory.io, readFile: () => Effect.succeed(new Uint8Array([0xff, 0xfe])) };
++    const io = {
++      ...memory.io,
++      readFile: (): Effect.Effect<Uint8Array> => Effect.succeed(new Uint8Array([0xff, 0xfe])),
++    };
+     const code = await Effect.runPromise(runner.run(program, io));
+     expect(code).toBe(2);
+     expect(memory.err.join("")).toBe("error: brief.md is not UTF-8 text\n");
+diff --git a/src/internal/runner/usage.test.ts b/src/internal/runner/usage.test.ts
+index cc9d045..99fc75c 100644
+--- a/src/internal/runner/usage.test.ts
++++ b/src/internal/runner/usage.test.ts
+@@ -1,7 +1,7 @@
+ import { execFileSync } from "node:child_process";
+ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+-import { join } from "node:path";
++import path from "node:path";
+ import { Effect } from "effect";
+ import * as Schema from "effect/Schema";
+ import { afterAll, describe, expect, test } from "vitest";
+@@ -101,13 +101,13 @@ const Flag = Schema.Struct({
+     ),
+   ),
+ });
+-type Flag = typeof Flag.Type;
++type FlagNode = typeof Flag.Type;
+ /** An `exit_code` node as usage 7.5.0 prints it: `exit_codes` of a command, and of the root. */
+ const ExitCode = Schema.Struct({ code: Schema.Number, help: Schema.NullOr(Schema.String) });
+-interface Cmd {
+-  readonly subcommands: Readonly<Record<string, Cmd>>;
++interface CmdNode {
++  readonly subcommands: Readonly<Record<string, CmdNode>>;
+   readonly args: readonly (typeof Argument.Type)[];
+-  readonly flags: readonly Flag[];
++  readonly flags: readonly FlagNode[];
+   readonly help?: string | null;
+   readonly help_long?: string | null;
+   readonly help_md?: string | null;
+@@ -115,10 +115,10 @@ interface Cmd {
+   readonly examples: readonly { readonly code: string }[];
+   readonly exit_codes?: readonly (typeof ExitCode.Type)[];
+ }
+-const Cmd: Schema.Codec<Cmd> = Schema.Struct({
++const Cmd: Schema.Codec<CmdNode> = Schema.Struct({
+   subcommands: Schema.Record(
+     Schema.String,
+-    Schema.suspend((): Schema.Codec<Cmd> => Cmd),
++    Schema.suspend((): Schema.Codec<CmdNode> => Cmd),
+   ),
+   args: Schema.Array(Argument),
+   flags: Schema.Array(Flag),
+@@ -143,14 +143,14 @@ const CatalogueEntry = Schema.Struct({
+   }),
+ });
+ 
+-const directory = mkdtempSync(join(tmpdir(), "cli-command-usage-"));
++const directory = mkdtempSync(path.join(tmpdir(), "cli-command-usage-"));
+ afterAll(() => {
+   rmSync(directory, { recursive: true, force: true });
+ });
+ 
+ /** The spec, parsed by the `usage` CLI itself: what its `generate json` says of it. */
+ function parsedByUsage(spec: string): typeof Parsed.Type {
+-  const file = join(directory, "todos.usage.kdl");
++  const file = path.join(directory, "todos.usage.kdl");
+   writeFileSync(file, spec);
+   // The usage CLI that mise pins; a call that hangs fails the test rather than the run.
+   const json = execFileSync("usage", ["generate", "json", "-f", file], {
+@@ -161,11 +161,11 @@ function parsedByUsage(spec: string): typeof Parsed.Type {
+ }
+ 
+ /** The names of a command's subcommands; none for a command that is absent. */
+-const subcommandNames = (cmd: Cmd | undefined): readonly string[] =>
++const subcommandNames = (cmd: CmdNode | undefined): readonly string[] =>
+   Object.keys(cmd?.subcommands ?? {});
+ 
+ /** A command's flags; none for a command that is absent. */
+-const flagsOf = (cmd: Cmd | undefined): readonly Flag[] => cmd?.flags ?? [];
++const flagsOf = (cmd: CmdNode | undefined): readonly FlagNode[] => cmd?.flags ?? [];
+ 
+ /** What `program` prints on `--usage-spec`. */
+ async function printedSpec(): Promise<string> {
+@@ -404,7 +404,7 @@ describe("the usage spec of a program that names its usage flag", () => {
+       const result = await call(named, { argv: [...argv] });
+       expect(result.code).toBe(64);
+       expect(result.out).toStrictEqual([]);
+-      expect(result.err.join("")).toMatch(/^error: /);
++      expect(result.err.join("")).toMatch(/^error: /u);
+     },
+   );
+ 
+@@ -478,7 +478,7 @@ describe("the usage spec of a documented group and of variadic arguments", () =>
+       String.raw`cmd plans help="Work with plans" long_help="Plans are read from the repository.\nNothing is written." subcommand_required=#true {`,
+     );
+     expect(lines[header + 1]).toBe('    example "todos plans overlap a.md b.md"');
+-    expect(lines[header + 2]).toMatch(/^ {4}cmd overlap /);
++    expect(lines[header + 2]).toMatch(/^ {4}cmd overlap /u);
+   });
+ 
+   test("writes a required rest as <plan>... and a rest alone as [path]...", () => {
