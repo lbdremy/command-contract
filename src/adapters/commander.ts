@@ -167,16 +167,24 @@ const collect = (value: string, previous: readonly string[] | undefined): readon
   value,
 ];
 
-/** Whether a value Commander kept is a list of
- *  strings. */
-const isStrings = (value: unknown): value is readonly string[] =>
-  Array.isArray(value) && value.every((each) => typeof each === "string");
+/** A value Commander kept, as a match answers it: a string, a Boolean or a list of strings;
+ *  `undefined` for anything else. */
+function optionValue(value: unknown): string | boolean | readonly string[] | undefined {
+  if (typeof value === "string" || typeof value === "boolean") {
+    return value;
+  }
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+  const strings = value.filter((each: unknown) => typeof each === "string");
+  return strings.length === value.length ? strings : undefined;
+}
 
 const camelCase = (kebab: string): string =>
-  kebab.replaceAll(/-([a-z0-9])/g, (_, letter: string) => letter.toUpperCase());
+  kebab.replaceAll(/-[a-z0-9]/gu, (match) => match.slice(1).toUpperCase());
 
 /** A switch Commander reads as negated: `no-probe`, whose attribute is `probe`. */
-const NEGATED = /^no-(.+)$/;
+const NEGATED = /^no-(?<positive>.+)$/u;
 
 /** The help line of an argument or an option: its help, then its choices and its default the way
  *  Commander writes them. Nothing when there is none. */
@@ -208,6 +216,18 @@ function exitCodesBlock(
   return `\nExit codes:\n${lines.join("\n")}`;
 }
 
+/** An option as Commander declares it: its names, then its value's name, in brackets when the
+ *  value may be left out and in angle brackets otherwise. A switch takes no value. */
+function optionFlags(flag: CommandSpec["flags"][number]): string {
+  const names = flag.alias === undefined ? `--${flag.option}` : `-${flag.alias}, --${flag.option}`;
+  if (flag.switch) {
+    return names;
+  }
+  return flag.valueOptional === true
+    ? `${names} [${flag.valueName}]`
+    : `${names} <${flag.valueName}>`;
+}
+
 function declare(
   parent: Command,
   spec: CommandSpec,
@@ -225,13 +245,7 @@ function declare(
     command.argument(arg.optional ? `[${name}]` : `<${name}>`, describing(arg));
   }
   for (const flag of spec.flags) {
-    const names =
-      flag.alias === undefined ? `--${flag.option}` : `-${flag.alias}, --${flag.option}`;
-    const flags = flag.switch
-      ? names
-      : flag.valueOptional === true
-        ? `${names} [${flag.valueName}]`
-        : `${names} <${flag.valueName}>`;
+    const flags = optionFlags(flag);
     if (flag.repeatable === true) {
       if (flag.optional) {
         command.option(flags, describing(flag), collect);
@@ -293,15 +307,15 @@ function declare(
       // Fix: Commander keeps a negated switch, `--no-probe`, under its positive attribute
       // (`probe`), true by default and false when given. The field (`noProbe`) is true when the
       // switch is given and absent otherwise.
-      const negated = flag.switch ? NEGATED.exec(flag.option)?.[1] : undefined;
+      const negated = flag.switch ? NEGATED.exec(flag.option)?.groups?.["positive"] : undefined;
       if (negated !== undefined) {
         if (given[camelCase(negated)] === false) {
           options[flag.field] = true;
         }
         continue;
       }
-      const value = given[camelCase(flag.option)];
-      if (typeof value === "string" || typeof value === "boolean" || isStrings(value)) {
+      const value = optionValue(given[camelCase(flag.option)]);
+      if (value !== undefined) {
         options[flag.field] = value;
       }
     }
