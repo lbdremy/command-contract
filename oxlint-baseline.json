@@ -256,13 +256,6 @@
     },
     {
       "file": "src/internal/define.ts",
-      "rule": "no-use-before-define",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/define.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 3,

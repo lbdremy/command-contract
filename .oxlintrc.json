@@ -6,6 +6,7 @@
   // listed below are on. A rule is an error or it is off: there is no warning.
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "node", "vitest"],
+  "jsPlugins": ["@lbdremy/holdline/oxlint-plugin"],
   "categories": {
     "correctness": "error",
     "suspicious": "error",
@@ -184,7 +185,14 @@
     "vitest/prefer-to-be": "error",
     "vitest/prefer-to-contain": "error",
     "vitest/prefer-to-have-length": "error",
-    "vitest/prefer-todo": "error"
+    "vitest/prefer-todo": "error",
+
+    // holdline's own rules: the constructs that state a type the compiler takes on trust, which
+    // no rule of Oxlint reports.
+    "type-escapes/no-type-predicate": "error",
+    "type-escapes/no-assertion-function": "error",
+    "type-escapes/no-ambient-value": "error",
+    "type-escapes/no-definite-assignment": "error"
   },
   "overrides": [
     {

@@ -286,23 +286,8 @@ export function defineProgram<
   P = undefined,
 >(program: ProgramDeclared<C, S, P> & Handed<C[number], P>): Program<Services<C[number]>, P> {
   // The hooks read the variables as `env`'s struct decodes them, which is the very record the
-  // runner hands them: they are the program's hooks as declared. A program of commands alone is
-  // answered as it is given.
-  if (ofCommandsAlone(program)) {
-    return program;
-  }
+  // runner hands them: they are the program's hooks as declared.
   return { ...program, commands: flatten(program.commands) };
-}
-
-/** Whether a program declares commands alone, no group. */
-function ofCommandsAlone<
-  T extends { readonly commands: readonly (Command<unknown> | Group<unknown>)[] },
->(
-  program: T,
-): program is T & {
-  readonly commands: readonly Exclude<T["commands"][number], Group<unknown>>[];
-} {
-  return !program.commands.some((entry) => "commands" in entry);
 }
 
 /** A program as `defineProgram` is handed it, its hooks reading the variables typed by `S`. */
