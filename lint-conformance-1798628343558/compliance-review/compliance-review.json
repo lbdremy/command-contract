@@ -1,0 +1,55 @@
+{
+  "$schema": "https://docs.phax.run/schemas/compliance-review/0.40.0.json",
+  "verdict": "conformant",
+  "summary": "phase-01 did what the plan asked. The six planned files were edited, and the run's other change is the gate's own prune of oxlint-baseline.json. The baseline entries for the listed rules and files are gone, and the diff of the baseline raises no count. The code changes are return types, helper interfaces and spelling, with no change to a message or expectation seen in the diff. The commit subject and body match the plan. This rests on reading the diff and the baseline; I ran no tests or lint.",
+  "perPhase": [
+    {
+      "phaseId": "phase-01",
+      "verdict": "conformant",
+      "findings": [
+        {
+          "id": "C1",
+          "dimension": "objective",
+          "severity": "info",
+          "message": "The baseline entries for the listed rules in the listed files are removed. The type predicate in cases.ts, which the gate does not report yet, was also removed: the filter callback in verdict() now lets TypeScript infer it."
+        },
+        {
+          "id": "C2",
+          "dimension": "objective",
+          "severity": "info",
+          "message": "inputOfEntry in cases.ts now builds `properties` with Object.fromEntries(Object.entries(new Object(...))), a shallow copy, where it returned the object itself. The handoff explains it as the way to avoid a cast, which the plan allows. The uses seen read keys or named properties, so what the cases check is unchanged."
+        },
+        {
+          "id": "C3",
+          "dimension": "excluded-scope",
+          "severity": "info",
+          "message": "Source edits are confined to the six listed files. oxlint-baseline.json changed only in the separate `chore(phax): prune-lint` commit written by the gate. That prune also drops or lowers some no-unsafe-* entries in cases.ts as a side effect of the fixes."
+        },
+        {
+          "id": "C4",
+          "dimension": "tests",
+          "severity": "info",
+          "message": "The plan promised no new test. The diff removes and weakens none: the regex change in case-ids.test.ts only makes the group non-capturing and adds the `u` flag, and the edits to text-mode.test.ts are structural."
+        },
+        {
+          "id": "C5",
+          "dimension": "commit",
+          "severity": "info",
+          "message": "The subject and body of b373592 match the planned commit."
+        },
+        {
+          "id": "C6",
+          "dimension": "handoff",
+          "severity": "info",
+          "message": "The handoff has all the required sections. 'Exact locations' is '(none)', which fits a phase that adds no export; the touched files are named under 'What was delivered'."
+        }
+      ]
+    }
+  ],
+  "unplannedChanges": [],
+  "unmetPromises": [],
+  "attentionPoints": [
+    "inputOfEntry in src/internal/conformance/cases.ts is the one change that alters a helper's implementation rather than its types or spelling: `properties` is now a shallow copy. A look there is enough to confirm that released cases check the same thing."
+  ],
+  "pointers": []
+}
