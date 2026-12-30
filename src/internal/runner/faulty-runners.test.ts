@@ -6,7 +6,7 @@ import { reject } from "../../index.ts";
 import type { Command, ExitCode, Inputs, Io, Program, Runner } from "../../index.ts";
 
 const kebab = (name: string): string =>
-  name.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+  name.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
 
 const named = <R>(program: Program<R>, io: Io): Command<R> | undefined =>
   program.commands.find((command) => command.name === io.argv[0]);

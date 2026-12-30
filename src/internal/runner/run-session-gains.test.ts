@@ -14,11 +14,11 @@ import {
   strip,
   usageSpec,
 } from "../../index.ts";
-import type { Command } from "../../index.ts";
+import type { Command, Program } from "../../index.ts";
 import { labelsOf } from "./testing/labels.ts";
 import { call } from "./testing/memory-io.ts";
 
-const programOf = (...commands: readonly Command[]) =>
+const programOf = (...commands: readonly Command[]): Program<never> =>
   defineProgram({
     name: "prog",
     version: "1.0.0",
@@ -41,7 +41,13 @@ const Hold = Schema.optionalKey(Schema.Union([Schema.Literal(true), Schema.Strin
   [OptionalValueAnnotationId]: true,
 });
 
-function run() {
+/** A command, with what its run was handed, in order. */
+interface Spied {
+  readonly command: Command;
+  readonly seen: unknown[];
+}
+
+function run(): Spied {
   const seen: unknown[] = [];
   const command = defineCommand({
     name: "run",
@@ -101,7 +107,7 @@ describe("an option with an optional value", () => {
 
 const SKIP_ORACLE = "--skip-oracle is no longer read: write --skip-acceptance";
 
-function resume() {
+function resume(): Spied {
   const seen: unknown[] = [];
   const command = defineCommand({
     name: "resume",
@@ -210,7 +216,7 @@ describe("an empty render", () => {
   });
 });
 
-function enter(code: number) {
+function enter(code: number): Spied {
   const seen: unknown[] = [];
   const command = defineCommand({
     name: "enter",

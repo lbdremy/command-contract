@@ -30,8 +30,10 @@ const valueOrExit = <A, E>(exit: Exit.Exit<A, E>): A | Exit.Exit<A, E> =>
   Exit.isSuccess(exit) ? exit.value : exit;
 
 /** An option as the usage spec writes it: its long name, then its alias when it has one. */
-const optionNode = (option: { readonly long: string; readonly alias?: string | undefined }) =>
-  option.alias === undefined ? option.long : `${option.long} ${option.alias}`;
+const optionNode = (option: {
+  readonly long: string;
+  readonly alias?: string | undefined;
+}): string => (option.alias === undefined ? option.long : `${option.long} ${option.alias}`);
 
 /** The words of `words` that `spec` does not hold. */
 const missingFrom = (spec: string, words: readonly string[]): readonly string[] =>
@@ -65,8 +67,8 @@ describe("the property program", () => {
     const names = PROGRAM_SHAPES.map((shape) => shape.name);
     expect(new Set(names).size).toBe(names.length);
     for (const shape of PROGRAM_SHAPES) {
-      expect(shape.name).toMatch(/^[a-z]+(-[a-z]+)*$/);
-      expect(shape.reason).not.toMatch(/\n/);
+      expect(shape.name).toMatch(/^[a-z]+(?:-[a-z]+)*$/u);
+      expect(shape.reason).not.toMatch(/\n/u);
       expect(shape.reason.length).toBeGreaterThan(0);
     }
   });
