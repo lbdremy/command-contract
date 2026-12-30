@@ -2,10 +2,11 @@
 // and its files live in a temporary folder.
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import nodePath from "node:path";
 import { Readable } from "node:stream";
 import { Effect } from "effect";
 import { describe, expect, test, vi } from "vitest";
+import type { Mock } from "vitest";
 import { processIo, runner } from "../commander.entry.ts";
 import { defineProgram } from "../index.ts";
 import { listTodos, renameTodo } from "../internal/testing/rename-todo.ts";
@@ -43,7 +44,15 @@ function asProcess(fake: FakeProcess): unknown {
   return fake;
 }
 
-function fakeProcess(options: FakeOptions = {}) {
+/** The process handed to `processIo`, with what a test reads of the fake behind it. */
+interface Faked {
+  readonly process: NodeJS.Process;
+  readonly stdout: { readonly write: Mock<(text: string) => boolean> };
+  readonly stderr: { readonly write: Mock<(text: string) => boolean> };
+  readonly reads: { readonly count: number };
+}
+
+function fakeProcess(options: FakeOptions = {}): Faked {
   const reads = { count: 0 };
   const stdout = {
     isTTY: options.isTTY ?? false,
@@ -56,7 +65,7 @@ function fakeProcess(options: FakeOptions = {}) {
   };
   const stdin = Object.assign(
     Readable.from(
-      (function* () {
+      (function* (): Generator<string, void, unknown> {
         reads.count += 1;
         yield "hello ";
         yield "stdin";
@@ -155,7 +164,7 @@ describe("processIo", () => {
 });
 
 async function inTemporaryFolder(body: (folder: string) => Promise<void>): Promise<void> {
-  const folder = await mkdtemp(join(tmpdir(), "cli-command-"));
+  const folder = await mkdtemp(nodePath.join(tmpdir(), "cli-command-"));
   try {
     await body(folder);
   } finally {
@@ -166,7 +175,7 @@ async function inTemporaryFolder(body: (folder: string) => Promise<void>): Promi
 describe("processIo's files", () => {
   test("reads a file's bytes", async () => {
     await inTemporaryFolder(async (folder) => {
-      const path = join(folder, "in.json");
+      const path = nodePath.join(folder, "in.json");
       await writeFile(path, '{"a":1}');
       const io = processIo(fakeProcess().process);
       const bytes = await Effect.runPromise(io.readFile(path));
@@ -177,14 +186,16 @@ describe("processIo's files", () => {
   test("fails with why a file cannot be read", async () => {
     await inTemporaryFolder(async (folder) => {
       const io = processIo(fakeProcess().process);
-      const why = await Effect.runPromise(Effect.flip(io.readFile(join(folder, "missing.json"))));
+      const why = await Effect.runPromise(
+        Effect.flip(io.readFile(nodePath.join(folder, "missing.json"))),
+      );
       expect(why).toBe("no such file or directory");
     });
   });
 
   test("writes a file, creating the folders above it", async () => {
     await inTemporaryFolder(async (folder) => {
-      const path = join(folder, "out", "deep", "a.md");
+      const path = nodePath.join(folder, "out", "deep", "a.md");
       const io = processIo(fakeProcess().process);
       await Effect.runPromise(io.writeFile(path, new TextEncoder().encode("# a\n")));
       expect(await readFile(path, "utf8")).toBe("# a\n");

@@ -63,7 +63,7 @@ function formatActual(value: unknown): string {
     }
     seen.add(v);
     if (Array.isArray(v)) {
-      return `[${v.map(go).join(",")}]`;
+      return `[${v.map((each) => go(each)).join(",")}]`;
     }
     const body = Reflect.ownKeys(v)
       .map(

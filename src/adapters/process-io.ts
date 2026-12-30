@@ -1,7 +1,7 @@
 // The package's one process edge: the process as the runner reads it. No other module of the
 // library reads the process.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import nodePath from "node:path";
 import { Effect } from "effect";
 import type { Io, Output } from "../contracts/command.ts";
 
@@ -19,7 +19,7 @@ export interface HostProcess {
 /** A stream of a process the runner writes to. */
 interface HostStream {
   readonly isTTY?: boolean;
-  write(text: string): unknown;
+  readonly write: (text: string) => unknown;
 }
 
 const readAll = async (stream: AsyncIterable<string | Uint8Array>): Promise<string> => {
@@ -35,7 +35,7 @@ const readAll = async (stream: AsyncIterable<string | Uint8Array>): Promise<stri
  *  as `no such file or directory`. */
 const why = (error: unknown): string => {
   const message = error instanceof Error ? error.message : String(error);
-  return message.replace(/^[A-Z0-9_]+: /, "").replace(/, [a-z]+ '.*'$/, "");
+  return message.replace(/^[A-Z0-9_]+: /u, "").replace(/, [a-z]+ '.*'$/u, "");
 };
 
 /** Whether a stream is a terminal: Node sets `isTTY` only on one, whatever its type says. */
@@ -62,9 +62,14 @@ export function processIo(process: HostProcess): Io {
   const columns = process.stdout.columns;
   // Read once, on the first evaluation of `stdin`; every evaluation answers the same text.
   let stdin: Promise<string> | undefined;
+  const readStdin = async (): Promise<string> => {
+    stdin ??= readAll(process.stdin);
+    const text = await stdin;
+    return text;
+  };
   return {
     argv: process.argv.slice(2),
-    stdin: Effect.promise(async () => (stdin ??= readAll(process.stdin))),
+    stdin: Effect.promise(readStdin),
     stdinIsTerminal: isTerminal(process.stdin),
     readFile: (path) =>
       Effect.tryPromise({
@@ -74,7 +79,7 @@ export function processIo(process: HostProcess): Io {
     writeFile: (path, bytes) =>
       Effect.tryPromise({
         try: async () => {
-          await mkdir(dirname(path), { recursive: true });
+          await mkdir(nodePath.dirname(path), { recursive: true });
           await writeFile(path, bytes);
         },
         catch: why,
