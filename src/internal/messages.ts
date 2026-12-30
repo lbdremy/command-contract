@@ -92,7 +92,7 @@ const object = (
   additionalProperties: false,
 });
 
-const kind = (name: string) => ({ const: name });
+const kind = (name: string): { const: string } => ({ const: name });
 const string = { type: "string" } as const;
 const integer = { type: "integer" } as const;
 const record = {
