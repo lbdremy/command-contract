@@ -66,7 +66,7 @@ export const readPropertyParameters = (
       seed = processRandomSeed();
       seedSource = "random";
     } else {
-      const parsed = /^-?\d+$/.test(rawSeed) ? Number(rawSeed) : Number.NaN;
+      const parsed = /^-?\d+$/u.test(rawSeed) ? Number(rawSeed) : Number.NaN;
       if (!Number.isInteger(parsed) || parsed < INT32_MIN || parsed > INT32_MAX) {
         throw new PropertyConfigError(
           `PROPERTY_SEED must be "random" or an integer within int32, got "${rawSeed}"`,
@@ -79,7 +79,7 @@ export const readPropertyParameters = (
 
   const rawPath = env["PROPERTY_PATH"];
   if (rawPath !== undefined) {
-    if (!/^\d+(:\d+)*$/.test(rawPath)) {
+    if (!/^\d+(?::\d+)*$/u.test(rawPath)) {
       throw new PropertyConfigError(
         `PROPERTY_PATH must be colon-separated decimal integers, got "${rawPath}"`,
       );
@@ -94,7 +94,7 @@ export const readPropertyParameters = (
   const rawRuns = env["PROPERTY_RUNS"];
   let runs = options.defaultRuns ?? DEFAULT_PROPERTY_RUNS;
   if (rawRuns !== undefined) {
-    const parsed = /^\d+$/.test(rawRuns) ? Number(rawRuns) : Number.NaN;
+    const parsed = /^\d+$/u.test(rawRuns) ? Number(rawRuns) : Number.NaN;
     if (!Number.isSafeInteger(parsed) || parsed < 1) {
       throw new PropertyConfigError(
         `PROPERTY_RUNS must be a positive decimal integer, got "${rawRuns}"`,
@@ -149,7 +149,7 @@ const literalOf = (value: unknown): string => {
 };
 
 // The characters with a meaning in a regular expression.
-const REGEXP_SYNTAX = /[.*+?^${}()|[\]\\]/g;
+const REGEXP_SYNTAX = /[.*+?^${}()|[\]\\]/gu;
 
 /**
  * The `-t` pattern that selects exactly the test named `name`. Vitest matches `-t` as a regular
@@ -233,7 +233,7 @@ const locationFromVitest = (): PropertyLocation => {
   const state = expect.getState();
   const testPath = state.testPath ?? "";
   const relative = testPath.startsWith(process.cwd())
-    ? testPath.slice(process.cwd().length).replace(/^[\\/]+/, "")
+    ? testPath.slice(process.cwd().length).replace(/^[\\/]+/u, "")
     : testPath;
   return { file: relative.replaceAll("\\", "/"), name: state.currentTestName ?? "" };
 };

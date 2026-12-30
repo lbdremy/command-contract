@@ -14,7 +14,9 @@ const todos = defineProgram({
 const env = { TODOS_DB: "db" };
 
 /** Each argument vector, with the call it makes as one line, for the test's title. */
-const calls = (argvs: readonly (readonly string[])[]) =>
+const calls = (
+  argvs: readonly (readonly string[])[],
+): { readonly argv: readonly string[]; readonly line: string }[] =>
   argvs.map((argv) => ({ argv, line: argv.join(" ") }));
 
 // The sample's `rename` is only declared: a call that reaches its run dies.
