@@ -1,0 +1,16 @@
+{
+  "$schema": "https://docs.phax.run/schemas/code-review/0.40.0.json",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "info",
+      "file": "src/internal/runner/json.ts",
+      "line": 180,
+      "message": "The compliance review left open whether this check may differ on a `written` array with holes. I think the new behaviour should stay. The old `every()` skipped holes and `messages.error` maps over them, so `--json` printed `null` items in `written`. The published `messages.error` schema (`items: record` in messages.ts) forbids that. `Schema.is(Schema.Array(Written))` reads each index, so the call now ends with the `defect` line and the program's defect code instead of the error's own code. Two things are missing. The commit says \"Nothing changes in behaviour\", which is not true for this input. No test covers it either: the one test of a wrong `written` in json.test.ts has no array with holes, so a return to `every()` would pass unnoticed. Only a command that fails with a sparse `written` array is affected.",
+      "lens": "core",
+      "escape": "unexplored-input",
+      "criterion": null,
+      "suggestion": "Keep the schema check. Next to \"is a defect when `written` is not an array of written-file records\" in json.test.ts, add a case whose `written` is a sparse array, expecting one `defect` line and exit 70. Test strategy line: `a written list with a hole is a defect, never a null record — small · example · the published messages.error schema · in-phase`. Mention the difference in the landing commit or PR message."
+    }
+  ]
+}
