@@ -200,13 +200,6 @@
     },
     {
       "file": "src/internal/catalogue.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/catalogue.ts",
       "rule": "typescript/no-unsafe-assignment",
       "kind": "diagnostic",
       "count": 3,
@@ -217,13 +210,6 @@
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 13,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/catalogue.ts",
-      "rule": "unicorn/no-array-for-each",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {
@@ -454,14 +440,7 @@
       "file": "src/internal/define.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
-      "count": 4,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/define.ts",
-      "rule": "unicorn/no-useless-undefined",
-      "kind": "diagnostic",
-      "count": 1,
+      "count": 3,
       "reason": "debt"
     },
     {
@@ -864,27 +843,6 @@
       "reason": "debt"
     },
     {
-      "file": "src/internal/runner/json.ts",
-      "rule": "no-nested-ternary",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/json.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/json.ts",
-      "rule": "unicorn/no-nested-ternary",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
       "file": "src/internal/runner/lifecycle-gains.test.ts",
       "rule": "max-lines",
       "kind": "diagnostic",
@@ -938,13 +896,6 @@
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/outcome.ts",
-      "rule": "unicorn/no-array-callback-reference",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {
@@ -1152,44 +1103,9 @@
     },
     {
       "file": "src/internal/runner/run.ts",
-      "rule": "no-nested-ternary",
-      "kind": "diagnostic",
-      "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/run.ts",
       "rule": "no-use-before-define",
       "kind": "diagnostic",
       "count": 14,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/run.ts",
-      "rule": "oxc/no-map-spread",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/run.ts",
-      "rule": "prefer-named-capture-group",
-      "kind": "diagnostic",
-      "count": 5,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/run.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 10,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/run.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {
@@ -1218,27 +1134,6 @@
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 92,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/run.ts",
-      "rule": "unicorn/no-array-callback-reference",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/run.ts",
-      "rule": "unicorn/no-nested-ternary",
-      "kind": "diagnostic",
-      "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/run.ts",
-      "rule": "unicorn/no-useless-undefined",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {
@@ -1299,37 +1194,9 @@
     },
     {
       "file": "src/internal/runner/stdin.ts",
-      "rule": "no-nested-ternary",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/stdin.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 4,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/stdin.ts",
-      "rule": "unicorn/no-nested-ternary",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/stdin.ts",
-      "rule": "unicorn/no-useless-undefined",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/suggest.ts",
-      "rule": "unicorn/no-array-callback-reference",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {
@@ -1600,30 +1467,9 @@
     },
     {
       "file": "src/internal/usage.ts",
-      "rule": "no-nested-ternary",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/usage.ts",
       "rule": "no-use-before-define",
       "kind": "diagnostic",
       "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/usage.ts",
-      "rule": "prefer-named-capture-group",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/usage.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 2,
       "reason": "debt"
     },
     {
@@ -1645,20 +1491,6 @@
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 17,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/usage.ts",
-      "rule": "unicorn/no-array-callback-reference",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/usage.ts",
-      "rule": "unicorn/no-nested-ternary",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {
