@@ -46,36 +46,35 @@ const rendersText = <R>(command: Command<R> | undefined): boolean =>
 
 /** Commander's runner, each call recorded; with `text`, `--json` is taken out of the call. */
 function recordingRunner(text: boolean, calls: Call[]): Runner {
-  return {
-    run: (program, io) => {
-      const json = io.argv.includes(JSON_FLAG);
-      const argv = text ? io.argv.filter((each) => each !== JSON_FLAG) : io.argv;
-      const renders = rendersText(commandCalled(program, argv));
-      let out = "";
-      let err = "";
-      const outWritten = (each: string) =>
+  const run: Runner["run"] = (program, io) => {
+    const json = io.argv.includes(JSON_FLAG);
+    const argv = text ? io.argv.filter((each) => each !== JSON_FLAG) : io.argv;
+    const renders = rendersText(commandCalled(program, argv));
+    let out = "";
+    let err = "";
+    const outWritten = (each: string): Effect.Effect<void> =>
+      Effect.sync(() => {
+        out += each;
+      }).pipe(Effect.andThen(io.out.write(each)));
+    const errWritten = (each: string): Effect.Effect<void> =>
+      Effect.sync(() => {
+        err += each;
+      }).pipe(Effect.andThen(io.err.write(each)));
+    const recorded = {
+      ...io,
+      argv,
+      out: { ...io.out, write: outWritten },
+      err: { ...io.err, write: errWritten },
+    };
+    return runner.run(program, recorded).pipe(
+      Effect.tap((code) =>
         Effect.sync(() => {
-          out += each;
-        }).pipe(Effect.andThen(io.out.write(each)));
-      const errWritten = (each: string) =>
-        Effect.sync(() => {
-          err += each;
-        }).pipe(Effect.andThen(io.err.write(each)));
-      const recorded = {
-        ...io,
-        argv,
-        out: { ...io.out, write: outWritten },
-        err: { ...io.err, write: errWritten },
-      };
-      return runner.run(program, recorded).pipe(
-        Effect.tap((code) =>
-          Effect.sync(() => {
-            calls.push({ json, code, out, err, rendersText: renders });
-          }),
-        ),
-      );
-    },
+          calls.push({ json, code, out, err, rendersText: renders });
+        }),
+      ),
+    );
   };
+  return { run };
 }
 
 /** The refused line `--json` itself answers: the call is refused because of the flag. */
@@ -135,7 +134,10 @@ interface Paired {
   readonly refusedForJson: number;
 }
 
-async function paired(id: string, check: (runner: Runner) => Effect.Effect<unknown>) {
+async function paired(
+  id: string,
+  check: (runner: Runner) => Effect.Effect<unknown>,
+): Promise<Paired> {
   const asWritten = await callsOf(check, false);
   const withoutJson = await callsOf(check, true);
   const jsonCalls = asWritten
@@ -155,7 +157,12 @@ async function paired(id: string, check: (runner: Runner) => Effect.Effect<unkno
   return result;
 }
 
-const all = await Promise.all(cases.map(async ({ id, check }) => paired(id, check)));
+const all = await Promise.all(
+  cases.map(async ({ id, check }) => {
+    const result = await paired(id, check);
+    return result;
+  }),
+);
 const answeredCases = all.filter((each) => each.codes.length > 0);
 
 describe("a conformance case's command run without --json", () => {
