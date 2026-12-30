@@ -227,20 +227,6 @@
       "reason": "debt"
     },
     {
-      "file": "src/internal/conformance/case-ids.test.ts",
-      "rule": "prefer-named-capture-group",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/conformance/case-ids.test.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
       "file": "src/internal/conformance/cases.ts",
       "rule": "import/max-dependencies",
       "kind": "diagnostic",
@@ -284,37 +270,9 @@
     },
     {
       "file": "src/internal/conformance/cases.ts",
-      "rule": "no-useless-return",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/conformance/cases.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/conformance/cases.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 64,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/conformance/cases.ts",
-      "rule": "typescript/no-unsafe-argument",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/conformance/cases.ts",
       "rule": "typescript/no-unsafe-assignment",
       "kind": "diagnostic",
-      "count": 11,
+      "count": 10,
       "reason": "debt"
     },
     {
@@ -332,52 +290,10 @@
       "reason": "debt"
     },
     {
-      "file": "src/internal/conformance/cases.ts",
-      "rule": "unicorn/new-for-builtins",
-      "kind": "diagnostic",
-      "count": 58,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/conformance/cases.ts",
-      "rule": "unicorn/no-array-callback-reference",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/conformance/contract-only.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/conformance/environment.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
       "file": "src/internal/conformance/memory-io.ts",
       "rule": "max-lines-per-function",
       "kind": "diagnostic",
       "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/conformance/text-mode.test.ts",
-      "rule": "require-await",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/conformance/text-mode.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 4,
       "reason": "debt"
     },
     {
@@ -460,13 +376,6 @@
     {
       "file": "src/internal/define.ts",
       "rule": "unicorn/no-useless-undefined",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/messages.ts",
-      "rule": "typescript/explicit-function-return-type",
       "kind": "diagnostic",
       "count": 1,
       "reason": "debt"
