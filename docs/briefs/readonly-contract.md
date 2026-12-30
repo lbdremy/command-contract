@@ -3,11 +3,11 @@ contracts, so that the debt the baselines record for them is paid.
 
 ## Why
 
-The package's baselines record what its code still owes its checks, all of it as debt. Most of it has one cause:
+The package's baselines record what its code still owes its checks, all of it as debt. Much of it has one cause:
 `Program`, `Command` and `Located` are not deeply readonly, and `Command<unknown>` types its input as `any`. Oxlint
-counts every function that takes one of them (`prefer-readonly-parameter-types`, which counts 300 parameters across
-the package, these among them) and every read of a command's input (`no-unsafe-*`, 85 findings in all). The debt grows with each feature: the topics, the exit codes and the command
-variables raised it by 16 on 2026-12-11.
+therefore reports every function that takes one of them (`prefer-readonly-parameter-types`) and every read of a
+command's input (the `no-unsafe-*` rules), and `oxlint-baseline.json` holds the counts. The debt grows with each
+feature: the topics, the exit codes and the command variables raised it by 16 on 2026-12-11.
 
 ## What exists (read it; do not restate it)
 

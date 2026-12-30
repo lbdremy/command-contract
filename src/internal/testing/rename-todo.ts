@@ -38,7 +38,9 @@ const rename: (
   to: string,
   db: string,
 ) => Effect.Effect<Todo, TodoNotFound | TodoArchived, Todos> = () =>
-  Effect.die(new Error("rename is only declared: a test that runs it provides its own"));
+  Effect.die(
+    new Error("rename has no implementation here: a test that runs rename-todo provides its own"),
+  );
 
 export const renameTodo = defineCommand({
   name: "rename-todo",

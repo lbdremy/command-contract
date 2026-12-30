@@ -19,7 +19,7 @@ const calls = (
 ): { readonly argv: readonly string[]; readonly line: string }[] =>
   argvs.map((argv) => ({ argv, line: argv.join(" ") }));
 
-// The sample's `rename` is only declared: a call that reaches its run dies.
+// The sample's `rename` has no implementation: a call that reaches its run dies.
 const renameRun = vi.spyOn(renameTodo, "run");
 
 afterEach(() => {

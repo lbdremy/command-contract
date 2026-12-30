@@ -14,13 +14,13 @@ const CONTRACT_ONLY: readonly string[] = [
 
 const report = await Effect.runPromise(conformance(runner));
 
-/** The case's id, whether it held and why not; `held` is `undefined` when no case has the id. */
 interface Found {
   readonly id: string;
   readonly held: boolean | undefined;
   readonly why: string | undefined;
 }
 
+/** The case's id, whether it held and why not; `held` is `undefined` when no case has the id. */
 const verdictOf = (id: string): Found => {
   const entry = report.cases.find((each) => each.id === id);
   return { id, held: entry?.held, why: entry?.why };

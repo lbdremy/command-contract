@@ -19,7 +19,7 @@ export interface HostProcess {
 /** A stream of a process the runner writes to. */
 interface HostStream {
   readonly isTTY?: boolean;
-  readonly write: (text: string) => unknown;
+  write(text: string): unknown;
 }
 
 const readAll = async (stream: AsyncIterable<string | Uint8Array>): Promise<string> => {

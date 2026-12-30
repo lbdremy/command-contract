@@ -57,3 +57,7 @@ The rules of the queue:
 
 - [ ] **`readonly-contract`** — `docs/briefs/readonly-contract.md`, spec. The contract's types deeply readonly and
       free of `any`, its classes in the contracts: the baselines' debt for them paid.
+
+- [ ] **`split-the-large-files`** — no brief yet, spec. The files and the functions that are too long, those that take
+      too many parameters, and the code used before it is defined: the rest of `oxlint-baseline.json` once
+      `readonly-contract` has landed. `src/internal/runner/run.ts` is the largest.
