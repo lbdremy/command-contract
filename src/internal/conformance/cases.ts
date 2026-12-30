@@ -1129,7 +1129,7 @@ const groupCases: readonly Case[] = [
     check: (runner) =>
       Effect.gen(function* () {
         // Each command of a group parses its own input and answers its own codes.
-        const answers: readonly (readonly [ReadonlyArray<string>, ExitCode])[] = [
+        const answers: readonly (readonly [readonly string[], ExitCode])[] = [
           [["debt", "accept", "1", "--why", "x"], 0],
           [["debt", "accept", "9", "--why", "x"], NO_DEBT],
           [["debt", "withdraw", "1"], 0],
@@ -1943,7 +1943,7 @@ const gainCases: readonly Case[] = [
     check: (runner) =>
       Effect.gen(function* () {
         const checks: Check[] = [];
-        const calls: readonly (readonly [ReadonlyArray<string>, unknown])[] = [
+        const calls: readonly (readonly [readonly string[], unknown])[] = [
           [["--verbose", "pair", "a", "b"], { verbose: true }],
           [["pair", "a", "--trace", "b"], { trace: true }],
           [["pair", "a", "b", "--verbose", "--trace"], { verbose: true, trace: true }],
@@ -3141,7 +3141,7 @@ const programGainCases: readonly Case[] = [
     check: (runner) =>
       Effect.gen(function* () {
         const checks: Check[] = [];
-        const pairs: readonly (readonly [ReadonlyArray<string>, ReadonlyArray<string>])[] = [
+        const pairs: readonly (readonly [readonly string[], readonly string[]])[] = [
           [
             ["help", "pair"],
             ["pair", "--help"],
@@ -4149,7 +4149,7 @@ const environmentGainCases: readonly Case[] = [
     check: (runner) =>
       Effect.gen(function* () {
         const rows: readonly (readonly [
-          ReadonlyArray<string>,
+          readonly string[],
           Readonly<Record<string, string>>,
           unknown,
         ])[] = [
@@ -5406,7 +5406,7 @@ export const cases: readonly Case[] = [
       Effect.gen(function* () {
         const recordings = [opts(), oneReject(), count(), inReject()];
         const commands = recordings.map((r) => r.command);
-        const calls: readonly (readonly [ReadonlyArray<string>, string?])[] = [
+        const calls: readonly (readonly [readonly string[], string?])[] = [
           [["opts", "--to", "one", "--force"]],
           [["one", "a", "b"]],
           [["one"]],

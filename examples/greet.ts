@@ -20,7 +20,9 @@ const greet = defineCommand({
   exits: { Unknown: 3 },
   run: ({ input }) => {
     const [name] = input.args;
-    if (name === "nobody") return Effect.fail(new Unknown({ name }));
+    if (name === "nobody") {
+      return Effect.fail(new Unknown({ name }));
+    }
     const greeting = `Hello, ${name}`;
     return Effect.succeed({
       greeting: input.flags.loud === true ? greeting.toUpperCase() : greeting,

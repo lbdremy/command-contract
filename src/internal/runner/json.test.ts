@@ -129,9 +129,9 @@ describe("--json", () => {
 
   const refusals: readonly {
     readonly why: string;
-    readonly argv: ReadonlyArray<string>;
+    readonly argv: readonly string[];
     readonly source: string;
-    readonly path: ReadonlyArray<string>;
+    readonly path: readonly string[];
   }[] = [
     {
       why: "a missing argument",

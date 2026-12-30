@@ -23,11 +23,7 @@ function failWith(effect: Effect.Effect<never, unknown>): unknown {
 const codeOf = (exit: Exit.Exit<ExitCode>): ExitCode | undefined =>
   Exit.isSuccess(exit) ? exit.value : undefined;
 
-const calls: readonly (readonly [
-  string,
-  ReadonlyArray<string>,
-  Parameters<typeof makeTodos>[0],
-])[] = [
+const calls: readonly (readonly [string, readonly string[], Parameters<typeof makeTodos>[0]])[] = [
   ["a refusal", ["nope"], {}],
   ["a missing option", ["rename-todo", "t1"], {}],
   ["help", ["--help"], {}],

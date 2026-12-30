@@ -42,13 +42,13 @@ function formatOf(bytes: Uint8Array): string | null {
 
 /** The record of a file written with these bytes at this path: `sha256:` and 64 lowercase hex digits. */
 export function written(path: string, bytes: Uint8Array): Effect.Effect<Written> {
-  return Effect.promise(() =>
-    globalThis.crypto.subtle.digest("SHA-256", new Uint8Array(bytes)),
+  return Effect.promise(async () =>
+    hex(await globalThis.crypto.subtle.digest("SHA-256", new Uint8Array(bytes))),
   ).pipe(
     Effect.map((digest) => ({
       path,
       format: formatOf(bytes),
-      digest: `sha256:${hex(digest)}`,
+      digest: `sha256:${digest}`,
     })),
   );
 }

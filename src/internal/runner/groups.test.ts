@@ -73,7 +73,7 @@ const lines = (text: readonly string[]): readonly unknown[] =>
 /** A catalogue's entries as printed, and each entry's name. */
 function catalogueOf(out: readonly string[]): {
   readonly commands: readonly unknown[];
-  readonly names: readonly ReadonlyArray<string>[];
+  readonly names: readonly (readonly string[])[];
 } {
   const parsed: unknown = JSON.parse(out.join(""));
   const commands = Schema.decodeUnknownSync(Schema.Array(Schema.Unknown))(

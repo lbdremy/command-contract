@@ -45,7 +45,7 @@ describe("written", () => {
     ({ bytes, record }) => {
       const digest = createHash("sha256").update(bytes, "utf8").digest("hex");
       expect(record.digest).toBe(`sha256:${digest}`);
-      expect(record.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
+      expect(record.digest).toMatch(/^sha256:[0-9a-f]{64}$/u);
     },
   );
 
@@ -59,9 +59,12 @@ describe("written", () => {
   test("reads format as null for bytes that are not a JSON object holding a string $schema", async () => {
     const cases = ["[1]", "not json", '{"$schema": 1}', '{"a": 1}', "null", ""];
     const made = await Promise.all(
-      cases.map(async (text) => Effect.runPromise(written("x", new TextEncoder().encode(text)))),
+      cases.map(async (text) => {
+        const { format } = await Effect.runPromise(written("x", new TextEncoder().encode(text)));
+        return format;
+      }),
     );
-    expect(made.map((record) => record.format)).toStrictEqual(cases.map(() => null));
+    expect(made).toStrictEqual(cases.map(() => null));
   });
 
   test("encodes to the record's JSON through its schema", () => {
