@@ -76,7 +76,7 @@
       "file": "src/contracts/command.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
-      "count": 3,
+      "count": 1,
       "reason": "debt"
     },
     {
@@ -112,13 +112,6 @@
       "rule": "typescript/no-unsafe-assignment",
       "kind": "diagnostic",
       "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/catalogue.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 13,
       "reason": "debt"
     },
     {
@@ -181,7 +174,7 @@
       "file": "src/internal/conformance/cases.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
-      "count": 24,
+      "count": 7,
       "reason": "debt"
     },
     {
@@ -223,7 +216,7 @@
       "file": "src/internal/conformance/text-mode.test.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
-      "count": 3,
+      "count": 1,
       "reason": "debt"
     },
     {
@@ -258,19 +251,12 @@
       "file": "src/internal/define.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
-      "count": 3,
+      "count": 1,
       "reason": "debt"
     },
     {
       "file": "src/internal/messages.ts",
       "rule": "typescript/no-unsafe-assignment",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/refusal/adapter.test.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 1,
       "reason": "debt"
@@ -321,7 +307,7 @@
       "file": "src/internal/refusal/adapter.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
-      "count": 43,
+      "count": 4,
       "reason": "debt"
     },
     {
@@ -367,13 +353,6 @@
       "reason": "debt"
     },
     {
-      "file": "src/internal/runner/catalogue.test.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
       "file": "src/internal/runner/cli-arguments.property.test.ts",
       "rule": "max-params",
       "kind": "diagnostic",
@@ -416,24 +395,10 @@
       "reason": "debt"
     },
     {
-      "file": "src/internal/runner/cli-arguments.property.test.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 4,
-      "reason": "debt"
-    },
-    {
       "file": "src/internal/runner/faulty-runners.test.ts",
       "rule": "typescript/no-unsafe-assignment",
       "kind": "diagnostic",
       "count": 4,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/faulty-runners.test.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 16,
       "reason": "debt"
     },
     {
@@ -448,20 +413,6 @@
       "rule": "max-lines-per-function",
       "kind": "diagnostic",
       "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/groups.test.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/help-topics.test.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {
@@ -496,7 +447,7 @@
       "file": "src/internal/runner/json.test.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
-      "count": 5,
+      "count": 3,
       "reason": "debt"
     },
     {
@@ -514,24 +465,10 @@
       "reason": "debt"
     },
     {
-      "file": "src/internal/runner/lifecycle-gains.test.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
       "file": "src/internal/runner/never-exits.test.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
-      "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/outcome.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 3,
+      "count": 1,
       "reason": "debt"
     },
     {
@@ -559,7 +496,7 @@
       "file": "src/internal/runner/outcomes.test.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
-      "count": 2,
+      "count": 1,
       "reason": "debt"
     },
     {
@@ -600,13 +537,6 @@
     {
       "file": "src/internal/runner/run-session-gains.test.ts",
       "rule": "max-lines-per-function",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/run-session-gains.test.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 1,
       "reason": "debt"
@@ -685,7 +615,7 @@
       "file": "src/internal/runner/run.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
-      "count": 92,
+      "count": 6,
       "reason": "debt"
     },
     {
@@ -717,31 +647,10 @@
       "reason": "debt"
     },
     {
-      "file": "src/internal/runner/stdin.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 4,
-      "reason": "debt"
-    },
-    {
       "file": "src/internal/runner/testing/memory-io.ts",
       "rule": "max-lines-per-function",
       "kind": "diagnostic",
       "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/testing/memory-io.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/testing/todos.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 2,
       "reason": "debt"
     },
     {
@@ -801,24 +710,10 @@
       "reason": "debt"
     },
     {
-      "file": "src/internal/shapes.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 27,
-      "reason": "debt"
-    },
-    {
       "file": "src/internal/testing/property/argv-inputs.ts",
       "rule": "typescript/no-unsafe-assignment",
       "kind": "diagnostic",
       "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/testing/property/argv-inputs.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 3,
       "reason": "debt"
     },
     {
@@ -833,13 +728,6 @@
       "rule": "typescript/no-unsafe-return",
       "kind": "diagnostic",
       "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/testing/property/argv-program.ts",
-      "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 11,
       "reason": "debt"
     },
     {
@@ -930,7 +818,7 @@
       "file": "src/internal/usage.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
-      "count": 17,
+      "count": 2,
       "reason": "debt"
     },
     {
