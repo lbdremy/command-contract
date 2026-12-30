@@ -13,13 +13,18 @@ import {
   strip,
   usageSpec,
 } from "../../index.ts";
-import type { GuardedCall, GuardRefusal } from "../../index.ts";
+import type { GuardedCall, GuardRefusal, Program } from "../../index.ts";
 import { call } from "./testing/memory-io.ts";
 
 const ShortName = Schema.String.annotate({ identifier: "short-name" });
 const Switch = Schema.optionalKey(Schema.Boolean);
 
-function makeProgram(guard?: (call: GuardedCall) => GuardRefusal | undefined) {
+interface Made {
+  readonly program: Program<never>;
+  readonly ran: unknown[];
+}
+
+function makeProgram(guard?: (call: GuardedCall) => GuardRefusal | undefined): Made {
   const ran: unknown[] = [];
   const run = defineCommand({
     name: "run",
@@ -82,7 +87,7 @@ function makeProgram(guard?: (call: GuardedCall) => GuardRefusal | undefined) {
 
 const SENTENCE = "✗ prog run is not available inside a phase worktree";
 
-function guardingRun() {
+function guardingRun(): Made & { readonly asked: GuardedCall[] } {
   const asked: GuardedCall[] = [];
   const guard = (called: GuardedCall): GuardRefusal | undefined => {
     asked.push(called);

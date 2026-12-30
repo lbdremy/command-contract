@@ -40,7 +40,7 @@ const calls: readonly (readonly [string, readonly string[], Parameters<typeof ma
     "a throwing render",
     rename,
     {
-      render: () => {
+      render: (): never => {
         throw new Error("render broke");
       },
     },
