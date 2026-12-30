@@ -1,0 +1,27 @@
+{
+  "$schema": "https://docs.phax.run/schemas/phase-file-reconciliation/0.47.0.json",
+  "phaseId": "phase-01",
+  "createdAsPlanned": [],
+  "editedAsPlanned": [
+    "src/internal/runner/run-session-gains.test.ts",
+    "src/internal/runner/argv-inputs.test.ts",
+    "src/internal/runner/help.test.ts",
+    "src/internal/runner/program-gains.test.ts",
+    "src/internal/runner/reading.test.ts",
+    "src/internal/runner/repeatable-flags.test.ts",
+    "src/internal/runner/faulty-runners.test.ts",
+    "src/internal/runner/never-exits.test.ts"
+  ],
+  "missingPlannedCreate": [],
+  "missingPlannedEdit": [],
+  "createdButPlannedEdit": [],
+  "editedButPlannedCreate": [],
+  "unplannedCreated": [],
+  "unplannedEdited": [],
+  "optionalTouched": [],
+  "deletions": [],
+  "renames": [],
+  "deviations": [],
+  "reviewCorrections": [],
+  "hasDeviations": false
+}

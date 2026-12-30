@@ -1,0 +1,253 @@
+diff --git a/src/internal/runner/argv-inputs.test.ts b/src/internal/runner/argv-inputs.test.ts
+index dd360b5..4d0f06f 100644
+--- a/src/internal/runner/argv-inputs.test.ts
++++ b/src/internal/runner/argv-inputs.test.ts
+@@ -30,8 +30,10 @@ const valueOrExit = <A, E>(exit: Exit.Exit<A, E>): A | Exit.Exit<A, E> =>
+   Exit.isSuccess(exit) ? exit.value : exit;
+ 
+ /** An option as the usage spec writes it: its long name, then its alias when it has one. */
+-const optionNode = (option: { readonly long: string; readonly alias?: string | undefined }) =>
+-  option.alias === undefined ? option.long : `${option.long} ${option.alias}`;
++const optionNode = (option: {
++  readonly long: string;
++  readonly alias?: string | undefined;
++}): string => (option.alias === undefined ? option.long : `${option.long} ${option.alias}`);
+ 
+ /** The words of `words` that `spec` does not hold. */
+ const missingFrom = (spec: string, words: readonly string[]): readonly string[] =>
+@@ -65,8 +67,8 @@ describe("the property program", () => {
+     const names = PROGRAM_SHAPES.map((shape) => shape.name);
+     expect(new Set(names).size).toBe(names.length);
+     for (const shape of PROGRAM_SHAPES) {
+-      expect(shape.name).toMatch(/^[a-z]+(-[a-z]+)*$/);
+-      expect(shape.reason).not.toMatch(/\n/);
++      expect(shape.name).toMatch(/^[a-z]+(?:-[a-z]+)*$/u);
++      expect(shape.reason).not.toMatch(/\n/u);
+       expect(shape.reason.length).toBeGreaterThan(0);
+     }
+   });
+diff --git a/src/internal/runner/faulty-runners.test.ts b/src/internal/runner/faulty-runners.test.ts
+index 9208526..da30c68 100644
+--- a/src/internal/runner/faulty-runners.test.ts
++++ b/src/internal/runner/faulty-runners.test.ts
+@@ -6,7 +6,7 @@ import { reject } from "../../index.ts";
+ import type { Command, ExitCode, Inputs, Io, Program, Runner } from "../../index.ts";
+ 
+ const kebab = (name: string): string =>
+-  name.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
++  name.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
+ 
+ const named = <R>(program: Program<R>, io: Io): Command<R> | undefined =>
+   program.commands.find((command) => command.name === io.argv[0]);
+diff --git a/src/internal/runner/help.test.ts b/src/internal/runner/help.test.ts
+index d97af40..f4930ac 100644
+--- a/src/internal/runner/help.test.ts
++++ b/src/internal/runner/help.test.ts
+@@ -2,11 +2,17 @@ import { Effect } from "effect";
+ import * as Schema from "effect/Schema";
+ import { describe, expect, test, vi } from "vitest";
+ import { defineCommand, reject, strip } from "../../index.ts";
++import type { Program } from "../../index.ts";
+ import { call } from "./testing/memory-io.ts";
+ import { makeTodos, programOf } from "./testing/todos.ts";
+ 
++interface TitledCall {
++  readonly argv: readonly string[];
++  readonly line: string;
++}
++
+ /** Each argument vector, with the call it makes as one line, for the test's title. */
+-const calls = (argvs: readonly (readonly string[])[]) =>
++const calls = (argvs: readonly (readonly string[])[]): readonly TitledCall[] =>
+   argvs.map((argv) => ({ argv, line: argv.join(" ") }));
+ 
+ describe("Commander's help and the version", () => {
+@@ -56,8 +62,14 @@ describe("Commander's help and the version", () => {
+   });
+ });
+ 
++interface TagTodos {
++  readonly program: Program<never>;
++  /** How many runs, of any command, were called. */
++  readonly runs: () => number;
++}
++
+ /** The tests' todos, with a command whose flags strip: every policy a word can meet. */
+-function withTagTodo() {
++function withTagTodo(): TagTodos {
+   const todos = makeTodos();
+   const tagRun = vi.fn<(input: unknown) => Effect.Effect<string>>(() => Effect.succeed("tagged"));
+   const tagTodo = defineCommand({
+@@ -79,7 +91,7 @@ function withTagTodo() {
+   const program = programOf([renameTodo, listTodos, tagTodo]);
+   return {
+     program,
+-    runs: () => todos.runs() + tagRun.mock.calls.length,
++    runs: (): number => todos.runs() + tagRun.mock.calls.length,
+   };
+ }
+ 
+diff --git a/src/internal/runner/never-exits.test.ts b/src/internal/runner/never-exits.test.ts
+index cc56b6e..7ded760 100644
+--- a/src/internal/runner/never-exits.test.ts
++++ b/src/internal/runner/never-exits.test.ts
+@@ -40,7 +40,7 @@ const calls: readonly (readonly [string, readonly string[], Parameters<typeof ma
+     "a throwing render",
+     rename,
+     {
+-      render: () => {
++      render: (): never => {
+         throw new Error("render broke");
+       },
+     },
+diff --git a/src/internal/runner/program-gains.test.ts b/src/internal/runner/program-gains.test.ts
+index 33b6e7b..46a856e 100644
+--- a/src/internal/runner/program-gains.test.ts
++++ b/src/internal/runner/program-gains.test.ts
+@@ -13,13 +13,18 @@ import {
+   strip,
+   usageSpec,
+ } from "../../index.ts";
+-import type { GuardedCall, GuardRefusal } from "../../index.ts";
++import type { GuardedCall, GuardRefusal, Program } from "../../index.ts";
+ import { call } from "./testing/memory-io.ts";
+ 
+ const ShortName = Schema.String.annotate({ identifier: "short-name" });
+ const Switch = Schema.optionalKey(Schema.Boolean);
+ 
+-function makeProgram(guard?: (call: GuardedCall) => GuardRefusal | undefined) {
++interface Made {
++  readonly program: Program<never>;
++  readonly ran: unknown[];
++}
++
++function makeProgram(guard?: (call: GuardedCall) => GuardRefusal | undefined): Made {
+   const ran: unknown[] = [];
+   const run = defineCommand({
+     name: "run",
+@@ -82,7 +87,7 @@ function makeProgram(guard?: (call: GuardedCall) => GuardRefusal | undefined) {
+ 
+ const SENTENCE = "✗ prog run is not available inside a phase worktree";
+ 
+-function guardingRun() {
++function guardingRun(): Made & { readonly asked: GuardedCall[] } {
+   const asked: GuardedCall[] = [];
+   const guard = (called: GuardedCall): GuardRefusal | undefined => {
+     asked.push(called);
+diff --git a/src/internal/runner/reading.test.ts b/src/internal/runner/reading.test.ts
+index 97f145f..9b105be 100644
+--- a/src/internal/runner/reading.test.ts
++++ b/src/internal/runner/reading.test.ts
+@@ -1,7 +1,9 @@
+ import { Effect, Number as Num, Option, SchemaGetter, SchemaIssue } from "effect";
+ import * as Schema from "effect/Schema";
+ import { describe, expect, test, vi } from "vitest";
++import type { Mock } from "vitest";
+ import { defineCommand, reject, strip } from "../../index.ts";
++import type { Command } from "../../index.ts";
+ import { call } from "./testing/memory-io.ts";
+ import { makeTodos, programOf } from "./testing/todos.ts";
+ 
+@@ -21,9 +23,14 @@ const NumberFromString = Schema.String.pipe(
+   }),
+ );
+ 
++interface Counting {
++  readonly count: Command;
++  readonly run: Mock<(input: unknown) => Effect.Effect<string>>;
++}
++
+ /** A command whose flags convert a string, and whose second argument is optional. It decodes
+  *  `count` with a string-to-number codec that refuses `x` (it is not a number). */
+-function makeCounting() {
++function makeCounting(): Counting {
+   const run = vi.fn<(input: unknown) => Effect.Effect<string>>(() => Effect.succeed("counted"));
+   const count = defineCommand({
+     name: "count",
+@@ -115,7 +122,7 @@ describe("a refused call runs nothing and answers refused", () => {
+     { argv: ["count", "a", "--count", "x"], names: "flags" },
+     { argv: [], names: "" },
+   ];
+-  const rows = refused.map((row) => ({ ...row, line: row.argv.join(" ") }));
++  const rows = refused.map(({ argv, names }) => ({ argv, names, line: argv.join(" ") }));
+ 
+   test.each(rows)("refuses `$line`", async ({ argv, names }) => {
+     const result = await call(todos.program, { argv, env });
+diff --git a/src/internal/runner/repeatable-flags.test.ts b/src/internal/runner/repeatable-flags.test.ts
+index 1b35c31..b4f3611 100644
+--- a/src/internal/runner/repeatable-flags.test.ts
++++ b/src/internal/runner/repeatable-flags.test.ts
+@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema";
+ import { describe, expect, test } from "vitest";
+ import { defineCommand, defineProgram, reject, strip, usageSpec } from "../../index.ts";
+ import { call } from "./testing/memory-io.ts";
++import type { Call } from "./testing/memory-io.ts";
+ 
+ const AT_MOST_ONE_STDIN = "at most one --report can be - (standard input)";
+ 
+@@ -44,7 +45,13 @@ const program = defineProgram({
+   commands: [check],
+ });
+ 
+-const received = async (argv: readonly string[]) => {
++interface Received {
++  readonly result: Call;
++  /** The flags `run` was handed, when it ran. */
++  readonly flags: typeof Flags.Type | undefined;
++}
++
++const received = async (argv: readonly string[]): Promise<Received> => {
+   seen.length = 0;
+   const result = await call(program, { argv: ["check", ...argv] });
+   return { result, flags: seen.at(-1) };
+diff --git a/src/internal/runner/run-session-gains.test.ts b/src/internal/runner/run-session-gains.test.ts
+index 08b15aa..0f4e2a0 100644
+--- a/src/internal/runner/run-session-gains.test.ts
++++ b/src/internal/runner/run-session-gains.test.ts
+@@ -14,11 +14,11 @@ import {
+   strip,
+   usageSpec,
+ } from "../../index.ts";
+-import type { Command } from "../../index.ts";
++import type { Command, Program } from "../../index.ts";
+ import { labelsOf } from "./testing/labels.ts";
+ import { call } from "./testing/memory-io.ts";
+ 
+-const programOf = (...commands: readonly Command[]) =>
++const programOf = (...commands: readonly Command[]): Program<never> =>
+   defineProgram({
+     name: "prog",
+     version: "1.0.0",
+@@ -41,7 +41,13 @@ const Hold = Schema.optionalKey(Schema.Union([Schema.Literal(true), Schema.Strin
+   [OptionalValueAnnotationId]: true,
+ });
+ 
+-function run() {
++/** A command, with what its run was handed, in order. */
++interface Spied {
++  readonly command: Command;
++  readonly seen: unknown[];
++}
++
++function run(): Spied {
+   const seen: unknown[] = [];
+   const command = defineCommand({
+     name: "run",
+@@ -101,7 +107,7 @@ describe("an option with an optional value", () => {
+ 
+ const SKIP_ORACLE = "--skip-oracle is no longer read: write --skip-acceptance";
+ 
+-function resume() {
++function resume(): Spied {
+   const seen: unknown[] = [];
+   const command = defineCommand({
+     name: "resume",
+@@ -210,7 +216,7 @@ describe("an empty render", () => {
+   });
+ });
+ 
+-function enter(code: number) {
++function enter(code: number): Spied {
+   const seen: unknown[] = [];
+   const command = defineCommand({
+     name: "enter",

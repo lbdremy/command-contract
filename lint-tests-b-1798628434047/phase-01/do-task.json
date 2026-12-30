@@ -1,0 +1,24 @@
+{
+  "$schema": "https://docs.phax.run/schemas/do-task/0.51.0.json",
+  "title": "Pay the small lint debt: tests-b",
+  "intent": "Pay small lint debt in the files listed: fix every finding named below in the code, so that its entry leaves oxlint-baseline.json. The line numbers are those of the commit the run starts from. Behaviour must not change: no message, output, exit code, public type or test expectation changes, and no test is removed or weakened.\n\nFindings to fix, by file:\n- src/internal/runner/run-session-gains.test.ts: typescript/explicit-function-return-type (lines 21, 44, 104, 213)\n- src/internal/runner/argv-inputs.test.ts: typescript/explicit-function-return-type (lines 33); eslint/prefer-named-capture-group (lines 68); eslint/require-unicode-regexp (lines 68, 69)\n- src/internal/runner/help.test.ts: typescript/explicit-function-return-type (lines 9, 60, 82)\n- src/internal/runner/program-gains.test.ts: typescript/explicit-function-return-type (lines 22, 85)\n- src/internal/runner/reading.test.ts: typescript/explicit-function-return-type (lines 26); oxc/no-map-spread (lines 118)\n- src/internal/runner/repeatable-flags.test.ts: typescript/explicit-function-return-type (lines 47)\n- src/internal/runner/faulty-runners.test.ts: eslint/require-unicode-regexp (lines 9)\n- src/internal/runner/never-exits.test.ts: typescript/explicit-function-return-type (lines 43)\n\nHow:\n- typescript/explicit-function-return-type: write the return type the compiler infers today. Never write `any`, and reuse a named type when one exists. In a test helper, a wide inferred type may be given a small local interface.\n- unicorn/new-for-builtins: `Object(value)` becomes `new Object(value)`, unless a plainer form without a cast reads better.\n- eslint/require-unicode-regexp: add the `u` flag. Drop an escape that `u` refuses; the pattern must match exactly the same texts.\n- eslint/prefer-named-capture-group: name the group and read it by its name (`match.groups`), or make it non-capturing when nothing reads it.\n- unicorn/no-array-callback-reference: call the function in an arrow that passes only the element, unless the function used the index: then pass it too.\n- eslint/no-nested-ternary and unicorn/no-nested-ternary: a small named function with early returns, or an if chain. Parentheses do not fix it.\n- oxc/no-map-spread: never use Object.assign on the element, it would mutate it. Build the copy in a small named function, or with concat.\n- type-escapes/no-type-predicate (this rule is not yet on in .oxlintrc.json, so the gate does not report it): remove every hand-written `x is T` return type. In a filter callback, delete the annotation and let TypeScript infer the predicate, writing the condition so that it can (`\"kind\" in entry`, `entry.kind === \"group\"`, `x !== undefined`). For a named guard, use `Schema.is(...)`, or narrow in place, or return the narrowed value or undefined.\n- type-escapes/no-ambient-value (not yet on either): replace the `declare const` with a real definition.\n- Other rules: the smallest fix that the rule accepts.\n\nLimits:\n- Edit only the listed files. Never edit a protected file (.oxlintrc.json, tsconfig*.json, a baseline, src/package.test.ts): the gate prunes the baselines itself.\n- Add no baseline entry, no disable comment, no `as`, no `!`, no `any`, no `@ts-` comment. A fix must not create a finding of another rule: the gate refuses a count above the baseline, including the length of files and functions.\n- If one finding cannot be fixed within these limits, leave it as it is and say which one and why in the handoff.\n- In src/internal/conformance/cases.ts, a released case never changes what it checks: only types, helpers and spelling change.\n",
+  "gateProfile": "standard",
+  "model": null,
+  "effort": "medium",
+  "plannedFilesToCreate": [],
+  "plannedFilesToEdit": [
+    "src/internal/runner/run-session-gains.test.ts",
+    "src/internal/runner/argv-inputs.test.ts",
+    "src/internal/runner/help.test.ts",
+    "src/internal/runner/program-gains.test.ts",
+    "src/internal/runner/reading.test.ts",
+    "src/internal/runner/repeatable-flags.test.ts",
+    "src/internal/runner/faulty-runners.test.ts",
+    "src/internal/runner/never-exits.test.ts"
+  ],
+  "optionalFilesToEdit": [],
+  "commit": {
+    "subject": "refactor(tests-b): pay the small lint debt",
+    "body": "Fixes the small Oxlint findings of these files in the code, so that their entries leave the baseline. Nothing changes in behaviour."
+  }
+}
