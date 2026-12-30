@@ -480,13 +480,6 @@
     },
     {
       "file": "src/internal/refusal/adapter.test.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/refusal/adapter.test.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 1,
@@ -686,13 +679,6 @@
       "rule": "no-use-before-define",
       "kind": "diagnostic",
       "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/cli-arguments.property.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {
@@ -1242,13 +1228,6 @@
       "reason": "debt"
     },
     {
-      "file": "src/internal/runner/samples.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
       "file": "src/internal/runner/stdin-flag.test.ts",
       "rule": "max-lines",
       "kind": "diagnostic",
@@ -1342,13 +1321,6 @@
     {
       "file": "src/internal/runner/testing/memory-io.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/testing/todos.ts",
-      "rule": "typescript/explicit-function-return-type",
       "kind": "diagnostic",
       "count": 3,
       "reason": "debt"
@@ -1460,20 +1432,6 @@
     },
     {
       "file": "src/internal/testing/property/argv-inputs.ts",
-      "rule": "oxc/no-map-spread",
-      "kind": "diagnostic",
-      "count": 4,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/testing/property/argv-inputs.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/testing/property/argv-inputs.ts",
       "rule": "typescript/no-unsafe-assignment",
       "kind": "diagnostic",
       "count": 1,
@@ -1487,24 +1445,10 @@
       "reason": "debt"
     },
     {
-      "file": "src/internal/testing/property/argv-inputs.ts",
-      "rule": "unicorn/no-array-for-each",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
       "file": "src/internal/testing/property/argv-program.ts",
       "rule": "max-lines",
       "kind": "diagnostic",
       "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/testing/property/argv-program.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 3,
       "reason": "debt"
     },
     {
@@ -1568,20 +1512,6 @@
       "rule": "max-params",
       "kind": "diagnostic",
       "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/testing/property/harness.ts",
-      "rule": "prefer-named-capture-group",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/testing/property/harness.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 5,
       "reason": "debt"
     },
     {
