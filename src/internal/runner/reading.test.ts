@@ -1,7 +1,9 @@
 import { Effect, Number as Num, Option, SchemaGetter, SchemaIssue } from "effect";
 import * as Schema from "effect/Schema";
 import { describe, expect, test, vi } from "vitest";
+import type { Mock } from "vitest";
 import { defineCommand, reject, strip } from "../../index.ts";
+import type { Command } from "../../index.ts";
 import { call } from "./testing/memory-io.ts";
 import { makeTodos, programOf } from "./testing/todos.ts";
 
@@ -21,9 +23,14 @@ const NumberFromString = Schema.String.pipe(
   }),
 );
 
+interface Counting {
+  readonly count: Command;
+  readonly run: Mock<(input: unknown) => Effect.Effect<string>>;
+}
+
 /** A command whose flags convert a string, and whose second argument is optional. It decodes
  *  `count` with a string-to-number codec that refuses `x` (it is not a number). */
-function makeCounting() {
+function makeCounting(): Counting {
   const run = vi.fn<(input: unknown) => Effect.Effect<string>>(() => Effect.succeed("counted"));
   const count = defineCommand({
     name: "count",
@@ -115,7 +122,7 @@ describe("a refused call runs nothing and answers refused", () => {
     { argv: ["count", "a", "--count", "x"], names: "flags" },
     { argv: [], names: "" },
   ];
-  const rows = refused.map((row) => ({ ...row, line: row.argv.join(" ") }));
+  const rows = refused.map(({ argv, names }) => ({ argv, names, line: argv.join(" ") }));
 
   test.each(rows)("refuses `$line`", async ({ argv, names }) => {
     const result = await call(todos.program, { argv, env });

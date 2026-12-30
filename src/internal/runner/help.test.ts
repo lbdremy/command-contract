@@ -2,11 +2,17 @@ import { Effect } from "effect";
 import * as Schema from "effect/Schema";
 import { describe, expect, test, vi } from "vitest";
 import { defineCommand, reject, strip } from "../../index.ts";
+import type { Program } from "../../index.ts";
 import { call } from "./testing/memory-io.ts";
 import { makeTodos, programOf } from "./testing/todos.ts";
 
+interface TitledCall {
+  readonly argv: readonly string[];
+  readonly line: string;
+}
+
 /** Each argument vector, with the call it makes as one line, for the test's title. */
-const calls = (argvs: readonly (readonly string[])[]) =>
+const calls = (argvs: readonly (readonly string[])[]): readonly TitledCall[] =>
   argvs.map((argv) => ({ argv, line: argv.join(" ") }));
 
 describe("Commander's help and the version", () => {
@@ -56,8 +62,14 @@ describe("Commander's help and the version", () => {
   });
 });
 
+interface TagTodos {
+  readonly program: Program<never>;
+  /** How many runs, of any command, were called. */
+  readonly runs: () => number;
+}
+
 /** The tests' todos, with a command whose flags strip: every policy a word can meet. */
-function withTagTodo() {
+function withTagTodo(): TagTodos {
   const todos = makeTodos();
   const tagRun = vi.fn<(input: unknown) => Effect.Effect<string>>(() => Effect.succeed("tagged"));
   const tagTodo = defineCommand({
@@ -79,7 +91,7 @@ function withTagTodo() {
   const program = programOf([renameTodo, listTodos, tagTodo]);
   return {
     program,
-    runs: () => todos.runs() + tagRun.mock.calls.length,
+    runs: (): number => todos.runs() + tagRun.mock.calls.length,
   };
 }
 

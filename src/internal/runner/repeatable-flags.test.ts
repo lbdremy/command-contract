@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema";
 import { describe, expect, test } from "vitest";
 import { defineCommand, defineProgram, reject, strip, usageSpec } from "../../index.ts";
 import { call } from "./testing/memory-io.ts";
+import type { Call } from "./testing/memory-io.ts";
 
 const AT_MOST_ONE_STDIN = "at most one --report can be - (standard input)";
 
@@ -44,7 +45,13 @@ const program = defineProgram({
   commands: [check],
 });
 
-const received = async (argv: readonly string[]) => {
+interface Received {
+  readonly result: Call;
+  /** The flags `run` was handed, when it ran. */
+  readonly flags: typeof Flags.Type | undefined;
+}
+
+const received = async (argv: readonly string[]): Promise<Received> => {
   seen.length = 0;
   const result = await call(program, { argv: ["check", ...argv] });
   return { result, flags: seen.at(-1) };
