@@ -10,6 +10,7 @@ import * as fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { runner } from "./run.ts";
 import { memoryIo } from "../conformance/memory-io.ts";
+import type { MemoryIo } from "../conformance/memory-io.ts";
 import { fullName, usageSpec } from "../../index.ts";
 import type { Command } from "../../index.ts";
 import { anyArgv, argvVocabulary, knownArgv } from "../testing/property/argv-inputs.ts";
@@ -33,7 +34,7 @@ const ENV = { PROP_PROFILE: "default" };
 const SAMPLE_SEED = 20_261_116;
 const SAMPLE_SIZE = 2000;
 
-const runCase = (input: ArgvCase) => {
+const runCase = (input: ArgvCase): { readonly io: MemoryIo; readonly exit: Exit.Exit<number> } => {
   const io = memoryIo({
     argv: input.argv,
     stdin: input.stdin,

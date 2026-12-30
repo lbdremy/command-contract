@@ -80,10 +80,10 @@ export function argvVocabulary(program: Program<unknown>): ArgvVocabulary {
     for (let group = command.group; group !== undefined; group = group.parent) {
       chain.unshift(group);
     }
-    chain.forEach((group, index) => {
+    for (const [index, group] of chain.entries()) {
       const names = chain.slice(0, index + 1).map((each) => each.name);
       groups.set(names.join(" "), { path: names, retired: Object.keys(group.retired ?? {}) });
-    });
+    }
     const flag = inputs.stdin?.flag;
     return {
       path,
@@ -156,6 +156,9 @@ const stdin: fc.Arbitrary<string> = fc.oneof(
   fc.constantFrom("{", "[1,", "null", '{"todos": 3}', "\u0000"),
 );
 
+/** The words of `head`, then those of `tail`. */
+const joined = (head: readonly string[], tail: readonly string[]): string[] => [...head, ...tail];
+
 const withStdin = (
   origin: ArgvOrigin,
   argv: fc.Arbitrary<readonly string[]>,
@@ -195,12 +198,12 @@ function tokensAfter(
       ? []
       : [fc.constantFrom(...command.retiredOptions).map((option) => [option])]),
     // an unknown option
-    fc.stringMatching(/^[a-z-]{1,8}$/).map((name) => [`--${name}`]),
+    fc.stringMatching(/^[a-z-]{1,8}$/u).map((name) => [`--${name}`]),
     fc.constantFrom(["-z"], ["-q", "x"]),
     // operands, as many as the command declares and one more
     fc.array(value, { maxLength: command.arguments + 1 }),
     // `--` followed by option-like words, which are operands then
-    fc.array(fc.oneof(optionLike, value), { maxLength: 3 }).map((words) => ["--", ...words]),
+    fc.array(fc.oneof(optionLike, value), { maxLength: 3 }).map((words) => joined(["--"], words)),
     fc.constantFrom(["--help"], ["--json"], ["--json-schema"]),
   ];
   const any = fc
@@ -232,7 +235,7 @@ function rootCalls(vocabulary: ArgvVocabulary): fc.Arbitrary<readonly string[]> 
           fc.constantFrom(...heads),
           fc.array(fc.oneof(fc.constantFrom(...heads), value, optionLike), { maxLength: 3 }),
         )
-        .map(([head, rest]) => [head, ...rest]),
+        .map(([head, rest]) => joined([head], rest)),
     );
   }
   const [flag, format] = vocabulary.usage;
@@ -270,7 +273,7 @@ function retiredCalls(vocabulary: ArgvVocabulary): fc.Arbitrary<readonly string[
   }
   return fc
     .tuple(fc.constantFrom(...calls), fc.array(fc.oneof(optionLike, value), { maxLength: 2 }))
-    .map(([call, rest]) => [...call, ...rest]);
+    .map(([call, rest]) => joined(call, rest));
 }
 
 /** A full command path of the program, then 0 to 6 tokens; now and then a call of the root's own
@@ -280,7 +283,7 @@ export function knownArgv(program: Program<unknown>): fc.Arbitrary<ArgvCase> {
   const known = fc
     .constantFrom(...vocabulary.commands)
     .chain((command) =>
-      tokensAfter(command, vocabulary.programOptions).map((tokens) => [...command.path, ...tokens]),
+      tokensAfter(command, vocabulary.programOptions).map((tokens) => joined(command.path, tokens)),
     );
   const root = rootCalls(vocabulary);
   const retired = retiredCalls(vocabulary);

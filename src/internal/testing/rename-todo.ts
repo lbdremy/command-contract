@@ -1,7 +1,7 @@
 // The library's sample command, `rename-todo`: a command as
 // the contract has it, its sources decoded, its output reduced, an exit per error. The runner's
-// tests import it at run time; `rename` is only declared, so a test that runs `rename-todo`
-// provides its own.
+// tests import it at run time; `rename` only dies, so a test that runs `rename-todo` provides its
+// own.
 import { Data, Effect } from "effect";
 import * as Schema from "effect/Schema";
 import { defineCommand, reject, strip } from "../../index.ts";
@@ -33,11 +33,12 @@ export interface Todo {
   readonly name: string;
   readonly archived: boolean;
 }
-declare const rename: (
+const rename: (
   id: string,
   to: string,
   db: string,
-) => Effect.Effect<Todo, TodoNotFound | TodoArchived, Todos>;
+) => Effect.Effect<Todo, TodoNotFound | TodoArchived, Todos> = () =>
+  Effect.die(new Error("rename is only declared: a test that runs it provides its own"));
 
 export const renameTodo = defineCommand({
   name: "rename-todo",

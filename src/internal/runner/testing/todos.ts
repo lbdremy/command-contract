@@ -67,7 +67,7 @@ export function programOf(commands: readonly Command[]): Program<never> {
 export function makeTodos(overrides: TodosOverrides = {}): Todos {
   const run = vi.fn<RenameRun>(
     overrides.run ??
-      ((input) => {
+      ((input): Effect.Effect<RenameValue> => {
         const todo = {
           id: input.args[0],
           name: input.flags.to,
@@ -88,7 +88,7 @@ export function makeTodos(overrides: TodosOverrides = {}): Todos {
     output: overrides.output ?? strip(TodoView),
     exits: overrides.exits ?? { TodoNotFound: 3, TodoArchived: 4 },
     run: ({ input }) => run(input),
-    render: overrides.render ?? ((todo) => `${todo.id} ${todo.name}`),
+    render: overrides.render ?? ((todo): string => `${todo.id} ${todo.name}`),
   });
   // A plain `Command`, not `defineCommand`: the types refuse a value answered without an output
   // contract, and these tests prove what the runner does with one that has none (render gets the
@@ -99,7 +99,7 @@ export function makeTodos(overrides: TodosOverrides = {}): Todos {
     input: {},
     exits: {},
     run: () => listRun(),
-    render: overrides.listRender ?? ((names: readonly string[]) => names.join("\n")),
+    render: overrides.listRender ?? ((names: readonly string[]): string => names.join("\n")),
   };
   return {
     program: programOf(overrides.commands ?? [renameTodo, listTodos]),
