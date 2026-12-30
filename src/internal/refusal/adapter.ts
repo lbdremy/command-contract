@@ -15,7 +15,7 @@ import type { Refusal, RefusalPath } from "./model.ts";
  * deeper drops the members that did not.
  */
 export function refusalsOf(error: Schema.SchemaError): readonly Refusal[] {
-  return walk(error.issue, [], undefined);
+  return walk(error.issue, []);
 }
 
 /** The first of `refusalsOf(error)`, or `undefined` when there is none. */
@@ -78,7 +78,7 @@ interface Described {
 function walk(
   issue: SchemaIssue.Issue,
   path: RefusalPath,
-  owner: SchemaAST.AST | undefined,
+  owner?: SchemaAST.AST,
 ): readonly Refusal[] {
   if (issue instanceof SchemaIssue.Pointer) {
     return walk(issue.issue, [...path, ...issue.path], owner);
@@ -242,7 +242,7 @@ function filterRefusals(
 function encodingRefusals(issue: SchemaIssue.Encoding, path: RefusalPath): readonly Refusal[] {
   const inner = issue.issue;
   if (!isTransformationFailure(inner)) {
-    return walk(inner, path, undefined);
+    return walk(inner, path);
   }
   const into = labelOf(SchemaAST.toType(issue.ast));
   const expected =
@@ -315,7 +315,7 @@ function unionRefusals(issue: SchemaIssue.AnyOf, path: RefusalPath): readonly Re
   // flattened union had them.
   const accepted: readonly (readonly Accepts[])[] = [
     ...tagged.map(({ key, literals }) => [
-      new Map([[key, (value: unknown) => literals.some((l) => l.literal === value)]]),
+      new Map([[key, (value: unknown): boolean => literals.some((l) => l.literal === value)]]),
     ]),
     ...members.map((member) =>
       member.issue === undefined ? acceptsOf(member.ast) : propertiesOf(member.issue),
@@ -326,7 +326,7 @@ function unionRefusals(issue: SchemaIssue.AnyOf, path: RefusalPath): readonly Re
     ...members.map((member) =>
       member.issue === undefined
         ? decodeSetAside(member.ast, input, path)
-        : walk(member.issue, path, undefined),
+        : walk(member.issue, path),
     ),
   ];
   const isShallow = (refusals: readonly Refusal[]): boolean => {
@@ -339,7 +339,7 @@ function unionRefusals(issue: SchemaIssue.AnyOf, path: RefusalPath): readonly Re
     );
   };
   // Every member refused at the union's own path: one refusal naming them all.
-  if (refused.every(isShallow)) {
+  if (refused.every((refusals) => isShallow(refusals))) {
     return [wholeUnionRefusal(issue.ast, path, input, refused)];
   }
   // Members told apart by their keys (`outcome: "committed" | "failed"`, a key only one
@@ -419,7 +419,7 @@ function decodeSetAside(
     onExcessProperty: "error",
     reportInput: true,
   })(input);
-  return Result.isFailure(decoded) ? walk(decoded.failure.issue, path, undefined) : [];
+  return Result.isFailure(decoded) ? walk(decoded.failure.issue, path) : [];
 }
 
 function sameRefusal(a: Refusal, b: Refusal): boolean {
@@ -470,7 +470,7 @@ function searchOrder(ast: SchemaAST.Union): readonly SchemaAST.AST[] {
   );
   const leaves = unionLeaves(ast);
   const isTagged = (leaf: SchemaAST.AST): boolean => tagged.has(lookThrough(leaf));
-  return [...leaves.filter(isTagged), ...leaves.filter((leaf) => !isTagged(leaf))];
+  return [...leaves.filter((leaf) => isTagged(leaf)), ...leaves.filter((leaf) => !isTagged(leaf))];
 }
 
 // The union's members as declared, a nested union's flattened, each before its kind is
@@ -616,7 +616,7 @@ type Accepts = ReadonlyMap<PropertyKey, (value: unknown) => boolean>;
 // the kind: one entry for a struct, one per struct for a union, none for any other member.
 function propertiesOf(member: SchemaIssue.Issue): readonly Accepts[] {
   if (member instanceof SchemaIssue.AnyOf) {
-    return unionMembers(member.ast).flatMap(acceptsOf);
+    return unionMembers(member.ast).flatMap((each) => acceptsOf(each));
   }
   return member instanceof SchemaIssue.Composite || member instanceof SchemaIssue.Encoding
     ? acceptsOf(member.ast)
@@ -631,7 +631,8 @@ function acceptsOf(ast: SchemaAST.AST): readonly Accepts[] {
   return [
     new Map(
       core.propertySignatures.map(
-        (p) => [p.name, (value: unknown) => Schema.is(Schema.make(p.type))(value)] as const,
+        (p) =>
+          [p.name, (value: unknown): boolean => Schema.is(Schema.make(p.type))(value)] as const,
       ),
     ),
   ];
@@ -849,6 +850,15 @@ function patternLabel(check: SchemaAST.Check<never>): string | undefined {
   return typeof label === "string" ? label : undefined;
 }
 
+// The label of a minimum length. A minimum of one keeps the words the library
+// printed on Effect 3.
+function minLengthLabel(n: number, onArray: boolean): string {
+  if (onArray) {
+    return `an array of at least ${n} item(s)`;
+  }
+  return n === 1 ? "a non empty string" : `a string at least ${n} character(s) long`;
+}
+
 // A built-in check's label, in the words the library gives each constraint, read
 // from the check's representation (its id and payload) and the kind of the
 // node it checks, never from its description or Effect's `expected` text.
@@ -870,14 +880,7 @@ function checkLabel(
       return source === undefined ? undefined : `a string matching the pattern ${source}`;
     }
     case "effect/schema/isMinLength": {
-      // A minimum of one keeps the words the library printed on Effect 3.
-      return withBound(payload["minLength"], (n) =>
-        onArray
-          ? `an array of at least ${n} item(s)`
-          : n === 1
-            ? "a non empty string"
-            : `a string at least ${n} character(s) long`,
-      );
+      return withBound(payload["minLength"], (n) => minLengthLabel(n, onArray));
     }
     case "effect/schema/isMaxLength": {
       return withBound(payload["maxLength"], (n) =>

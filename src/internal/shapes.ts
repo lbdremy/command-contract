@@ -110,7 +110,7 @@ export interface FlagShape {
 
 /** `dryRun` as `dry-run`: a hyphen before each uppercase letter, lowercased. */
 export function kebabCase(name: string): string {
-  return name.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+  return name.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
 }
 
 /** A command's full name: its groups' names, outermost first, when it has any, then its own. */
@@ -166,7 +166,7 @@ const defined = (ast: SchemaAST.AST): readonly SchemaAST.AST[] =>
 
 function isBooleanSide(ast: SchemaAST.AST): boolean {
   const members = defined(ast);
-  return members.length > 0 && members.every(SchemaAST.isBoolean);
+  return members.length > 0 && members.every((member) => SchemaAST.isBoolean(member));
 }
 
 /** The description written on a node (on its last check, where Effect's `annotate` puts it on
@@ -295,8 +295,8 @@ const identifierOf = (element: Placed): string | undefined => {
 export function argShapes(contract: TupleContract): readonly ArgShape[] {
   const tuple = tupleOf(contract.ast);
   const encodedTuple = tupleOf(SchemaAST.toEncoded(contract.ast));
-  const elements = (tuple?.elements ?? []).map(placed);
-  const encoded = (encodedTuple?.elements ?? []).map(placed);
+  const elements = (tuple?.elements ?? []).map((element) => placed(element));
+  const encoded = (encodedTuple?.elements ?? []).map((element) => placed(element));
   const restType = tuple?.rest[0];
   const rest = restType === undefined ? undefined : placed(restType);
   // Gain (variadic arguments): a required last element of the rest's own schema is folded into

@@ -86,7 +86,7 @@ const gainTypes = [
 ];
 
 const withoutComments = (source: string): string =>
-  source.replaceAll(/\/\*[\s\S]*?\*\//g, "").replaceAll(/^\s*\/\/.*$/gm, "");
+  source.replaceAll(/\/\*[\s\S]*?\*\//gu, "").replaceAll(/^\s*\/\/.*$/gmu, "");
 
 /** The names an entry re-exports; throws on a statement that is not a re-export. */
 function reExported(source: string): string[] {
@@ -96,11 +96,11 @@ function reExported(source: string): string[] {
     .filter((s) => s !== "");
   const names: string[] = [];
   for (const statement of statements) {
-    const match = /^export (?:type )?\{([^}]*)\} from "[^"]+"$/.exec(statement);
+    const match = /^export (?:type )?\{(?<list>[^}]*)\} from "[^"]+"$/u.exec(statement);
     if (match === null) {
       throw new Error(`not a re-export: ${statement}`);
     }
-    for (const name of (match[1] ?? "").split(",")) {
+    for (const name of (match.groups?.["list"] ?? "").split(",")) {
       if (name.trim() !== "") {
         names.push(name.trim());
       }
