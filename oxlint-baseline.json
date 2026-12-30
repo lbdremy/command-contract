@@ -606,27 +606,6 @@
     },
     {
       "file": "src/internal/runner/argv-inputs.test.ts",
-      "rule": "prefer-named-capture-group",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/argv-inputs.test.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/argv-inputs.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/argv-inputs.test.ts",
       "rule": "typescript/no-unsafe-call",
       "kind": "diagnostic",
       "count": 2,
@@ -732,13 +711,6 @@
     },
     {
       "file": "src/internal/runner/faulty-runners.test.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/faulty-runners.test.ts",
       "rule": "typescript/no-unsafe-assignment",
       "kind": "diagnostic",
       "count": 4,
@@ -798,13 +770,6 @@
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/help.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 3,
       "reason": "debt"
     },
     {
@@ -917,13 +882,6 @@
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/never-exits.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {
@@ -1046,29 +1004,8 @@
       "reason": "debt"
     },
     {
-      "file": "src/internal/runner/program-gains.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
       "file": "src/internal/runner/reading.test.ts",
       "rule": "max-lines-per-function",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/reading.test.ts",
-      "rule": "oxc/no-map-spread",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/reading.test.ts",
-      "rule": "typescript/explicit-function-return-type",
       "kind": "diagnostic",
       "count": 1,
       "reason": "debt"
@@ -1081,24 +1018,10 @@
       "reason": "debt"
     },
     {
-      "file": "src/internal/runner/repeatable-flags.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
       "file": "src/internal/runner/run-session-gains.test.ts",
       "rule": "max-lines-per-function",
       "kind": "diagnostic",
       "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/run-session-gains.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 4,
       "reason": "debt"
     },
     {
