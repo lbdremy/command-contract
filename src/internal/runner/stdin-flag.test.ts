@@ -3,6 +3,7 @@ import * as Schema from "effect/Schema";
 import { describe, expect, test } from "vitest";
 import { runner } from "../../commander.entry.ts";
 import { defineCommand, reject, strip } from "../../index.ts";
+import type { Program } from "../../index.ts";
 import { call, memoryIo } from "./testing/memory-io.ts";
 import { programOf } from "./testing/todos.ts";
 
@@ -11,8 +12,14 @@ const Request = Schema.Struct({ todos: Schema.Array(Schema.String) }).annotate({
 });
 const document = JSON.stringify({ todos: ["a"] });
 
+/** A program, and the inputs its command's runs received. */
+interface Seen {
+  readonly program: Program<never>;
+  readonly seen: unknown[];
+}
+
 /** A command reading its stdin bound to `--request`; `seen` holds the input each run received. */
-function make(binding: { readonly required?: boolean } = {}) {
+function make(binding: { readonly required?: boolean } = {}): Seen {
   const seen: unknown[] = [];
   const command = defineCommand({
     name: "audit",
@@ -105,7 +112,7 @@ describe("a stdin read bound to a flag", () => {
     });
     expect(result.code).toBe(0);
     expect(seen).toHaveLength(1);
-    expect(Reflect.get(Object(seen[0]), "stdin")).toBeUndefined();
+    expect(Reflect.get(new Object(seen[0]), "stdin")).toBeUndefined();
     expect(result.stdinReads()).toBe(0);
   });
 
@@ -251,28 +258,29 @@ describe("the refusals of a stdin read", () => {
   });
 });
 
+/** A command whose `--verdicts` requires a value; `seen` holds the input each run received. */
+function valued(): Seen {
+  const seen: unknown[] = [];
+  const command = defineCommand({
+    name: "decide",
+    summary: "decide",
+    input: {
+      flags: reject(Schema.Struct({ dryRun: Schema.optionalKey(Schema.Boolean) })),
+      stdin: reject(Request, { flag: "verdicts", required: true, valueRequired: true }),
+    },
+    output: strip(Schema.String),
+    exits: {},
+    run: ({ input }) =>
+      Effect.sync(() => {
+        seen.push(input);
+        return "ok";
+      }),
+  });
+  return { program: programOf([command]), seen };
+}
+
 // `--<flag> <file|->`, spaced or attached.
 describe("a stdin flag whose value is required", () => {
-  function valued() {
-    const seen: unknown[] = [];
-    const command = defineCommand({
-      name: "decide",
-      summary: "decide",
-      input: {
-        flags: reject(Schema.Struct({ dryRun: Schema.optionalKey(Schema.Boolean) })),
-        stdin: reject(Request, { flag: "verdicts", required: true, valueRequired: true }),
-      },
-      output: strip(Schema.String),
-      exits: {},
-      run: ({ input }) =>
-        Effect.sync(() => {
-          seen.push(input);
-          return "ok";
-        }),
-    });
-    return { program: programOf([command]), seen };
-  }
-
   test("reads the file named after a space, and leaves the next words as they are", async () => {
     const { program, seen } = valued();
     const result = await call(program, {
@@ -319,7 +327,7 @@ describe("a stdin flag whose value is required", () => {
 });
 
 // The text is handed to its contract as read.
-function briefed() {
+function briefed(): Seen {
   const seen: unknown[] = [];
   const command = defineCommand({
     name: "new",
@@ -348,7 +356,10 @@ describe("a text document on a stdin flag", () => {
   test("calls a file that is no UTF-8 text by what it is", async () => {
     const { program, seen } = briefed();
     const memory = memoryIo({ argv: ["new", "--brief=brief.md"] });
-    const io = { ...memory.io, readFile: () => Effect.succeed(new Uint8Array([0xff, 0xfe])) };
+    const io = {
+      ...memory.io,
+      readFile: (): Effect.Effect<Uint8Array> => Effect.succeed(new Uint8Array([0xff, 0xfe])),
+    };
     const code = await Effect.runPromise(runner.run(program, io));
     expect(code).toBe(2);
     expect(memory.err.join("")).toBe("error: brief.md is not UTF-8 text\n");

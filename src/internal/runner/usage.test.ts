@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import path from "node:path";
 import { Effect } from "effect";
 import * as Schema from "effect/Schema";
 import { afterAll, describe, expect, test } from "vitest";
@@ -101,13 +101,13 @@ const Flag = Schema.Struct({
     ),
   ),
 });
-type Flag = typeof Flag.Type;
+type FlagNode = typeof Flag.Type;
 /** An `exit_code` node as usage 7.5.0 prints it: `exit_codes` of a command, and of the root. */
 const ExitCode = Schema.Struct({ code: Schema.Number, help: Schema.NullOr(Schema.String) });
-interface Cmd {
-  readonly subcommands: Readonly<Record<string, Cmd>>;
+interface CmdNode {
+  readonly subcommands: Readonly<Record<string, CmdNode>>;
   readonly args: readonly (typeof Argument.Type)[];
-  readonly flags: readonly Flag[];
+  readonly flags: readonly FlagNode[];
   readonly help?: string | null;
   readonly help_long?: string | null;
   readonly help_md?: string | null;
@@ -115,10 +115,10 @@ interface Cmd {
   readonly examples: readonly { readonly code: string }[];
   readonly exit_codes?: readonly (typeof ExitCode.Type)[];
 }
-const Cmd: Schema.Codec<Cmd> = Schema.Struct({
+const Cmd: Schema.Codec<CmdNode> = Schema.Struct({
   subcommands: Schema.Record(
     Schema.String,
-    Schema.suspend((): Schema.Codec<Cmd> => Cmd),
+    Schema.suspend((): Schema.Codec<CmdNode> => Cmd),
   ),
   args: Schema.Array(Argument),
   flags: Schema.Array(Flag),
@@ -143,14 +143,14 @@ const CatalogueEntry = Schema.Struct({
   }),
 });
 
-const directory = mkdtempSync(join(tmpdir(), "cli-command-usage-"));
+const directory = mkdtempSync(path.join(tmpdir(), "cli-command-usage-"));
 afterAll(() => {
   rmSync(directory, { recursive: true, force: true });
 });
 
 /** The spec, parsed by the `usage` CLI itself: what its `generate json` says of it. */
 function parsedByUsage(spec: string): typeof Parsed.Type {
-  const file = join(directory, "todos.usage.kdl");
+  const file = path.join(directory, "todos.usage.kdl");
   writeFileSync(file, spec);
   // The usage CLI that mise pins; a call that hangs fails the test rather than the run.
   const json = execFileSync("usage", ["generate", "json", "-f", file], {
@@ -161,11 +161,11 @@ function parsedByUsage(spec: string): typeof Parsed.Type {
 }
 
 /** The names of a command's subcommands; none for a command that is absent. */
-const subcommandNames = (cmd: Cmd | undefined): readonly string[] =>
+const subcommandNames = (cmd: CmdNode | undefined): readonly string[] =>
   Object.keys(cmd?.subcommands ?? {});
 
 /** A command's flags; none for a command that is absent. */
-const flagsOf = (cmd: Cmd | undefined): readonly Flag[] => cmd?.flags ?? [];
+const flagsOf = (cmd: CmdNode | undefined): readonly FlagNode[] => cmd?.flags ?? [];
 
 /** What `program` prints on `--usage-spec`. */
 async function printedSpec(): Promise<string> {
@@ -404,7 +404,7 @@ describe("the usage spec of a program that names its usage flag", () => {
       const result = await call(named, { argv: [...argv] });
       expect(result.code).toBe(64);
       expect(result.out).toStrictEqual([]);
-      expect(result.err.join("")).toMatch(/^error: /);
+      expect(result.err.join("")).toMatch(/^error: /u);
     },
   );
 
@@ -478,7 +478,7 @@ describe("the usage spec of a documented group and of variadic arguments", () =>
       String.raw`cmd plans help="Work with plans" long_help="Plans are read from the repository.\nNothing is written." subcommand_required=#true {`,
     );
     expect(lines[header + 1]).toBe('    example "todos plans overlap a.md b.md"');
-    expect(lines[header + 2]).toMatch(/^ {4}cmd overlap /);
+    expect(lines[header + 2]).toMatch(/^ {4}cmd overlap /u);
   });
 
   test("writes a required rest as <plan>... and a rest alone as [path]...", () => {

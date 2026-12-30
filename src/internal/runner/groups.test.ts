@@ -1,8 +1,9 @@
 import { Data, Effect } from "effect";
 import * as Schema from "effect/Schema";
 import { describe, expect, test, vi } from "vitest";
+import type { Mock } from "vitest";
 import { defineCommand, defineGroup, defineProgram, reject, strip } from "../../index.ts";
-import type { Command, Group } from "../../index.ts";
+import type { Command, Group, Program } from "../../index.ts";
 import { labelsOf } from "./testing/labels.ts";
 import { call } from "./testing/memory-io.ts";
 
@@ -10,8 +11,16 @@ class NoDebt extends Data.TaggedError("NoDebt")<{ readonly id: string }> {}
 
 const NO_DEBT = 4;
 
+interface DebtGroup {
+  readonly group: Group;
+  readonly accept: Command;
+  readonly list: Command;
+  readonly acceptRun: Mock<(input: unknown) => void>;
+  readonly listRun: Mock<() => void>;
+}
+
 /** A group `debt` of `accept` and `list`, each with its own input and codes. */
-function debtGroup() {
+function debtGroup(): DebtGroup {
   const acceptRun = vi.fn<(input: unknown) => void>();
   const listRun = vi.fn<() => void>();
   const accept = defineCommand({
@@ -54,7 +63,7 @@ function debtGroup() {
   return { group, accept, list, acceptRun, listRun };
 }
 
-const programOf = (...entries: readonly (Command | Group)[]) =>
+const programOf = (...entries: readonly (Command | Group)[]): Program<never> =>
   defineProgram({
     name: "app",
     version: "1.0.0",
@@ -77,7 +86,7 @@ function catalogueOf(out: readonly string[]): {
 } {
   const parsed: unknown = JSON.parse(out.join(""));
   const commands = Schema.decodeUnknownSync(Schema.Array(Schema.Unknown))(
-    Reflect.get(Object(parsed), "commands"),
+    Reflect.get(new Object(parsed), "commands"),
   );
   const named = Schema.decodeUnknownSync(
     Schema.Array(Schema.Struct({ name: Schema.Array(Schema.String) })),
@@ -272,32 +281,36 @@ describe("a command group", () => {
   });
 });
 
+/** `plans` holds `lint` and the group `debt`, which holds its two commands. */
+function nested(): {
+  readonly group: Group;
+  readonly debt: DebtGroup;
+  readonly lintRun: Mock<() => void>;
+} {
+  const debt = debtGroup();
+  const lintRun = vi.fn<() => void>();
+  const lint = defineCommand({
+    name: "lint",
+    summary: "Lint the plans",
+    input: {},
+    output: strip(Schema.String),
+    exits: {},
+    run: () => {
+      lintRun();
+      return Effect.succeed("clean");
+    },
+    render: (text) => text,
+  });
+  const group = defineGroup({
+    name: "plans",
+    summary: "Work with plans",
+    commands: [lint, debt.group],
+  });
+  return { group, debt, lintRun };
+}
+
 // A group holds groups beside its commands.
 describe("a group nested in a group", () => {
-  /** `plans` holds `lint` and the group `debt`, which holds its two commands. */
-  function nested() {
-    const debt = debtGroup();
-    const lintRun = vi.fn<() => void>();
-    const lint = defineCommand({
-      name: "lint",
-      summary: "Lint the plans",
-      input: {},
-      output: strip(Schema.String),
-      exits: {},
-      run: () => {
-        lintRun();
-        return Effect.succeed("clean");
-      },
-      render: (text) => text,
-    });
-    const group = defineGroup({
-      name: "plans",
-      summary: "Work with plans",
-      commands: [lint, debt.group],
-    });
-    return { group, debt, lintRun };
-  }
-
   test("runs a command under its chain of groups, with its own input and codes", async () => {
     const tree = nested();
     const program = programOf(tree.group);
@@ -397,19 +410,20 @@ function inOrder(text: string, parts: readonly string[]): boolean {
   return true;
 }
 
+/** The `debt` group, with a long help and examples. */
+function documented(): Group {
+  const { group } = debtGroup();
+  return defineGroup({
+    name: group.name,
+    summary: group.summary,
+    help: "Debt is a failing condition accepted for now.",
+    examples: ["app debt accept 1 --why flaky", "app debt list"],
+    commands: group.commands,
+  });
+}
+
 // A group's long help and examples.
 describe("a group with a long help and examples", () => {
-  const documented = () => {
-    const { group } = debtGroup();
-    return defineGroup({
-      name: group.name,
-      summary: group.summary,
-      help: "Debt is a failing condition accepted for now.",
-      examples: ["app debt accept 1 --why flaky", "app debt list"],
-      commands: group.commands,
-    });
-  };
-
   const ORDER = [
     "Accept debt, or list it",
     "Debt is a failing condition accepted for now.",

@@ -57,7 +57,7 @@ describe("the program's contracts", () => {
     const { code, value, err } = await parsed(todos.program, ["--json-schema"]);
     expect(code).toBe(0);
     expect(err).toBe("");
-    expect(Object.keys(Object(value))).toStrictEqual([
+    expect(Object.keys(new Object(value))).toStrictEqual([
       "program",
       "version",
       "exits",
@@ -69,7 +69,7 @@ describe("the program's contracts", () => {
       version: "1.0.0",
       exits: { refused: 2, defect: 70 },
     });
-    expect(Reflect.get(Object(value), "commands")).toMatchObject([
+    expect(Reflect.get(new Object(value), "commands")).toMatchObject([
       { name: ["rename-todo"] },
       { name: ["list-todos"] },
     ]);
@@ -84,20 +84,20 @@ describe("the program's contracts", () => {
 
   test("publishes the shape of each message line, once", async () => {
     const { value } = await parsed(makeTodos().program, ["--json-schema"]);
-    const messages: unknown = Reflect.get(Object(value), "messages");
-    expect(Object.keys(Object(messages))).toStrictEqual([
+    const messages: unknown = Reflect.get(new Object(value), "messages");
+    expect(Object.keys(new Object(messages))).toStrictEqual([
       "note",
       "written",
       "error",
       "refused",
       "defect",
     ]);
-    for (const schema of Object.values(Object(messages))) {
-      expect(Reflect.get(Object(schema), "$schema")).toBe(DIALECT);
+    for (const schema of Object.values(new Object(messages))) {
+      expect(Reflect.get(new Object(schema), "$schema")).toBe(DIALECT);
     }
-    expect(Reflect.get(Object(Reflect.get(Object(messages), "refused")), "required")).toStrictEqual(
-      ["kind", "source", "path", "expected", "text", "exit"],
-    );
+    expect(
+      Reflect.get(new Object(Reflect.get(new Object(messages), "refused")), "required"),
+    ).toStrictEqual(["kind", "source", "path", "expected", "text", "exit"]);
   });
 
   test("is refused for an unknown command, which runs and reads nothing", async () => {
@@ -123,7 +123,10 @@ describe("a command's contracts", () => {
     const todos = makeTodos();
     const whole = await parsed(todos.program, ["--json-schema"]);
     const one = await parsed(todos.program, ["rename-todo", "--json-schema"]);
-    const first: unknown = Reflect.get(Object(Reflect.get(Object(whole.value), "commands")), 0);
+    const first: unknown = Reflect.get(
+      new Object(Reflect.get(new Object(whole.value), "commands")),
+      0,
+    );
     expect(one.code).toBe(0);
     expect(one.err).toBe("");
     expect(one.value).toStrictEqual(first);
@@ -148,14 +151,15 @@ describe("a command's contracts", () => {
       required: ["arg0", "limit"],
       additionalProperties: false,
     });
-    expect(Object.keys(Object(entry?.input["properties"]))).toStrictEqual([
+    expect(Object.keys(new Object(entry?.input["properties"]))).toStrictEqual([
       "arg0",
       "arg1",
       "dry-run",
       "limit",
     ]);
     // `limit` is a number on the command line: its encoded side is a string.
-    expect(Reflect.get(Object(Object(entry?.input["properties"])["limit"]), "type")).toBe("string");
+    const limit: unknown = Reflect.get(new Object(entry?.input["properties"]), "limit");
+    expect(Reflect.get(new Object(limit), "type")).toBe("string");
   });
 
   test("describes the stdin read: its flag as written, whether it is required, its schema", () => {
@@ -238,9 +242,9 @@ describe("a command's contracts", () => {
     });
     const stopped = commandContract(programOf([partial]), "partial")?.errors[0];
     expect(stopped?.fields).toMatchObject({ required: ["diagnostics"] });
-    expect(Object.keys(Object(Reflect.get(Object(stopped?.fields), "properties")))).toStrictEqual([
-      "diagnostics",
-    ]);
+    expect(
+      Object.keys(new Object(Reflect.get(new Object(stopped?.fields), "properties"))),
+    ).toStrictEqual(["diagnostics"]);
   });
 
   test("opens an object whose command strips what it does not declare", () => {

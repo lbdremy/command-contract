@@ -2,7 +2,7 @@ import { Data, Effect } from "effect";
 import * as Schema from "effect/Schema";
 import { describe, expect, test, vi } from "vitest";
 import { defineCommand, defineProgram, reject, strip } from "../../index.ts";
-import type { Terminal } from "../../index.ts";
+import type { Command, Terminal } from "../../index.ts";
 import { TodoArchived, TodoNotFound, TodoView } from "../testing/rename-todo.ts";
 import { call } from "./testing/memory-io.ts";
 import { makeTodos, programOf } from "./testing/todos.ts";
@@ -150,13 +150,13 @@ describe("errors to their codes, defects to the defect code", () => {
   });
 
   const defects: readonly (readonly [string, RenameRun, (value: RenameValue) => string])[] = [
-    ["an unmapped tag", failingPastTypes(new Gone()), (t) => t.id],
-    ["an untagged failure", failingPastTypes("boom"), (t) => t.id],
-    ["a die", failing(Effect.die(new Error("died"))), (t) => t.id],
+    ["an unmapped tag", failingPastTypes(new Gone()), (t): string => t.id],
+    ["an untagged failure", failingPastTypes("boom"), (t): string => t.id],
+    ["a die", failing(Effect.die(new Error("died"))), (t): string => t.id],
     [
       "a throwing render",
-      () => Effect.succeed({ id: "t1", name: "one" }),
-      () => {
+      (): Effect.Effect<RenameValue> => Effect.succeed({ id: "t1", name: "one" }),
+      (): never => {
         throw new Error("render broke");
       },
     ],
@@ -165,7 +165,7 @@ describe("errors to their codes, defects to the defect code", () => {
     const todos = makeTodos({ run, render });
     const result = await call(todos.program, { argv: rename, env });
     expect(result.out).toStrictEqual([]);
-    expect(result.err.join("")).toMatch(/^defect: /);
+    expect(result.err.join("")).toMatch(/^defect: /u);
     expect(result.code).toBe(70);
   });
 
@@ -196,7 +196,7 @@ describe("errors to their codes, defects to the defect code", () => {
       render: () => "",
     });
     const result = await call(programOf([command]), { argv: ["loop"] });
-    expect(result.err.join("")).toMatch(/^Big /);
+    expect(result.err.join("")).toMatch(/^Big /u);
     expect(result.code).toBe(6);
   });
 
@@ -270,7 +270,9 @@ describe("the calls that reach rename-todo's run", () => {
 // Codes a successful output answers with.
 describe("a verdict code", () => {
   const Report = Schema.Struct({ errors: Schema.Number, warnings: Schema.Number });
-  function lint(verdicts: Readonly<Record<number, (report: typeof Report.Type) => boolean>>) {
+  function lint(
+    verdicts: Readonly<Record<number, (report: typeof Report.Type) => boolean>>,
+  ): Command {
     return defineCommand({
       name: "lint",
       summary: "lint",
@@ -303,7 +305,7 @@ describe("a verdict code", () => {
     const result = await call(programOf([broken]), { argv: ["lint", "1", "0"] });
     expect(result.code).toBe(70);
     expect(result.out).toStrictEqual([]);
-    expect(result.err.join("")).toMatch(/^defect: /);
+    expect(result.err.join("")).toMatch(/^defect: /u);
   });
 
   test.each([
@@ -329,7 +331,7 @@ describe("a verdict code", () => {
 });
 
 // A sentence for a person.
-const sentenced = (say: (error: TodoNotFound) => string) =>
+const sentenced = (say: (error: TodoNotFound) => string): Command =>
   defineCommand({
     name: "find",
     summary: "find",
@@ -373,7 +375,7 @@ describe("a declared error's text", () => {
       { argv: ["find"] },
     );
     expect(result.code).toBe(70);
-    expect(result.err.join("")).toMatch(/^defect: /);
+    expect(result.err.join("")).toMatch(/^defect: /u);
   });
 });
 

@@ -1,11 +1,22 @@
 import { Effect } from "effect";
 import * as Schema from "effect/Schema";
 import { describe, expect, test, vi } from "vitest";
+import type { Mock } from "vitest";
 import { defineCommand, defineGroup, defineProgram, reject, strip } from "../../index.ts";
+import type { Program } from "../../index.ts";
 import { call } from "./testing/memory-io.ts";
 import { programOf } from "./testing/todos.ts";
 
-const spy = () => vi.fn<(input: unknown) => Effect.Effect<string>>(() => Effect.succeed("done"));
+type Spy = Mock<(input: unknown) => Effect.Effect<string>>;
+
+const spy = (): Spy =>
+  vi.fn<(input: unknown) => Effect.Effect<string>>(() => Effect.succeed("done"));
+
+/** A program, and the spy its command's run calls. */
+interface Spied {
+  readonly run: Spy;
+  readonly program: Program<never>;
+}
 
 /** The first line of stderr, parsed. */
 const firstLine = (err: readonly string[]): unknown => {
@@ -68,7 +79,7 @@ describe("env decodes the whole environment", () => {
   const TodosDb = Schema.Struct({
     TODOS_DB: Schema.String.annotate({ description: "The todos database" }),
   });
-  const makeEnvCommand = (policy: typeof reject | typeof strip) => {
+  const makeEnvCommand = (policy: typeof reject | typeof strip): Spied => {
     const run = spy();
     const command = defineCommand({
       name: "env-todo",
@@ -156,7 +167,7 @@ describe("the other policies, as declared", () => {
       summary: "read no stdin",
       input: {},
       exits: {},
-      run: () => runs.none(undefined),
+      run: ({ input }) => runs.none(input),
       output: strip(Schema.String),
       render: (text) => text,
     }),
@@ -255,7 +266,7 @@ describe("a word that starts with - is an option, under every policy, but a lone
       render: (text) => text,
     }),
   ]);
-  const clear = () => {
+  const clear = (): void => {
     for (const run of Object.values(runs)) {
       run.mockClear();
     }
@@ -353,7 +364,7 @@ describe("-- ends the options, and an attached value may start with -", () => {
       render: (text) => text,
     }),
   ]);
-  const clear = () => {
+  const clear = (): void => {
     for (const run of Object.values(runs)) {
       run.mockClear();
     }
@@ -403,7 +414,7 @@ describe("-- ends the options, and an attached value may start with -", () => {
 });
 
 // Read wherever they stand.
-function traced() {
+function traced(): { readonly program: Program<never>; readonly seen: unknown[] } {
   const seen: unknown[] = [];
   const show = defineCommand({
     name: "show",
@@ -488,28 +499,29 @@ describe("the program's options", () => {
   });
 });
 
+/** A program whose one command takes the negated switch `--no-probe`. */
+function probing(): Spied {
+  const run = spy();
+  const command = defineCommand({
+    name: "estimate",
+    summary: "estimate",
+    input: {
+      flags: reject(
+        Schema.Struct({
+          noProbe: Schema.optionalKey(Schema.Boolean.annotate({ description: "Skip the probe" })),
+          dryRun: Schema.optionalKey(Schema.Boolean),
+        }),
+      ),
+    },
+    output: strip(Schema.String),
+    exits: {},
+    run: ({ input }) => run(input),
+  });
+  return { program: programOf([command]), run };
+}
+
 // Fix: a negated switch, `--no-probe`, which Commander keeps under its positive attribute.
 describe("a negated switch", () => {
-  const probing = () => {
-    const run = spy();
-    const command = defineCommand({
-      name: "estimate",
-      summary: "estimate",
-      input: {
-        flags: reject(
-          Schema.Struct({
-            noProbe: Schema.optionalKey(Schema.Boolean.annotate({ description: "Skip the probe" })),
-            dryRun: Schema.optionalKey(Schema.Boolean),
-          }),
-        ),
-      },
-      output: strip(Schema.String),
-      exits: {},
-      run: ({ input }) => run(input),
-    });
-    return { program: programOf([command]), run };
-  };
-
   test("reaches run as true when given", async () => {
     const { program, run } = probing();
     const result = await call(program, { argv: ["estimate", "--no-probe"] });
