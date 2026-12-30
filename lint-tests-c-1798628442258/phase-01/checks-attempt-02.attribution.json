@@ -3,8 +3,8 @@
   "phase": "phase-01",
   "time": {
     "kind": "measured",
-    "startedAt": "2026-12-30T11:02:53.063Z",
-    "durationMs": 10442
+    "startedAt": "2026-12-30T11:02:56.642Z",
+    "durationMs": 13011
   },
   "beforeGate": [
     {
@@ -14,7 +14,7 @@
       "changed": [],
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-30T11:02:53.624Z",
+        "startedAt": "2026-12-30T11:02:57.133Z",
         "durationMs": 91
       },
       "outcome": "pass"
@@ -42,11 +42,11 @@
       "changed": [],
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-30T11:02:53.832Z",
-        "durationMs": 872
+        "startedAt": "2026-12-30T11:02:57.345Z",
+        "durationMs": 682
       },
       "outcome": "accepted",
-      "treeBefore": "ade646365ef9e7a2a8a1ccac96accb1226c85a42",
+      "treeBefore": "bdd684a0fd68c5a392788f52fe582e808b6cd146",
       "written": []
     },
     {
@@ -67,15 +67,15 @@
       ],
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-30T11:02:54.820Z",
-        "durationMs": 1103
+        "startedAt": "2026-12-30T11:02:58.146Z",
+        "durationMs": 575
       },
       "outcome": "accepted",
-      "treeBefore": "ade646365ef9e7a2a8a1ccac96accb1226c85a42",
+      "treeBefore": "bdd684a0fd68c5a392788f52fe582e808b6cd146",
       "written": [
         {
           "path": "oxlint-baseline.json",
-          "blob": "e8dc4b3439f8135d555cb85ebe960857f3c4874b"
+          "blob": "b362a70d54cfedb42caf7d99ca7ee433a7e77fb5"
         }
       ]
     },
@@ -97,11 +97,11 @@
       "changed": [],
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-30T11:02:56.047Z",
-        "durationMs": 1240
+        "startedAt": "2026-12-30T11:02:58.898Z",
+        "durationMs": 2210
       },
       "outcome": "accepted",
-      "treeBefore": "5ab5f2113c4afd23655e411f5232e1aa3a1b8306",
+      "treeBefore": "590f63541b1f5d0bd3417210d1eee0bab8de2507",
       "written": []
     }
   ],
@@ -112,8 +112,8 @@
       "result": "pass",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-30T11:02:57.406Z",
-        "durationMs": 440
+        "startedAt": "2026-12-30T11:03:01.383Z",
+        "durationMs": 557
       }
     },
     {
@@ -128,8 +128,8 @@
       "result": "pass",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-30T11:02:57.901Z",
-        "durationMs": 220
+        "startedAt": "2026-12-30T11:03:01.997Z",
+        "durationMs": 258
       }
     },
     {
@@ -144,8 +144,8 @@
       "result": "pass",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-30T11:02:58.173Z",
-        "durationMs": 271
+        "startedAt": "2026-12-30T11:03:02.334Z",
+        "durationMs": 273
       }
     },
     {
@@ -160,8 +160,8 @@
       "result": "pass",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-30T11:02:58.512Z",
-        "durationMs": 523
+        "startedAt": "2026-12-30T11:03:02.658Z",
+        "durationMs": 492
       }
     },
     {
@@ -170,8 +170,8 @@
       "result": "pass",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-30T11:02:59.086Z",
-        "durationMs": 88
+        "startedAt": "2026-12-30T11:03:03.202Z",
+        "durationMs": 74
       }
     },
     {
@@ -180,8 +180,8 @@
       "result": "pass",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-30T11:02:59.243Z",
-        "durationMs": 2697
+        "startedAt": "2026-12-30T11:03:03.328Z",
+        "durationMs": 4622
       }
     },
     {
@@ -196,8 +196,8 @@
       "result": "pass",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-30T11:03:01.997Z",
-        "durationMs": 511
+        "startedAt": "2026-12-30T11:03:08.045Z",
+        "durationMs": 738
       }
     },
     {
@@ -206,8 +206,8 @@
       "result": "pass",
       "time": {
         "kind": "measured",
-        "startedAt": "2026-12-30T11:03:02.585Z",
-        "durationMs": 843
+        "startedAt": "2026-12-30T11:03:08.835Z",
+        "durationMs": 753
       }
     }
   ],
@@ -219,8 +219,8 @@
     "changes": [],
     "time": {
       "kind": "measured",
-      "startedAt": "2026-12-30T11:02:53.063Z",
-      "durationMs": 508
+      "startedAt": "2026-12-30T11:02:56.642Z",
+      "durationMs": 437
     }
   }
 }

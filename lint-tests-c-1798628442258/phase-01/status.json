@@ -1,0 +1,17 @@
+{
+  "$schema": "https://docs.phax.run/schemas/phase-status/0.33.0.json",
+  "phaseId": "phase-01",
+  "phaseIndex": 0,
+  "state": "committed",
+  "model": "claude-sonnet-5-6",
+  "effort": "medium",
+  "createdAt": "2026-12-30T11:00:42.365Z",
+  "updatedAt": "2026-12-30T11:03:18.180Z",
+  "branchName": "phax/lint-tests-c--phase-01",
+  "base": "f8860962616e429d197bdeecbc11df6138822685",
+  "worktreePath": "/Volumes/Work/.phax/worktrees/command-contract.lint-tests-c/phase-01",
+  "claudeSessionId": "ee0fe185-4585-4d97-ad54-eaf1e647ebf8",
+  "commitHash": "41b0e5e38f5fd8492c1069d572580823b497e7ca",
+  "mode": "headless",
+  "stop": null
+}

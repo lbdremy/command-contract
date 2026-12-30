@@ -3,14 +3,14 @@
   "phaseId": "phase-01",
   "createdAsPlanned": [],
   "editedAsPlanned": [
-    "src/internal/runner/catalogue.test.ts",
-    "src/internal/runner/policies.test.ts",
-    "src/internal/runner/json.test.ts",
-    "src/internal/runner/outcomes.test.ts",
-    "src/internal/runner/lifecycle-gains.test.ts",
-    "src/internal/runner/groups.test.ts",
-    "src/internal/runner/stdin-flag.test.ts",
-    "src/internal/runner/usage.test.ts"
+    "src/internal/runner/cli-arguments.property.test.ts",
+    "src/internal/runner/samples.test.ts",
+    "src/internal/runner/testing/todos.ts",
+    "src/internal/testing/property/harness.ts",
+    "src/internal/testing/property/argv-inputs.ts",
+    "src/internal/testing/property/argv-program.ts",
+    "src/internal/testing/rename-todo.ts",
+    "src/internal/refusal/adapter.test.ts"
   ],
   "missingPlannedCreate": [],
   "missingPlannedEdit": [],

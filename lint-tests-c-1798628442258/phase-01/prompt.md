@@ -18,7 +18,7 @@ Write `summary.md` inside `.phax-context/` (gitignored phax metadata folder), no
 
 ## Approved plan: shared preamble
 
-# Pay the small lint debt: tests-a
+# Pay the small lint debt: tests-c
 
 ## Gate profile
 
@@ -30,15 +30,15 @@ Write `summary.md` inside `.phax-context/` (gitignored phax metadata folder), no
 
 ## Plan outline
 
-- phase-01 — Pay the small lint debt: tests-a ← current phase
+- phase-01 — Pay the small lint debt: tests-c ← current phase
   create: (none)
-  edit: `src/internal/runner/catalogue.test.ts`, `src/internal/runner/policies.test.ts`, `src/internal/runner/json.test.ts`, `src/internal/runner/outcomes.test.ts`, `src/internal/runner/lifecycle-gains.test.ts`, `src/internal/runner/groups.test.ts`, `src/internal/runner/stdin-flag.test.ts`, `src/internal/runner/usage.test.ts`
+  edit: `src/internal/runner/cli-arguments.property.test.ts`, `src/internal/runner/samples.test.ts`, `src/internal/runner/testing/todos.ts`, `src/internal/testing/property/harness.ts`, `src/internal/testing/property/argv-inputs.ts`, `src/internal/testing/property/argv-program.ts`, `src/internal/testing/rename-todo.ts`, `src/internal/refusal/adapter.test.ts`
 
 The full plan is at `.phax-context/plan.md`; read it only when this phase needs another phase's detail.
 
 ## Approved plan: current phase
 
-## phase-01 — Pay the small lint debt: tests-a {#phase-01-task}
+## phase-01 — Pay the small lint debt: tests-c {#phase-01-task}
 
 **Recommended model:** claude-sonnet-5-6
 **Recommended effort:** medium
@@ -49,14 +49,14 @@ The full plan is at `.phax-context/plan.md`; read it only when this phase needs 
 Pay small lint debt in the files listed: fix every finding named below in the code, so that its entry leaves oxlint-baseline.json. The line numbers are those of the commit the run starts from. Behaviour must not change: no message, output, exit code, public type or test expectation changes, and no test is removed or weakened.
 
 Findings to fix, by file:
-- src/internal/runner/catalogue.test.ts: unicorn/new-for-builtins (lines 60, 72, 87, 88, 95, 96, 98, 126, 151, 158, 241)
-- src/internal/runner/policies.test.ts: unicorn/consistent-function-scoping (lines 493); typescript/explicit-function-return-type (lines 8, 71, 258, 356, 406, 493); unicorn/new-for-builtins (lines 19, 20); unicorn/no-useless-undefined (lines 159)
-- src/internal/runner/json.test.ts: unicorn/new-for-builtins (lines 187, 329, 398); eslint/require-unicode-regexp (lines 187, 270, 398); typescript/explicit-function-return-type (lines 301, 311, 353, 434, 498)
-- src/internal/runner/outcomes.test.ts: typescript/explicit-function-return-type (lines 153, 154, 155, 158, 159, 273, 332); eslint/require-unicode-regexp (lines 168, 199, 306, 376)
-- src/internal/runner/lifecycle-gains.test.ts: typescript/explicit-function-return-type (lines 22, 44, 91, 125, 168, 307, 309); eslint/require-unicode-regexp (lines 84, 111)
-- src/internal/runner/groups.test.ts: unicorn/consistent-function-scoping (lines 278, 402); typescript/explicit-function-return-type (lines 14, 57, 278, 402); unicorn/new-for-builtins (lines 80)
-- src/internal/runner/stdin-flag.test.ts: unicorn/consistent-function-scoping (lines 256); typescript/explicit-function-return-type (lines 15, 256, 322, 351); unicorn/new-for-builtins (lines 108)
-- src/internal/runner/usage.test.ts: eslint/no-redeclare (lines 90, 107); unicorn/import-style (lines 4); eslint/require-unicode-regexp (lines 407, 481)
+- src/internal/runner/cli-arguments.property.test.ts: typescript/explicit-function-return-type (lines 36)
+- src/internal/runner/samples.test.ts: typescript/explicit-function-return-type (lines 17)
+- src/internal/runner/testing/todos.ts: typescript/explicit-function-return-type (lines 70, 91, 102)
+- src/internal/testing/property/harness.ts: eslint/require-unicode-regexp (lines 69, 82, 97, 152, 236); eslint/prefer-named-capture-group (lines 82)
+- src/internal/testing/property/argv-inputs.ts: unicorn/no-array-for-each (lines 83); eslint/require-unicode-regexp (lines 198); oxc/no-map-spread (lines 203, 235, 273, 283)
+- src/internal/testing/property/argv-program.ts: typescript/explicit-function-return-type (lines 219, 223, 260)
+- src/internal/testing/rename-todo.ts: type-escapes/no-ambient-value (lines 36)
+- src/internal/refusal/adapter.test.ts: eslint/require-unicode-regexp (lines 34, 76)
 
 How:
 - typescript/explicit-function-return-type: write the return type the compiler infers today. Never write `any`, and reuse a named type when one exists. In a test helper, a wide inferred type may be given a small local interface.
@@ -84,14 +84,14 @@ Limits:
 
 ### Planned files to edit
 
-- src/internal/runner/catalogue.test.ts
-- src/internal/runner/policies.test.ts
-- src/internal/runner/json.test.ts
-- src/internal/runner/outcomes.test.ts
-- src/internal/runner/lifecycle-gains.test.ts
-- src/internal/runner/groups.test.ts
-- src/internal/runner/stdin-flag.test.ts
-- src/internal/runner/usage.test.ts
+- src/internal/runner/cli-arguments.property.test.ts
+- src/internal/runner/samples.test.ts
+- src/internal/runner/testing/todos.ts
+- src/internal/testing/property/harness.ts
+- src/internal/testing/property/argv-inputs.ts
+- src/internal/testing/property/argv-program.ts
+- src/internal/testing/rename-todo.ts
+- src/internal/refusal/adapter.test.ts
 
 ### Optional files that may be edited
 
@@ -100,7 +100,7 @@ Limits:
 ### Commit subject
 
 ```text
-refactor(tests-a): pay the small lint debt
+refactor(tests-c): pay the small lint debt
 ```
 
 ### Commit body
@@ -117,26 +117,26 @@ Fixes the small Oxlint findings of these files in the code, so that their entrie
 
 {
   "id": "phase-01",
-  "title": "Pay the small lint debt: tests-a",
+  "title": "Pay the small lint debt: tests-c",
   "model": "claude-sonnet-5-6",
   "effort": "medium",
   "planMarkdownAnchor": "#phase-01-task",
   "plannedFilesToCreate": [],
   "plannedFilesToEdit": [
-    "src/internal/runner/catalogue.test.ts",
-    "src/internal/runner/policies.test.ts",
-    "src/internal/runner/json.test.ts",
-    "src/internal/runner/outcomes.test.ts",
-    "src/internal/runner/lifecycle-gains.test.ts",
-    "src/internal/runner/groups.test.ts",
-    "src/internal/runner/stdin-flag.test.ts",
-    "src/internal/runner/usage.test.ts"
+    "src/internal/runner/cli-arguments.property.test.ts",
+    "src/internal/runner/samples.test.ts",
+    "src/internal/runner/testing/todos.ts",
+    "src/internal/testing/property/harness.ts",
+    "src/internal/testing/property/argv-inputs.ts",
+    "src/internal/testing/property/argv-program.ts",
+    "src/internal/testing/rename-todo.ts",
+    "src/internal/refusal/adapter.test.ts"
   ],
   "optionalFilesToEdit": [],
   "mode": "headless",
   "acceptance": null,
   "commit": {
-    "subject": "refactor(tests-a): pay the small lint debt",
+    "subject": "refactor(tests-c): pay the small lint debt",
     "body": "Fixes the small Oxlint findings of these files in the code, so that their entries leave the baseline. Nothing changes in behaviour."
   }
 }

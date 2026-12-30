@@ -5,10 +5,10 @@
   "sandboxEnabled": true,
   "filesystem": {
     "allowRead": [
-      "/Volumes/Work/.phax/worktrees/command-contract.lint-tests-a/phase-01"
+      "/Volumes/Work/.phax/worktrees/command-contract.lint-tests-c/phase-01"
     ],
     "allowWrite": [
-      "/Volumes/Work/.phax/worktrees/command-contract.lint-tests-a/phase-01"
+      "/Volumes/Work/.phax/worktrees/command-contract.lint-tests-c/phase-01"
     ]
   },
   "network": {
