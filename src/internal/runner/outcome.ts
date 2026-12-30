@@ -59,7 +59,7 @@ function formatted(value: unknown): string {
     }
     seen.add(each);
     const shown = Array.isArray(each)
-      ? `[${each.map(go).join(",")}]`
+      ? `[${each.map((item) => go(item)).join(",")}]`
       : `{${Object.entries(each)
           .map(([key, inner]) => `${JSON.stringify(key)}:${go(inner)}`)
           .join(",")}}`;

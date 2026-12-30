@@ -1,6 +1,7 @@
 import { Cause, Data, Effect, Result, Option } from "effect";
 import * as Schema from "effect/Schema";
 import * as SchemaAST from "effect/SchemaAST";
+import * as Predicate from "effect/Predicate";
 import { firstRefusal, refusalsOf } from "../refusal/adapter.ts";
 import { refusalMessage, UNDESCRIBED_REFUSAL } from "../refusal/render.ts";
 import { catalogue, commandContract } from "../catalogue.ts";
@@ -9,7 +10,7 @@ import { encodedText, messages } from "../messages.ts";
 import { declaredCodes, exitCodesOf, fullName, isEnvFree, stdinFlagHelp } from "../shapes.ts";
 import { OPTION_HELP } from "../../contracts/reserved-options.ts";
 import { misdeclaredText } from "../misdeclared-text.ts";
-import { unbackedVariables, usageSpec } from "../usage.ts";
+import { flagUsage, unbackedVariables, usageSpec } from "../usage.ts";
 import { written } from "../written.ts";
 import type {
   Command,
@@ -149,6 +150,21 @@ function variablesOf(
   return names.length === 0 ? undefined : names;
 }
 
+/** A flag as Commander is given it: its help says the variable that backs it. */
+function withBackedHelp(flag: FlagShape): FlagShape {
+  return { ...flag, help: backedHelp(flag) };
+}
+
+/** How a command's stdin document is read, `undefined` when it reads none. */
+function stdinKindOf(
+  stdin: Pick<Source<Schema.Top>, "text"> | undefined,
+): "text" | "json" | undefined {
+  if (stdin === undefined) {
+    return undefined;
+  }
+  return stdin.text === true ? "text" : "json";
+}
+
 function specOf(program: Program<unknown>, command: Command<unknown>): CommandSpec {
   const inputs: Inputs = command.input;
   const stdin = inputs.stdin;
@@ -169,8 +185,8 @@ function specOf(program: Program<unknown>, command: Command<unknown>): CommandSp
     flags:
       inputs.flags === undefined
         ? []
-        : flagShapes(inputs.flags.contract).map((flag) => ({ ...flag, help: backedHelp(flag) })),
-    stdin: stdin === undefined ? undefined : stdin.text === true ? "text" : "json",
+        : flagShapes(inputs.flags.contract).map((flag) => withBackedHelp(flag)),
+    stdin: stdinKindOf(stdin),
     stdinFlag:
       stdin?.flag === undefined
         ? undefined
@@ -193,11 +209,7 @@ function rootOptionsOf(program: Program<unknown>): readonly RootOption[] {
   if (program.options !== undefined) {
     for (const flag of flagShapes(program.options.contract)) {
       options.push({
-        flags: flag.switch
-          ? `--${flag.option}`
-          : flag.valueOptional
-            ? `--${flag.option} [${flag.valueName}]`
-            : `--${flag.option} <${flag.valueName}>`,
+        flags: flagUsage(`--${flag.option}`, flag),
         help: flag.help ?? "",
       });
     }
@@ -263,10 +275,6 @@ function environmentOf(program: Program<unknown>): readonly VariableSpec[] {
   }));
 }
 
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 /** A contract's schema as the runner decodes and encodes with it: a source's contract needs no
  *  service, which `Schema.Top` cannot say (it leaves the context open), so the codec is built from
  *  the contract's AST by Effect's typed constructor, which states the types it decodes with. */
@@ -325,7 +333,7 @@ function decode(
  *  the contract's encoded side, whose checks sit on the node itself. */
 function excessKeys(contract: Schema.Top, value: unknown): readonly string[] {
   const ast = SchemaAST.toEncoded(contract.ast);
-  if (!SchemaAST.isObjects(ast) || !isRecord(value)) {
+  if (!SchemaAST.isObjects(ast) || !Predicate.isReadonlyObject(value)) {
     return [];
   }
   const declared = new Set(ast.propertySignatures.map((property) => String(property.name)));
@@ -346,29 +354,29 @@ function parseJson(document: Document): Effect.Effect<unknown, Refusal> {
 
 /** What Commander's refusal says, read from its text. */
 function commanderDetails(text: string): Details {
-  const argument = /missing required argument '([^']+)'/.exec(text);
+  const argument = /missing required argument '(?<name>[^']+)'/u.exec(text);
   if (argument !== null) {
-    return { source: "args", path: [argument[1] ?? ""], expected: "a value" };
+    return { source: "args", path: [argument.groups?.["name"] ?? ""], expected: "a value" };
   }
-  const option = /required option '(--[^\s']+)/.exec(text);
+  const option = /required option '(?<name>--[^\s']+)/u.exec(text);
   if (option !== null) {
-    return { source: "flags", path: [option[1] ?? ""], expected: "a value" };
+    return { source: "flags", path: [option.groups?.["name"] ?? ""], expected: "a value" };
   }
-  const unknownOption = /unknown option '([^']+)'/.exec(text);
+  const unknownOption = /unknown option '(?<name>[^']+)'/u.exec(text);
   if (unknownOption !== null) {
     // An option no contract declares is
     // named without its dashes, `colour` for `--colour`, as a declared field is.
     return {
       source: "flags",
-      path: [(unknownOption[1] ?? "").replace(/^-+/, "")],
+      path: [(unknownOption.groups?.["name"] ?? "").replace(/^-+/u, "")],
       expected: "a declared option",
     };
   }
-  const unknownCommand = /unknown command '([^']+)'/.exec(text);
+  const unknownCommand = /unknown command '(?<name>[^']+)'/u.exec(text);
   if (unknownCommand !== null) {
     return {
       source: "command",
-      path: [unknownCommand[1] ?? ""],
+      path: [unknownCommand.groups?.["name"] ?? ""],
       expected: "a command of the program",
     };
   }
@@ -400,10 +408,9 @@ function treeOf<R>(program: Program<R>): readonly Entry<R>[] {
   for (const command of program.commands) {
     let level = root;
     for (const group of chainOf(command)) {
-      let found = level.find(
-        (entry): entry is Extract<Entry<R>, { kind: "group" }> =>
-          entry.kind === "group" && entry.name === group.name,
-      );
+      let found = level
+        .filter((entry) => entry.kind === "group")
+        .find((entry) => entry.name === group.name);
       if (found === undefined) {
         found = { kind: "group", name: group.name, grouping: group, entries: [] };
         level.push(found);
@@ -460,24 +467,26 @@ function locate<R>(program: Program<R>, argv: Words): Located<R> {
         ? { tag: "Option", name: head, rest }
         : { tag: "Group", path, rest: words };
     }
-    const command = level.find(
-      (entry): entry is Extract<Entry<R>, { kind: "command" }> =>
-        entry.kind === "command" && entry.command.name === head,
-    );
+    const command = level
+      .filter((entry) => entry.kind === "command")
+      .find((entry) => entry.command.name === head);
     if (command !== undefined) {
       return { tag: "Command", command: command.command, path: [...path, head], rest };
     }
-    const group = level.find(
-      (entry): entry is Extract<Entry<R>, { kind: "group" }> =>
-        entry.kind === "group" && entry.name === head,
-    );
+    const group = level
+      .filter((entry) => entry.kind === "group")
+      .find((entry) => entry.name === head);
     if (group === undefined) {
       // Gain (a group's retired words): a word the group retired is refused with its sentence.
       const retired = within?.retired;
       if (retired !== undefined && Object.hasOwn(retired, head)) {
         return { tag: "Retired", path: [...path, head], sentence: retired[head] ?? "" };
       }
-      return { tag: "Unknown", word: head, known: [...new Set(level.map(entryName))] };
+      return {
+        tag: "Unknown",
+        word: head,
+        known: [...new Set(level.map((entry) => entryName(entry)))],
+      };
     }
     path.push(head);
     level = group.entries;
@@ -561,7 +570,7 @@ function precheck<R>(
   const retiredOptions = command.retiredOptions;
   if (retiredOptions !== undefined) {
     for (const word of read.undeclared) {
-      const name = (word.split("=")[0] ?? "").replace(/^--/, "");
+      const name = (word.split("=")[0] ?? "").replace(/^--/u, "");
       if (word.startsWith("--") && Object.hasOwn(retiredOptions, name)) {
         return refusal(retiredOptions[name] ?? "", {
           source: "flags",
@@ -596,7 +605,7 @@ function precheck<R>(
         // The refused option is named without its dashes, as a declared field is.
         details: {
           source: "flags",
-          path: [option.replace(/^-+/, "")],
+          path: [option.replace(/^-+/u, "")],
           expected: "a declared option",
         },
       });
@@ -795,7 +804,7 @@ function prepare<R>(
       tag: "Ready",
       command,
       input,
-      program: isRecord(options) ? options : {},
+      program: Predicate.isReadonlyObject(options) ? options : {},
       programEnv,
       out,
       document: read,
@@ -892,6 +901,20 @@ interface Presented {
   readonly code: ExitCode;
 }
 
+/** The code a call whose `run` succeeded ends with. Gain (a handed-over exit): the code of the
+ *  process the command handed the terminal to, whatever it is, in place of a verdict; `handsOver`
+ *  is none under `--json`. Else the verdict's code, 0 for a command without verdicts. */
+function successCode(
+  handsOver: ((value: unknown) => ExitCode) | undefined,
+  verdicts: Readonly<Record<number, (value: unknown) => boolean>> | undefined,
+  exact: unknown,
+): Effect.Effect<ExitCode> {
+  if (handsOver !== undefined) {
+    return Effect.sync(() => handsOver(exact));
+  }
+  return verdicts === undefined ? Effect.succeed(0) : Effect.sync(() => verdictOf(verdicts, exact));
+}
+
 /** What the value `run` succeeded with becomes. Without `--json`: a document's bytes, else the
  *  rendered text when the command has a render, else the output's encoded form, then the notes as
  *  text. With it: a document's bytes, else the encoded form, never the render, then one `written`
@@ -981,17 +1004,12 @@ function compose<R>(
             notes(shown.value, { columns: io.columns, color: io.err.color }),
           );
     const err = json
-      ? io.err.json((document?.written ?? []).map(messages.written).join("") + noteLines(said))
+      ? io.err.json(
+          (document?.written ?? []).map((record) => messages.written(record)).join("") +
+            noteLines(said),
+        )
       : io.err.rendered(said === "" ? "" : line(said), shown.coloured);
-    // Gain (a handed-over exit): without `--json`, the code of the process the command handed the
-    // terminal to, whatever it is, in place of a verdict.
-    const handsOver: ((value: unknown) => ExitCode) | undefined = command.handsOver;
-    const code =
-      !json && handsOver !== undefined
-        ? yield* Effect.sync(() => handsOver(exact))
-        : verdicts === undefined
-          ? 0
-          : yield* Effect.sync(() => verdictOf(verdicts, exact));
+    const code = yield* successCode(json ? undefined : command.handsOver, verdicts, exact);
     return { out: stdout, err, code };
   });
 }
@@ -1070,7 +1088,7 @@ function sentenceOf<R>(
     return undefined;
   }
   const say = command.texts?.[declared.tag];
-  return say === undefined ? undefined : () => say(declared.error);
+  return say === undefined ? undefined : (): ErrorText => say(declared.error);
 }
 
 /** An option missing its value as its usage writes it, `--plan <path>`, as Commander named it. */
@@ -1225,7 +1243,7 @@ function aliasCollision<R>(program: Program<R>): string | undefined {
         continue;
       }
       const name = fullName(command).join(" ");
-      if (!/^[A-Za-z]$/.test(alias) || alias === "h") {
+      if (!/^[A-Za-z]$/u.test(alias) || alias === "h") {
         return line(
           `error: ${name} declares -${alias} for --${flag.option}, which is ${alias === "h" ? "the help's own" : "no one letter"}`,
         );
@@ -1389,7 +1407,7 @@ function backingMisdeclared<R>(program: Program<R>): string | undefined {
  *  letter, or is `h`, the help's own. */
 function versionAliasMisdeclared<R>(program: Program<R>): string | undefined {
   const alias = program.versionAlias;
-  if (alias === undefined || (/^[A-Za-z]$/.test(alias) && alias !== "h")) {
+  if (alias === undefined || (/^[A-Za-z]$/u.test(alias) && alias !== "h")) {
     return undefined;
   }
   return line(
@@ -1402,7 +1420,7 @@ function printContracts<R>(
   program: Program<R>,
   io: Host,
   json: boolean,
-  name: readonly string[] | undefined,
+  name?: readonly string[],
 ): Effect.Effect<ExitCode> {
   return Effect.try(() =>
     encodedText(name === undefined ? catalogue(program) : commandContract(program, name)),
@@ -1527,7 +1545,7 @@ function checkThenExecute<R>(
 }
 
 const camelCase = (kebab: string): string =>
-  kebab.replaceAll(/-([a-z0-9])/g, (_, letter: string) => letter.toUpperCase());
+  kebab.replaceAll(/-[a-z0-9]/gu, (dashed) => dashed.slice(1).toUpperCase());
 
 /** Gain (the program's guard): the options a call gives before `--`, by their camelCase names:
  *  a long option by its name (`--dry-run=x` is `dryRun`), a short one by the name of the
@@ -1566,7 +1584,7 @@ function programVariables<R>(program: Program<R>, io: Host): Effect.Effect<Varia
     Object.entries(io.env).filter(([, value]) => value !== undefined),
   );
   return decode("env", "env", env.source, defined).pipe(
-    Effect.map((decoded): Variables => (isRecord(decoded) ? decoded : {})),
+    Effect.map((decoded): Variables => (Predicate.isReadonlyObject(decoded) ? decoded : {})),
   );
 }
 
@@ -1718,10 +1736,9 @@ function asHelp(
         helpCommand: true,
       };
     }
-    const group = level.find(
-      (entry): entry is Extract<Entry<unknown>, { kind: "group" }> =>
-        entry.kind === "group" && entry.name === word,
-    );
+    const group = level
+      .filter((entry) => entry.kind === "group")
+      .find((entry) => entry.name === word);
     if (group === undefined) {
       return as;
     }
@@ -1791,7 +1808,7 @@ function runProgram<R>(program: Program<R>, io: Host): Effect.Effect<ExitCode, n
     return defectOut(io, program, json, stopped);
   }
   if (called === JSON_SCHEMA_OPTION && after.length === 0) {
-    return printContracts(program, io, json, undefined);
+    return printContracts(program, io, json);
   }
   if (program.usage === undefined) {
     if (called === USAGE_SPEC_OPTION && after.length === 0) {
