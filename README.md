@@ -92,7 +92,8 @@ Each text of a command has its own place. `summary` is the line a list of comman
 is what `--help` prints at the terminal. `topics` are the long help by topic. `manual` is the entry
 written by hand for the reference. The usage spec writes it as `help_md`, and the terminal never
 shows it. A group declares `summary`, `help` and `manual` the same way. A `manual` that is empty or
-only white space stops the program with its `defect` code, before it answers anything.
+only white space stops the program with its `defect` code, before it answers anything. When a script
+calls `usageSpec(program)` to write the spec, the function throws an error with the same message.
 
 ```ts
 const build = defineCommand({

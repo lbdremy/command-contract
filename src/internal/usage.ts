@@ -4,6 +4,7 @@ import type { Command, Grouping, Inputs, Program, Source, Topic } from "../contr
 import { argShapes, exitCodesOf, flagShapes, fullName, stdinFlagHelp } from "./shapes.ts";
 import type { FlagShape, LabelledExitCode } from "./shapes.ts";
 import { OPTION_HELP } from "../contracts/reserved-options.ts";
+import { misdeclaredText } from "./misdeclared-text.ts";
 
 const KEYWORDS = new Set(["true", "false", "null", "inf", "-inf", "nan"]);
 
@@ -454,8 +455,15 @@ function configNode(program: Program<unknown>): readonly string[] {
  *  listed once at the root when the program says so, its options as global flags, the arguments'
  *  completers as `complete` nodes, groups nested in groups, the root's `license`,
  *  `min_usage_version` and `about` after its version, the usage flags' own help and default, and
- *  groups written plain, without `subcommand_required`. */
+ *  groups written plain, without `subcommand_required`.
+ *
+ *  It throws an `Error` for a program whose topic or manual entry is misdeclared, with the sentence
+ *  the runner stops that program with. */
 export function usageSpec(program: Program<unknown>): string {
+  const misdeclared = misdeclaredText(program);
+  if (misdeclared !== undefined) {
+    throw new Error(misdeclared);
+  }
   const listsJsonSchema = (program.usage?.jsonSchema ?? "every-command") === "every-command";
   const writing: Writing = {
     listsJsonSchema,

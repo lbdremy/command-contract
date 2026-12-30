@@ -51,9 +51,9 @@ The rules of the queue:
 
 ## Then — the debt
 
-- [ ] **`usageSpec` refuses what the runner refuses** — direct, no brief yet. `usageSpec(program)`, called from a
-      script, writes an empty manual entry or an empty topic where the runner stops the program; it should refuse
-      both, with the runner's line. Deferred from the `manual-entry` run's code review (F7).
+- [x] **`usageSpec` refuses what the runner refuses** (2026-12-30) — direct. `usageSpec(program)`, called from a
+      script, throws on a misdeclared topic or an empty manual entry, with the sentence the runner stops the program
+      with. Deferred from the `manual-entry` run's code review (F7).
 
 - [ ] **`readonly-contract`** — `docs/briefs/readonly-contract.md`, spec. The contract's types deeply readonly and
       free of `any`, its classes in the contracts: the baselines' debt for them paid.

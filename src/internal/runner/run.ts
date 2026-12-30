@@ -8,6 +8,7 @@ import { PreflightRefused, Refused } from "../define.ts";
 import { encodedText, messages } from "../messages.ts";
 import { declaredCodes, exitCodesOf, fullName, isEnvFree, stdinFlagHelp } from "../shapes.ts";
 import { OPTION_HELP } from "../../contracts/reserved-options.ts";
+import { misdeclaredText } from "../misdeclared-text.ts";
 import { unbackedVariables, usageSpec } from "../usage.ts";
 import { written } from "../written.ts";
 import type {
@@ -1300,47 +1301,10 @@ function handsOverUnprompted<R>(program: Program<R>): string | undefined {
     : line(`error: ${fullName(command).join(" ")} hands the terminal over and declares no prompts`);
 }
 
-/** A topic's name, kebab-case. */
-const TOPIC_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
-
-/** The first command, in program order, that declares a topic whose name is not kebab-case, whose
- *  text is empty, or whose name it declares twice; then the first group or command whose manual
- *  entry is empty or only whitespace (a group before what it holds). */
-function textsMisdeclared<R>(program: Program<R>): string | undefined {
-  for (const command of program.commands) {
-    const name = fullName(command).join(" ");
-    const seen = new Set<string>();
-    for (const topic of command.topics ?? []) {
-      if (!TOPIC_NAME.test(topic.name)) {
-        return line(`error: ${name} declares the topic '${topic.name}', which is not kebab-case`);
-      }
-      if (seen.has(topic.name)) {
-        return line(`error: ${name} declares the topic '${topic.name}' twice`);
-      }
-      if (topic.text.trim() === "") {
-        return line(`error: ${name} declares the topic '${topic.name}' with no text`);
-      }
-      seen.add(topic.name);
-    }
-  }
-  // An empty manual entry: the first group, then the first command, in program order, a group
-  // before what it holds; a group is named by the words of its path.
-  for (const command of program.commands) {
-    const groups = chainOf(command);
-    for (const [index, group] of groups.entries()) {
-      if (group.manual !== undefined && group.manual.trim() === "") {
-        const name = groups
-          .slice(0, index + 1)
-          .map((each) => each.name)
-          .join(" ");
-        return line(`error: ${name} declares a manual with no text`);
-      }
-    }
-    if (command.manual !== undefined && command.manual.trim() === "") {
-      return line(`error: ${fullName(command).join(" ")} declares a manual with no text`);
-    }
-  }
-  return undefined;
+/** The first misdeclared topic, then the first empty manual entry: what `usageSpec` refuses too. */
+function textMisdeclared<R>(program: Program<R>): string | undefined {
+  const text = misdeclaredText(program);
+  return text === undefined ? undefined : line(`error: ${text}`);
 }
 
 /** The first command, in program order, that declares a code the program's labels do not name. A
@@ -1397,7 +1361,7 @@ const misdeclared = <R>(program: Program<R>): string | undefined =>
   versionAliasMisdeclared(program) ??
   backingMisdeclared(program) ??
   commandVariableUndescribed(program) ??
-  textsMisdeclared(program) ??
+  textMisdeclared(program) ??
   exitLabelMissing(program);
 
 /** The first command, in program order,
