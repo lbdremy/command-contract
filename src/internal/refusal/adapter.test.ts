@@ -31,7 +31,7 @@ const cases: readonly {
       refusalLine(
         Schema.String.check(
           Schema.isPattern(
-            /^[a-z]+$/,
+            /^[a-z]+$/u,
             refusalMessage((actual) => `${JSON.stringify(actual)} is not a lowercase word`),
           ),
         ),
@@ -73,7 +73,7 @@ const cases: readonly {
       refusalLine(
         Schema.Struct({
           ids: Schema.Array(
-            Schema.String.check(Schema.isPattern(/^F[1-9][0-9]*$/, refusalLabel("FindingId"))),
+            Schema.String.check(Schema.isPattern(/^F[1-9][0-9]*$/u, refusalLabel("FindingId"))),
           ),
         }),
         { ids: ["F1", "X2"] },

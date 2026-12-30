@@ -28,7 +28,7 @@ import {
   reject,
   strip,
 } from "../../../index.ts";
-import type { Command, Inputs, Program } from "../../../index.ts";
+import type { Command, Grouping, Inputs, Program } from "../../../index.ts";
 
 /** The code the program's guard refuses `guarded` with: neither the refused nor the defect code. */
 export const ARGV_GUARD_EXIT = 65;
@@ -216,11 +216,11 @@ export function argvProgram(): Program<never> {
 // --- What the program offers ------------------------------------------------------------------
 
 const inputsOf = (command: Command<unknown>): Inputs => command.input;
-const flagsOf = (command: Command<unknown>) => {
+const flagsOf = (command: Command<unknown>): ReturnType<typeof flagShapes> => {
   const { flags } = inputsOf(command);
   return flags === undefined ? [] : flagShapes(flags.contract);
 };
-const argsOf = (command: Command<unknown>) => {
+const argsOf = (command: Command<unknown>): ReturnType<typeof argShapes> => {
   const { args } = inputsOf(command);
   return args === undefined ? [] : argShapes(args.contract);
 };
@@ -257,8 +257,8 @@ const policyOf = (command: Command<unknown>): readonly string[] => {
   );
 };
 
-const groupings = (command: Command<unknown>) => {
-  const chain = [];
+const groupings = (command: Command<unknown>): readonly Grouping[] => {
+  const chain: Grouping[] = [];
   for (let group = command.group; group !== undefined; group = group.parent) {
     chain.push(group);
   }
