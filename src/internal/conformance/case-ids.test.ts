@@ -61,7 +61,7 @@ describe("the conformance case ids", () => {
 
   test("are dotted lower-case words", () => {
     for (const id of ids) {
-      expect(id).toMatch(/^[a-z]+(\.[a-z-]+)*$/);
+      expect(id).toMatch(/^[a-z]+(?:\.[a-z-]+)*$/u);
     }
   });
 
