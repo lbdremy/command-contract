@@ -240,16 +240,14 @@ type Handed<C, P> = [P] extends [Expected<C>]
       readonly preflight: "a command expects a value of the program's preflight that it does not answer";
     };
 
-const isGroup = (entry: Command<any> | Group<any>): entry is Group<any> => "commands" in entry;
-
 /** Each command of `entries`, in the order declared, a command of a group carrying its grouping:
  *  the group's name and summary, and the group it stands in when it is nested. */
 function flatten(
   entries: readonly (Command<any> | Group<any>)[],
-  parent: Grouping | undefined,
+  parent?: Grouping,
 ): readonly Command<any>[] {
   return entries.flatMap((entry): readonly Command<any>[] => {
-    if (!isGroup(entry)) {
+    if (!("commands" in entry)) {
       return parent === undefined ? [entry] : [{ ...entry, group: parent }];
     }
     // The gains' keys are present only when declared, so a library grouping stays as it was.
@@ -293,7 +291,7 @@ export function defineProgram<
   if (ofCommandsAlone(program)) {
     return program;
   }
-  return { ...program, commands: flatten(program.commands, undefined) };
+  return { ...program, commands: flatten(program.commands) };
 }
 
 /** Whether a program declares commands alone, no group. */
@@ -304,7 +302,7 @@ function ofCommandsAlone<
 ): program is T & {
   readonly commands: readonly Exclude<T["commands"][number], Group<unknown>>[];
 } {
-  return !program.commands.some(isGroup);
+  return !program.commands.some((entry) => "commands" in entry);
 }
 
 /** A program as `defineProgram` is handed it, its hooks reading the variables typed by `S`. */
