@@ -23,12 +23,13 @@ export interface Document {
   readonly origin: StdinDocument["origin"];
 }
 
-const readingOf = (value: string): Reading =>
-  value === "-"
-    ? { tag: "Stdin" }
-    : value === ""
-      ? { tag: "Unpathed" }
-      : { tag: "File", path: value };
+/** The flag's value: `-` is stdin, nothing is no path, anything else a path. */
+function readingOf(value: string): Reading {
+  if (value === "-") {
+    return { tag: "Stdin" };
+  }
+  return value === "" ? { tag: "Unpathed" } : { tag: "File", path: value };
+}
 
 /** The words with the bound flag taken out, and how the flag was given. `--flag`, `--flag -` and
  *  `--flag=-` read stdin; `--flag=<path>` reads that file; a path is always attached, so a word
@@ -165,7 +166,7 @@ export function readDocument(
                 : `a ${name}, piped in or attached as --${flag}=<path>`,
             ),
           )
-        : Effect.succeed(undefined);
+        : Effect.undefined;
     }
     case "Unvalued": {
       return Effect.fail(

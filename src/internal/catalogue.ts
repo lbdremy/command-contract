@@ -1,5 +1,6 @@
 import * as Schema from "effect/Schema";
 import * as SchemaAST from "effect/SchemaAST";
+import * as Predicate from "effect/Predicate";
 import type { Command, ExitCode, Inputs, Program, Source } from "../contracts/command.ts";
 import { DIALECT, messageSchemas } from "./messages.ts";
 import type { JsonSchema } from "./messages.ts";
@@ -58,10 +59,8 @@ export interface Catalogue {
 
 type Dictionary = Readonly<Record<string, unknown>>;
 
-const isDictionary = (value: unknown): value is Dictionary =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const dictionaryOf = (value: unknown): Dictionary => (isDictionary(value) ? value : {});
+const dictionaryOf = (value: unknown): Dictionary =>
+  Predicate.isReadonlyObject(value) ? value : {};
 
 /** Effect's JSON Schema 2020-12 of a contract's encoded side, with the shared definitions beside
  *  it: `schema` is the root, `definitions` what its `$ref`s name. A `reject` contract closes its
@@ -99,7 +98,7 @@ function resolved(schema: Dictionary, definitions: Dictionary): Dictionary {
   if (typeof reference !== "string") {
     return schema;
   }
-  const name = reference.replace(/^#\/\$defs\//, "");
+  const name = reference.replace(/^#\/\$defs\//u, "");
   return dictionaryOf(definitions[name]);
 }
 
@@ -116,7 +115,7 @@ function inputOf(inputs: Inputs): JsonSchema {
     const prefix = root["prefixItems"];
     const items: readonly unknown[] = Array.isArray(prefix) ? prefix : [];
     const minimum = typeof root["minItems"] === "number" ? root["minItems"] : 0;
-    argShapes(inputs.args.contract).forEach((shape, index) => {
+    for (const [index, shape] of argShapes(inputs.args.contract).entries()) {
       // Gain (variadic arguments): the rest is one property, an array of its operands, which a
       // required variadic argument holds at least one of.
       if (shape.variadic) {
@@ -129,17 +128,17 @@ function inputOf(inputs: Inputs): JsonSchema {
         if (!shape.optional) {
           required.push(shape.name);
         }
-        return;
+        continue;
       }
       const item = items[index];
       if (item === undefined) {
-        return;
+        continue;
       }
       properties[shape.name] = item;
       if (index < minimum) {
         required.push(shape.name);
       }
-    });
+    }
   }
   if (inputs.flags !== undefined) {
     const { schema, definitions: defs } = generated(inputs.flags.contract, inputs.flags.undeclared);
@@ -199,7 +198,7 @@ function stdinOf(source: Source<Schema.Top> | undefined): StdinContract | null {
  *  one. */
 function publishedReference(contract: Schema.Top): JsonSchema | undefined {
   const annotation = SchemaAST.resolveAt<unknown>("jsonSchema")(contract.ast);
-  if (!isDictionary(annotation)) {
+  if (!Predicate.isReadonlyObject(annotation)) {
     return undefined;
   }
   const reference = annotation["$ref"];

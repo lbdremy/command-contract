@@ -43,7 +43,7 @@ export function suggestSimilar(word: string, candidates: readonly string[]): str
   const target = strip(word);
   let similar: string[] = [];
   let best = MAX_DISTANCE;
-  for (const candidate of new Set(candidates.map(strip))) {
+  for (const candidate of new Set(candidates.map((name) => strip(name)))) {
     if (candidate.length <= 1) {
       continue;
     }

@@ -113,7 +113,23 @@ export interface Details {
 
 /** `dryRun` as `--dry-run`: an option as the call writes it. */
 const optionAs = (field: string): string =>
-  `--${field.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
+  `--${field.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)}`;
+
+/** The first segment of a path as the call writes it: an option as written, a positional by its
+ *  name, any other key as it is. */
+function headOf(
+  source: RefusalSource,
+  first: string | number,
+  names: readonly string[],
+): string | number {
+  if (source === "flags") {
+    return optionAs(String(first));
+  }
+  if (source === "args") {
+    return names[Number(first)] ?? `arg${first}`;
+  }
+  return first;
+}
 
 /** Where a decode failed, as the call writes it: an option as written, a positional by its name
  *  (`names[index]`, else `arg0`), a stdin or env key by its field path, and then any nested key. */
@@ -127,13 +143,7 @@ export function pathOf(
   if (first === undefined) {
     return [];
   }
-  const head =
-    source === "flags"
-      ? optionAs(String(first))
-      : source === "args"
-        ? (names[Number(first)] ?? `arg${first}`)
-        : first;
-  return [head, ...rest];
+  return [headOf(source, first, names), ...rest];
 }
 
 /** The details of a decode failure, from the first issue Effect reports: Effect 3's
@@ -167,10 +177,7 @@ export function defectLine(text: string, exit: ExitCode): string {
   return messages.defect({ text: unterminated(text), exit });
 }
 
-const isWritten = Schema.is(Written);
-
-const isWrittenList = (value: unknown): value is readonly Written[] =>
-  Array.isArray(value) && value.every((each) => isWritten(each));
+const isWrittenList = Schema.is(Schema.Array(Written));
 
 /** The line a failed run is written as under `--json`: an `error` line for a declared error, with
  *  its `written` field lifted out of `fields`, else a `defect` line. Fields JSON cannot encode (a

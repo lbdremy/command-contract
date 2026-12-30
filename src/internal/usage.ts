@@ -34,13 +34,13 @@ function quoted(text: string): string {
 
 /** A KDL word: bare when KDL reads it as an identifier, else quoted. */
 function word(text: string): string {
-  return /^[A-Za-z_][A-Za-z0-9_.-]*$/.test(text) && !KEYWORDS.has(text) ? text : quoted(text);
+  return /^[A-Za-z_][A-Za-z0-9_.-]*$/u.test(text) && !KEYWORDS.has(text) ? text : quoted(text);
 }
 
 /** A flag's or argument's usage, bare when KDL reads it as one word (`--json`, `<id>`), else
  *  quoted (`"--mode <mode>"`, `"[note]"`). */
 const usageOf = (text: string): string =>
-  /^(--?[A-Za-z][A-Za-z0-9-]*|<[A-Za-z0-9_.-]+>)$/.test(text) ? text : quoted(text);
+  /^(?:--?[A-Za-z][A-Za-z0-9-]*|<[A-Za-z0-9_.-]+>)$/u.test(text) ? text : quoted(text);
 
 /** `key="value"` for a value, nothing for none. */
 const property = (key: string, value: string | undefined): string =>
@@ -56,18 +56,25 @@ function node(depth: number, head: string, children: readonly string[] = []): re
 
 /** The `choices` child node of a flag or an argument. */
 const choicesNode = (depth: number, choices: readonly string[] | undefined): readonly string[] =>
-  choices === undefined ? [] : [`${INDENT.repeat(depth)}choices ${choices.map(word).join(" ")}`];
+  choices === undefined
+    ? []
+    : [`${INDENT.repeat(depth)}choices ${choices.map((choice) => word(choice)).join(" ")}`];
+
+/** An option's usage: `names`, then its value's name, in brackets when the value may be left
+ *  out; `names` alone for a switch. */
+export function flagUsage(names: string, flag: FlagShape): string {
+  if (flag.switch) {
+    return names;
+  }
+  return flag.valueOptional ? `${names} [${flag.valueName}]` : `${names} <${flag.valueName}>`;
+}
 
 /** One option's node; `global` for a program-wide option. */
 function optionNode(flag: FlagShape, depth: number, global: boolean): readonly string[] {
   // Gain (a short alias): `--yes -y`, as usage writes a flag's short form after its long one.
   const names = flag.alias === undefined ? `--${flag.option}` : `--${flag.option} -${flag.alias}`;
   // Gain (an option with an optional value): `--hold [selection]`.
-  const usage = flag.switch
-    ? names
-    : flag.valueOptional
-      ? `${names} [${flag.valueName}]`
-      : `${names} <${flag.valueName}>`;
+  const usage = flagUsage(names, flag);
   // Gain (flags backed by a variable): the variable as the flag's `env`, before its help, and the
   // note of its default after its help.
   return node(
@@ -242,10 +249,9 @@ function treeOf(commands: readonly Command<unknown>[]): readonly Entry[] {
   for (const command of commands) {
     let level = root;
     for (const group of chainOf(command)) {
-      let found = level.find(
-        (entry): entry is Extract<Entry, { kind: "group" }> =>
-          entry.kind === "group" && entry.group.name === group.name,
-      );
+      let found = level
+        .filter((entry) => entry.kind === "group")
+        .find((entry) => entry.group.name === group.name);
       if (found === undefined) {
         found = { kind: "group", group, entries: [] };
         level.push(found);
