@@ -648,30 +648,9 @@
     },
     {
       "file": "src/internal/runner/catalogue.test.ts",
-      "rule": "typescript/no-unsafe-argument",
-      "kind": "diagnostic",
-      "count": 5,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/catalogue.test.ts",
-      "rule": "typescript/no-unsafe-member-access",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/catalogue.test.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/catalogue.test.ts",
-      "rule": "unicorn/new-for-builtins",
-      "kind": "diagnostic",
-      "count": 15,
       "reason": "debt"
     },
     {
@@ -767,28 +746,7 @@
     },
     {
       "file": "src/internal/runner/groups.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 4,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/groups.test.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/groups.test.ts",
-      "rule": "unicorn/consistent-function-scoping",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/groups.test.ts",
-      "rule": "unicorn/new-for-builtins",
       "kind": "diagnostic",
       "count": 1,
       "reason": "debt"
@@ -837,30 +795,9 @@
     },
     {
       "file": "src/internal/runner/json.test.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/json.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 5,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/json.test.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 5,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/json.test.ts",
-      "rule": "unicorn/new-for-builtins",
-      "kind": "diagnostic",
-      "count": 3,
       "reason": "debt"
     },
     {
@@ -896,20 +833,6 @@
       "rule": "max-lines-per-function",
       "kind": "diagnostic",
       "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/lifecycle-gains.test.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/lifecycle-gains.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 7,
       "reason": "debt"
     },
     {
@@ -970,20 +893,6 @@
     },
     {
       "file": "src/internal/runner/outcomes.test.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 4,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/outcomes.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 7,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/outcomes.test.ts",
       "rule": "typescript/prefer-readonly-parameter-types",
       "kind": "diagnostic",
       "count": 2,
@@ -1000,14 +909,7 @@
       "file": "src/internal/runner/policies.test.ts",
       "rule": "max-lines-per-function",
       "kind": "diagnostic",
-      "count": 6,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/policies.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 6,
+      "count": 5,
       "reason": "debt"
     },
     {
@@ -1019,23 +921,9 @@
     },
     {
       "file": "src/internal/runner/policies.test.ts",
-      "rule": "unicorn/consistent-function-scoping",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/policies.test.ts",
       "rule": "unicorn/new-for-builtins",
       "kind": "diagnostic",
       "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/policies.test.ts",
-      "rule": "unicorn/no-useless-undefined",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {
@@ -1259,28 +1147,7 @@
       "file": "src/internal/runner/stdin-flag.test.ts",
       "rule": "max-lines-per-function",
       "kind": "diagnostic",
-      "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/stdin-flag.test.ts",
-      "rule": "typescript/explicit-function-return-type",
-      "kind": "diagnostic",
-      "count": 4,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/stdin-flag.test.ts",
-      "rule": "unicorn/consistent-function-scoping",
-      "kind": "diagnostic",
-      "count": 1,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/stdin-flag.test.ts",
-      "rule": "unicorn/new-for-builtins",
-      "kind": "diagnostic",
-      "count": 1,
+      "count": 2,
       "reason": "debt"
     },
     {
@@ -1386,27 +1253,6 @@
       "rule": "max-lines-per-function",
       "kind": "diagnostic",
       "count": 3,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/usage.test.ts",
-      "rule": "no-redeclare",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/usage.test.ts",
-      "rule": "require-unicode-regexp",
-      "kind": "diagnostic",
-      "count": 2,
-      "reason": "debt"
-    },
-    {
-      "file": "src/internal/runner/usage.test.ts",
-      "rule": "unicorn/import-style",
-      "kind": "diagnostic",
-      "count": 1,
       "reason": "debt"
     },
     {
