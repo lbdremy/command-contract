@@ -6,7 +6,7 @@
   "project": ["*.ts", "src/**/*.ts!", "!src/**/*.test.ts!", "!src/**/testing/**!"],
   // The usage CLI, pinned by mise, which the usage spec's test runs.
   "ignoreBinaries": ["usage"],
-  // The scopes' standard, which the boundary audit reads from node_modules; no code imports it.
+  // The layers' standard, which the boundary audit reads from node_modules; no code imports it.
   "ignoreDependencies": ["@command-contract/standard"],
   "treatConfigHintsAsErrors": true
 }

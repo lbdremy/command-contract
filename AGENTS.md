@@ -14,9 +14,9 @@ runner on commander (`./commander`) and the conformance suite (`./conformance`).
 
 The package follows the library standard, `@steme-dev/standard-library`, which `standard/` extends
 by one import: commander, in the adapters, where the runner drives it. `steme.unit.json` binds
-the standard's scopes to the tree:
+the standard's layers to the tree:
 
-| Scope     | Where                                                                    | What                                                                                            |
+| Layer     | Where                                                                    | What                                                                                            |
 | --------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | api       | `src/index.ts`, `src/*.entry.ts`                                         | The three entries. They re-export, and hold no code.                                            |
 | contracts | `src/contracts/`                                                         | The public shapes: a command, a group, a program, the reserved options, the conformance report. |
