@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.steme.dev/schemas/unit-manifest/0.1.0.json",
   "standard": "@command-contract/standard",
-  "scopes": {
+  "layers": {
     "api": ["src/index.ts", "src/*.entry.ts"],
     "contracts": "src/contracts/**",
     "internal": "src/internal/**",
